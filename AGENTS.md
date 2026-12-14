@@ -7,7 +7,7 @@ Expedientes web: versión web de solo lectura de la aplicación de expedientes (
 ## Cómo ejecutarlo
 
 - `docker compose up` → app en http://localhost:8000 (PostgreSQL no publica puertos).
-- `pnpm dev` → servidor y Vite en local (necesita `DATABASE_URL`; migraciones con `pnpm db:migrate`).
+- `pnpm dev` → servidor y Vite en local (necesita `DATABASE_URL`; migraciones con `pnpm db:migrate`). Datos sintéticos: `ALLOW_DEV_SEED=1 pnpm db:seed` (con compose: `docker compose exec -e ALLOW_DEV_SEED=1 app node dist/server/seed.js`).
 - `pnpm test` → Vitest; necesita Docker (levanta un `postgres:16` desechable en un puerto aleatorio y lo retira al acabar). Antes de abrir el PR: `pnpm check`, `pnpm typecheck`, `pnpm build`.
 
 ## Base de datos
