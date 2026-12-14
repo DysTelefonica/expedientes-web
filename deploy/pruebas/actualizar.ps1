@@ -161,7 +161,7 @@ try {
         $env:SEED_PASSWORD = $pwTramitadoras
         $env:SEED_ADMIN_PASSWORD = $pwAdmins
         try {
-            InvocarDocker @('compose', 'exec', '-T', '-e', 'ALLOW_DEV_SEED=1', '-e', 'SEED_PASSWORD',
+            InvocarDocker @('compose', 'exec', '-T', '-e', 'ALLOW_DEV_SEED=1', '-e', 'SEED_REQUIRE_PASSWORD=1', '-e', 'SEED_PASSWORD',
                 '-e', 'SEED_ADMIN_PASSWORD', 'app', 'node', 'dist/server/seed.js') | Out-Null
         } finally {
             Remove-Item Env:\SEED_PASSWORD, Env:\SEED_ADMIN_PASSWORD -ErrorAction SilentlyContinue
