@@ -24,5 +24,9 @@ Las personas administradoras pueden «Ver como» / «Actuar como» otra persona 
 
 Las listas son **globales**, no por persona: el legacy no filtra por usuario (`PintarTareas` cuenta las colecciones de `Entorno`, que salen de consultas sin condición de responsable). Con una suplantación activa la respuesta lleva la identidad efectiva (el sujeto).
 
+## Bandeja
+
+`/bandeja` lista los expedientes con paginación, orden, búsqueda y filtros en el servidor (`GET /api/expedientes`, `size` por defecto 50 y máximo 200). Todo el estado va en la dirección (`?q=&estado=&organo=&tipo=&adjudicado=&tarea=&sort=&dir=&page=&size=`, más los rangos `adjudicacionDesde/Hasta`, `finDesde/Hasta` y `ofertaDesde/Hasta`), así que las tarjetas del panel y la búsqueda rápida enlazan directamente. Solo se ordena por la lista blanca de columnas; cualquier otra o un parámetro desconocido responde 400. La búsqueda no distingue mayúsculas ni tildes (sin la extensión `unaccent`, con `translate(lower())`) y exige que cada palabra aparezca en el código, el título o el órgano de contratación. `tarea=<id>` reutiliza las condiciones de las listas de trabajo.
+
 Para desarrollar: Node 24 y pnpm (`corepack enable`), luego `pnpm install` y `pnpm dev` (necesita `DATABASE_URL` y `SESSION_SECRET`; migraciones con `pnpm db:migrate`, datos con `ALLOW_DEV_SEED=1 pnpm db:seed`).
 Las normas de trabajo están en [AGENTS.md](AGENTS.md).
