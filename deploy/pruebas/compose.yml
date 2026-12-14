@@ -1,0 +1,60 @@
+# Despliegue en la maquina de pruebas (ver README.md). Lee su configuracion del
+# fichero .env de esta carpeta, que NO se versiona (plantilla: entorno.ejemplo).
+name: expedientes-pruebas
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      # Usuario y BD: el psql de actualizar.ps1 usa estos mismos nombres.
+      POSTGRES_USER: expedientes
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: expedientes
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Sin "ports": PostgreSQL solo es alcanzable desde la red interna del proyecto.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U expedientes"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  app:
+    # APP_COMMIT va fijado dentro de la imagen; /api/healthz lo devuelve.
+    image: ghcr.io/dystelefonica/expedientes-web:main
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://expedientes:${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}@db:5432/expedientes
+      SESSION_SECRET: ${SESSION_SECRET:?define SESSION_SECRET en .env}
+      # Obligatorio detras de Nginx Proxy Manager (un salto de proxy).
+      TRUST_PROXY: ${TRUST_PROXY:?define TRUST_PROXY en .env (1 detras de NPM)}
+      # Las contrasenas de la siembra (SEED_PASSWORD, SEED_ADMIN_PASSWORD) NO se dan al contenedor
+      # de larga vida: actualizar.ps1 las pasa solo al "docker compose exec" puntual de la siembra.
+    # Sin "ports": NPM llega por la red externa, a expedientes-app:8000 (o app:8000).
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      default: {}
+      npm:
+        aliases:
+          - expedientes-app
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8000/api/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+networks:
+  npm:
+    external: true
+    name: ${NPM_NETWORK:?define NPM_NETWORK en .env (docker network ls)}
+
+volumes:
+  pgdata:

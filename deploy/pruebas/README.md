@@ -1,0 +1,59 @@
+# Despliegue de pruebas
+
+Despliegue continuo en la máquina de pruebas (Windows 10 con Docker Desktop y Nginx Proxy Manager, NPM). Es **pull**: cada merge a `main` publica `ghcr.io/dystelefonica/expedientes-web:main` (pública, sin login) y una tarea programada la descarga cada 2 minutos. No hay puerto de entrada ni secretos en GitHub.
+
+## Requisitos
+
+- Docker Desktop en marcha (arranca con la sesión del usuario).
+- Nginx Proxy Manager en un contenedor, con su red de Docker, que termina el TLS del subdominio.
+- Un registro DNS del subdominio hacia la máquina (el dominio no se escribe en este repo).
+
+## Instalación
+
+1. Copia esta carpeta (`deploy/pruebas`) a la máquina, p. ej. `C:\expedientes-pruebas`.
+2. Crea `.env` copiando `entorno.ejemplo` (en la misma carpeta; no se versiona) y rellénalo. La receta para generar cada secreto está en `entorno.ejemplo`.
+   - `SESSION_SECRET`, `POSTGRES_PASSWORD`, `SEED_PASSWORD`, `SEED_ADMIN_PASSWORD`: uno distinto cada uno.
+   - `SEED_PASSWORD` es la contraseña de las tramitadoras sintéticas y `SEED_ADMIN_PASSWORD` la de los 2 administradores (≥ 12 caracteres y distintas entre sí). Sin ellas la siembra se niega a ejecutarse. Solo las lee `actualizar.ps1` para la siembra; no se pasan al contenedor de la app.
+   - `TRUST_PROXY=1`: **obligatorio detrás de NPM**. Sin él la app ve la IP del proxy en lugar de la del cliente, así que el límite de intentos por IP se aplica a todos a la vez, y la cookie `Secure` de sesión no se emite correctamente porque la app cree que la conexión no es HTTPS. No lo quites.
+   - `NPM_NETWORK`: el nombre de la red de NPM. Búscalo con `docker network ls` (el de la red a la que está unido el contenedor de NPM).
+3. Primer arranque, desde esta carpeta:
+
+   ```powershell
+   .\actualizar.ps1
+   ```
+
+   Descarga las imágenes, levanta PostgreSQL y la app (la entrada ejecuta las migraciones) y, como la BD está vacía, ejecuta la siembra con `ALLOW_DEV_SEED=1` y tus `SEED_PASSWORD` y `SEED_ADMIN_PASSWORD`. Mira `logs\actualizar-AAAAMMDD.log`. Código de salida 0 = correcto, 1 = error. Cada vuelta solo descarga la imagen de la app; la de PostgreSQL, en la primera instalación o con `.\actualizar.ps1 -ActualizarDb`. Tras actualizar, retira la imagen anterior de la app y registra el espacio liberado.
+4. Registra la tarea programada:
+
+   ```powershell
+   .\registrar-tarea.ps1          # crear o actualizar
+   .\registrar-tarea.ps1 -Quitar  # eliminar
+   ```
+
+   Crea «Expedientes web - Actualizar pruebas», cada 2 minutos, como el usuario actual y **solo con la sesión iniciada**: Docker Desktop vive en la sesión del usuario, sin sesión no hay motor, y la otra opción obligaría a guardar la contraseña de Windows en el programador. Tras un reinicio hay que iniciar sesión. Los registros se rotan a 14 días y un cerrojo (`actualizar.lock`) impide que dos ejecuciones se solapen.
+5. En NPM, crea el _Proxy Host_:
+   - Domain Names: el subdominio de pruebas.
+   - Scheme `http`, Forward Hostname `expedientes-app` (alias de la app en la red de NPM; `app` también resuelve, pero puede chocar con otro contenedor llamado así en esa red), Forward Port `8000`.
+   - Websockets Support: **desactivado**. **Block Common Exploits**: activado.
+   - Pestaña SSL: certificado nuevo de Let's Encrypt, y activa Force SSL.
+
+## Comprobar el commit desplegado
+
+Abre `https://<subdominio>/api/healthz` en el navegador: devuelve `{"status":"ok","commit":"<sha>"}`. Compáralo con el último commit de `main` (el mismo SHA aparece en la imagen publicada). Tras un merge, el cambio llega en unos minutos (publicación de la imagen + hasta 2 minutos de la tarea).
+
+## Reiniciar los datos
+
+No hay copias de seguridad: los datos son sintéticos y se resiembran.
+
+```powershell
+docker compose down -v   # para todo y borra el volumen de PostgreSQL
+.\actualizar.ps1         # levanta, migra y, al estar la BD vacía, vuelve a sembrar
+```
+
+(La tarea programada también lo haría sola en la siguiente vuelta.)
+
+## Notas de seguridad
+
+- PostgreSQL y la app no publican puertos; solo se llega por NPM.
+- `.env` y `logs\` no se versionan; los registros no incluyen secretos (se enmascaran los valores de `.env`).
+- Los usuarios sembrados son una lista cerrada con las contraseñas de `SEED_PASSWORD` (tramitadoras) y `SEED_ADMIN_PASSWORD` (administradores); la contraseña pública de desarrollo no se usa aquí.
