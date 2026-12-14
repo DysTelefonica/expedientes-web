@@ -28,5 +28,11 @@ Las listas son **globales**, no por persona: el legacy no filtra por usuario (`P
 
 `/bandeja` lista los expedientes con paginación, orden, búsqueda y filtros en el servidor (`GET /api/expedientes`, `size` por defecto 50 y máximo 200). Todo el estado va en la dirección (`?q=&estado=&organo=&tipo=&adjudicado=&tarea=&sort=&dir=&page=&size=`, más los rangos `adjudicacionDesde/Hasta`, `finDesde/Hasta` y `ofertaDesde/Hasta`), así que las tarjetas del panel y la búsqueda rápida enlazan directamente. Solo se ordena por la lista blanca de columnas; cualquier otra o un parámetro desconocido responde 400. La búsqueda no distingue mayúsculas ni tildes (sin la extensión `unaccent`, con `translate(lower())`) y exige que cada palabra aparezca en el código, el título o el órgano de contratación. `tarea=<id>` reutiliza las condiciones de las listas de trabajo.
 
+«Exportar a Excel» descarga el `.xlsx` de lo que se ve (`GET /api/expedientes/exportar.xlsx`): acepta exactamente los filtros, la búsqueda y el orden de la bandeja (comparte validación y consulta), sin `page` ni `size`, y responde 400 si hay más de 10.000 filas. Las columnas son las del informe completo del legacy (`Entorno.ColCamposInformeCompleto`), con fechas como fechas e importes como números con formato €.
+
+## Ficha
+
+`/expedientes/:id` muestra el expediente en solo lectura con las pestañas General, Fechas, Entidades, Suministradores (árbol por `idpadre`; varios contratistas principales forman una UTE), Hitos y Modificados (`GET /api/expedientes/:id`: 404 si no existe, 400 si el id no es numérico). La pestaña va en la dirección (`?pestana=hitos`) y «Volver a la bandeja» recupera la consulta con la que se llegó.
+
 Para desarrollar: Node 24 y pnpm (`corepack enable`), luego `pnpm install` y `pnpm dev` (necesita `DATABASE_URL` y `SESSION_SECRET`; migraciones con `pnpm db:migrate`, datos con `ALLOW_DEV_SEED=1 pnpm db:seed`).
 Las normas de trabajo están en [AGENTS.md](AGENTS.md).
