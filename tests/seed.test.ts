@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
+import { verify } from "@node-rs/argon2";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PASSWORD_DEV } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { generarDatos, sembrar } from "../src/server/seed-datos.js";
 import { listas } from "./listas-sql.js";
 import { type BdTemporal, crearBd } from "./pg.js";
@@ -145,4 +147,71 @@ describe("seed.ts (db:seed)", () => {
     expect(await contarTodas(bd)).toEqual(antes);
     expect(await usuarios(bd)).toEqual({ total: 18, admins: 2 });
   }, 30_000);
+
+  const hashes = async () =>
+    (
+      await sql<{ password_hash: string }>`
+      SELECT password_hash FROM expedientes.usuarios`.execute(bd.db)
+    ).rows.map((f) => f.password_hash);
+
+  it("con SEED_PASSWORD todos los usuarios la usan y la constante pública deja de valer", async () => {
+    const secreta = "Contrasena-de-prueba-9X";
+    const r = ejecutar({ ALLOW_DEV_SEED: "1", SEED_PASSWORD: secreta });
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).not.toContain(secreta);
+    expect(r.stderr).not.toContain(secreta);
+    const todos = await hashes();
+    expect(todos).toHaveLength(18);
+    for (const h of todos) {
+      expect(await verify(h, secreta)).toBe(true);
+      expect(await verify(h, PASSWORD_DEV)).toBe(false);
+    }
+  }, 30_000);
+
+  it("sin SEED_PASSWORD se mantiene la contraseña de desarrollo documentada", async () => {
+    const r = ejecutar({ ALLOW_DEV_SEED: "1" });
+    expect(r.status, r.stderr).toBe(0);
+    for (const h of await hashes()) expect(await verify(h, PASSWORD_DEV)).toBe(true);
+  }, 30_000);
+
+  describe.each([
+    ["NODE_ENV=production", { NODE_ENV: "production" }],
+    ["SEED_REQUIRE_PASSWORD=1", { SEED_REQUIRE_PASSWORD: "1" }],
+  ])("con %s", (_nombre, extra) => {
+    it("se niega sin SEED_PASSWORD y no toca la BD", async () => {
+      const limpia = await crearBd();
+      try {
+        const env: NodeJS.ProcessEnv = {
+          ...process.env,
+          DATABASE_URL: limpia.url,
+          ALLOW_DEV_SEED: "1",
+          ...extra,
+        };
+        delete env.SEED_PASSWORD;
+        const r = spawnSync(process.execPath, ["--import", "tsx", "src/server/seed.ts"], {
+          cwd: process.cwd(),
+          env,
+          encoding: "utf8",
+        });
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain("SEED_PASSWORD");
+        expect(r.stdout).toBe("");
+        expect(await contar(limpia, "tbexpedientes")).toBe(0);
+        expect(await usuarios(limpia)).toEqual({ total: 0, admins: 0 });
+      } finally {
+        await limpia.cerrar();
+      }
+    }, 30_000);
+
+    it("con SEED_PASSWORD siembra", async () => {
+      const r = ejecutar({ ALLOW_DEV_SEED: "1", SEED_PASSWORD: "Otra-contrasena-7Q", ...extra });
+      expect(r.status, r.stderr).toBe(0);
+    }, 30_000);
+  });
+
+  it("rechaza un SEED_PASSWORD demasiado corto", () => {
+    const r = ejecutar({ ALLOW_DEV_SEED: "1", SEED_PASSWORD: "corta" });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("SEED_PASSWORD");
+  });
 });

@@ -42,8 +42,11 @@ const ADMINISTRADORES: Usuario[] = [
 export const USUARIOS: readonly Usuario[] = [...TRAMITADORAS, ...ADMINISTRADORES];
 
 /** Deja los usuarios sintéticos en su estado inicial (también sin bloqueos); se puede repetir. */
-export async function sembrarUsuarios(db: Kysely<Database>): Promise<void> {
-  const passwordHash = await hash(PASSWORD_DEV);
+export async function sembrarUsuarios(
+  db: Kysely<Database>,
+  password: string = PASSWORD_DEV,
+): Promise<void> {
+  const passwordHash = await hash(password);
   await db.transaction().execute(async (trx) => {
     for (const u of USUARIOS) {
       const fila = {
