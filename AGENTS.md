@@ -7,8 +7,15 @@ Expedientes web: versión web de solo lectura de la aplicación de expedientes (
 ## Cómo ejecutarlo
 
 - `docker compose up` → app en http://localhost:8000 (PostgreSQL no publica puertos).
-- `pnpm dev` → servidor y Vite en local (necesita `DATABASE_URL`; migraciones con `pnpm db:migrate`). Datos sintéticos: `ALLOW_DEV_SEED=1 pnpm db:seed` (con compose: `docker compose exec -e ALLOW_DEV_SEED=1 app node dist/server/seed.js`).
+- `pnpm dev` → servidor y Vite en local (necesita `DATABASE_URL` y `SESSION_SECRET` de ≥32 caracteres; `TRUST_PROXY` solo tras un proxy; migraciones con `pnpm db:migrate`). Datos sintéticos: `ALLOW_DEV_SEED=1 pnpm db:seed` (con compose: `docker compose exec -e ALLOW_DEV_SEED=1 app node dist/server/seed.js`).
 - `pnpm test` → Vitest; necesita Docker (levanta un `postgres:16` desechable en un puerto aleatorio y lo retira al acabar). Antes de abrir el PR: `pnpm check`, `pnpm typecheck`, `pnpm build`.
+
+- Acceso provisional, **solo local y pruebas**: `carla.cervera@ejemplo.test` (tramitadora), `marta.iglesias@ejemplo.test` (admin), contraseña `Expedientes-dev-2026`. Todo `/api` salvo login y healthz exige sesión.
+
+## Identidad
+
+- La aplicación solo depende del puerto `src/server/identidad/puerto.ts` (`request.identidad`, con sujeto + actor en una suplantación); `identidad/provisional` es el adaptador temporal y lo sustituirá uno `lanzadera`.
+- «Ver como» / «Actuar como»: solo administradores, nunca sobre otro administrador, solo lectura en «ver» y auditoría de ambas identidades; en producción se inicia solo desde Lanzadera.
 
 ## Base de datos
 
