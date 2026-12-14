@@ -1,0 +1,21 @@
+# Plantilla del fichero .env del entorno de pruebas.
+# Cópiala a ".env" en esta misma carpeta y rellénala. El .env NO se versiona.
+# Genera cada secreto con (PowerShell):
+#   -join ((1..48) | ForEach-Object { [char](Get-Random -InputObject (48..57 + 65..90 + 97..122)) })
+
+# Red de Docker de Nginx Proxy Manager (consúltala con: docker network ls)
+NPM_NETWORK=nombre-de-la-red-de-npm
+
+# Firma de las cookies de sesión: 32 caracteres o más
+SESSION_SECRET=sustituir-por-un-secreto-generado
+
+# Contraseña de PostgreSQL (solo la usan los contenedores; no se publica ningún puerto)
+POSTGRES_PASSWORD=sustituir-por-un-secreto-generado
+
+# Contraseña de los usuarios de prueba sembrados: 12 caracteres o más.
+# Nunca la contraseña pública de desarrollo del README.
+SEED_PASSWORD=sustituir-por-un-secreto-generado
+
+# Obligatorio detrás de Nginx Proxy Manager: sin él todas las peticiones llegan con la IP del
+# proxy (el límite de intentos por IP bloquearía a todos) y la cookie no saldría con Secure.
+TRUST_PROXY=1

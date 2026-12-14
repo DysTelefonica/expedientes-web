@@ -1,5 +1,5 @@
 # Despliegue en la maquina de pruebas (ver README.md). Lee su configuracion del
-# fichero .env de esta carpeta, que NO se versiona (plantilla: .env.example).
+# fichero .env de esta carpeta, que NO se versiona (plantilla: entorno.ejemplo).
 name: expedientes-pruebas
 
 services:

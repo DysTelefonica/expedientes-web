@@ -85,7 +85,7 @@ try {
         Remove-Item -Force
 
     if (-not (Test-Path -LiteralPath (Join-Path $Carpeta '.env'))) {
-        throw 'Falta el fichero .env junto a compose.yml (plantilla: .env.example).'
+        throw 'Falta el fichero .env junto a compose.yml (plantilla: entorno.ejemplo).'
     }
     $Secretos = @('SESSION_SECRET', 'POSTGRES_PASSWORD', 'SEED_PASSWORD') |
         ForEach-Object { LeerEnv $_ } | Where-Object { $_ }

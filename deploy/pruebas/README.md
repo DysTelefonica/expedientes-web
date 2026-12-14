@@ -11,7 +11,7 @@ Despliegue continuo en la máquina de pruebas (Windows 10 con Docker Desktop y N
 ## Instalación
 
 1. Copia esta carpeta (`deploy/pruebas`) a la máquina, p. ej. `C:\expedientes-pruebas`.
-2. Crea `.env` a partir de `.env.example` (en la misma carpeta; no se versiona) y rellénalo. Genera cada secreto con:
+2. Crea `.env` copiando `entorno.ejemplo` (en la misma carpeta; no se versiona) y rellénalo. Genera cada secreto con:
 
    ```powershell
    -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 40 | ForEach-Object {[char]$_})
