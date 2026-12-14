@@ -148,37 +148,54 @@ describe("seed.ts (db:seed)", () => {
     expect(await usuarios(bd)).toEqual({ total: 18, admins: 2 });
   }, 30_000);
 
-  const hashes = async () =>
+  const hashes = async (admin: boolean) =>
     (
       await sql<{ password_hash: string }>`
-      SELECT password_hash FROM expedientes.usuarios`.execute(bd.db)
+      SELECT password_hash FROM expedientes.usuarios WHERE es_admin = ${admin}`.execute(bd.db)
     ).rows.map((f) => f.password_hash);
 
-  it("con SEED_PASSWORD todos los usuarios la usan y la constante pública deja de valer", async () => {
-    const secreta = "Contrasena-de-prueba-9X";
-    const r = ejecutar({ ALLOW_DEV_SEED: "1", SEED_PASSWORD: secreta });
+  it("las tramitadoras usan solo SEED_PASSWORD y los administradores solo SEED_ADMIN_PASSWORD", async () => {
+    const tramitadora = "Contrasena-de-prueba-9X";
+    const admin = "Contrasena-admin-4K-distinta";
+    const r = ejecutar({
+      ALLOW_DEV_SEED: "1",
+      SEED_PASSWORD: tramitadora,
+      SEED_ADMIN_PASSWORD: admin,
+    });
     expect(r.status, r.stderr).toBe(0);
-    expect(r.stdout).not.toContain(secreta);
-    expect(r.stderr).not.toContain(secreta);
-    const todos = await hashes();
-    expect(todos).toHaveLength(18);
-    for (const h of todos) {
-      expect(await verify(h, secreta)).toBe(true);
+    for (const secreto of [tramitadora, admin]) {
+      expect(r.stdout).not.toContain(secreto);
+      expect(r.stderr).not.toContain(secreto);
+    }
+    const tramitadoras = await hashes(false);
+    const admins = await hashes(true);
+    expect(tramitadoras).toHaveLength(16);
+    expect(admins).toHaveLength(2);
+    for (const h of tramitadoras) {
+      expect(await verify(h, tramitadora)).toBe(true);
+      expect(await verify(h, admin)).toBe(false);
+      expect(await verify(h, PASSWORD_DEV)).toBe(false);
+    }
+    for (const h of admins) {
+      expect(await verify(h, admin)).toBe(true);
+      expect(await verify(h, tramitadora)).toBe(false);
       expect(await verify(h, PASSWORD_DEV)).toBe(false);
     }
   }, 30_000);
 
-  it("sin SEED_PASSWORD se mantiene la contraseña de desarrollo documentada", async () => {
+  it("sin las variables se mantiene la contraseña de desarrollo documentada en todos", async () => {
     const r = ejecutar({ ALLOW_DEV_SEED: "1" });
     expect(r.status, r.stderr).toBe(0);
-    for (const h of await hashes()) expect(await verify(h, PASSWORD_DEV)).toBe(true);
+    for (const h of [...(await hashes(false)), ...(await hashes(true))]) {
+      expect(await verify(h, PASSWORD_DEV)).toBe(true);
+    }
   }, 30_000);
 
   describe.each([
     ["NODE_ENV=production", { NODE_ENV: "production" }],
     ["SEED_REQUIRE_PASSWORD=1", { SEED_REQUIRE_PASSWORD: "1" }],
   ])("con %s", (_nombre, extra) => {
-    it("se niega sin SEED_PASSWORD y no toca la BD", async () => {
+    const rechazada = async (vars: Record<string, string>, mensaje: string) => {
       const limpia = await crearBd();
       try {
         const env: NodeJS.ProcessEnv = {
@@ -188,23 +205,48 @@ describe("seed.ts (db:seed)", () => {
           ...extra,
         };
         delete env.SEED_PASSWORD;
+        delete env.SEED_ADMIN_PASSWORD;
+        Object.assign(env, vars);
         const r = spawnSync(process.execPath, ["--import", "tsx", "src/server/seed.ts"], {
           cwd: process.cwd(),
           env,
           encoding: "utf8",
         });
         expect(r.status).toBe(1);
-        expect(r.stderr).toContain("SEED_PASSWORD");
+        expect(r.stderr).toContain(mensaje);
         expect(r.stdout).toBe("");
         expect(await contar(limpia, "tbexpedientes")).toBe(0);
         expect(await usuarios(limpia)).toEqual({ total: 0, admins: 0 });
       } finally {
         await limpia.cerrar();
       }
+    };
+
+    it("se niega sin SEED_PASSWORD y no toca la BD", async () => {
+      await rechazada({ SEED_ADMIN_PASSWORD: "Admin-contrasena-3Z-larga" }, "SEED_PASSWORD");
     }, 30_000);
 
-    it("con SEED_PASSWORD siembra", async () => {
-      const r = ejecutar({ ALLOW_DEV_SEED: "1", SEED_PASSWORD: "Otra-contrasena-7Q", ...extra });
+    it("se niega sin SEED_ADMIN_PASSWORD y no toca la BD", async () => {
+      await rechazada({ SEED_PASSWORD: "Otra-contrasena-7Q-larga" }, "SEED_ADMIN_PASSWORD");
+    }, 30_000);
+
+    it("se niega si las dos contraseñas son iguales y no toca la BD", async () => {
+      await rechazada(
+        {
+          SEED_PASSWORD: "Misma-contrasena-7Q-larga",
+          SEED_ADMIN_PASSWORD: "Misma-contrasena-7Q-larga",
+        },
+        "distintas",
+      );
+    }, 30_000);
+
+    it("con las dos distintas siembra", async () => {
+      const r = ejecutar({
+        ALLOW_DEV_SEED: "1",
+        SEED_PASSWORD: "Otra-contrasena-7Q-larga",
+        SEED_ADMIN_PASSWORD: "Admin-contrasena-3Z-larga",
+        ...extra,
+      });
       expect(r.status, r.stderr).toBe(0);
     }, 30_000);
   });
@@ -213,5 +255,11 @@ describe("seed.ts (db:seed)", () => {
     const r = ejecutar({ ALLOW_DEV_SEED: "1", SEED_PASSWORD: "corta" });
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("SEED_PASSWORD");
+  });
+
+  it("rechaza un SEED_ADMIN_PASSWORD demasiado corto", () => {
+    const r = ejecutar({ ALLOW_DEV_SEED: "1", SEED_ADMIN_PASSWORD: "corta" });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("SEED_ADMIN_PASSWORD");
   });
 });

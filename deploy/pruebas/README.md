@@ -11,14 +11,9 @@ Despliegue continuo en la máquina de pruebas (Windows 10 con Docker Desktop y N
 ## Instalación
 
 1. Copia esta carpeta (`deploy/pruebas`) a la máquina, p. ej. `C:\expedientes-pruebas`.
-2. Crea `.env` copiando `entorno.ejemplo` (en la misma carpeta; no se versiona) y rellénalo. Genera cada secreto con:
-
-   ```powershell
-   -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 40 | ForEach-Object {[char]$_})
-   ```
-
-   - `SESSION_SECRET`, `POSTGRES_PASSWORD`, `SEED_PASSWORD`: uno distinto cada uno, solo letras y números (la de PostgreSQL va dentro de una URL).
-   - `SEED_PASSWORD` es la contraseña de **todos** los usuarios sintéticos (≥ 12 caracteres). Sin ella la siembra se niega a ejecutarse.
+2. Crea `.env` copiando `entorno.ejemplo` (en la misma carpeta; no se versiona) y rellénalo. La receta para generar cada secreto está en `entorno.ejemplo`.
+   - `SESSION_SECRET`, `POSTGRES_PASSWORD`, `SEED_PASSWORD`, `SEED_ADMIN_PASSWORD`: uno distinto cada uno.
+   - `SEED_PASSWORD` es la contraseña de las tramitadoras sintéticas y `SEED_ADMIN_PASSWORD` la de los 2 administradores (≥ 12 caracteres y distintas entre sí). Sin ellas la siembra se niega a ejecutarse. Solo las lee `actualizar.ps1` para la siembra; no se pasan al contenedor de la app.
    - `TRUST_PROXY=1`: **obligatorio detrás de NPM**. Sin él la app ve la IP del proxy en lugar de la del cliente, así que el límite de intentos por IP se aplica a todos a la vez, y la cookie `Secure` de sesión no se emite correctamente porque la app cree que la conexión no es HTTPS. No lo quites.
    - `NPM_NETWORK`: el nombre de la red de NPM. Búscalo con `docker network ls` (el de la red a la que está unido el contenedor de NPM).
 3. Primer arranque, desde esta carpeta:
@@ -27,7 +22,7 @@ Despliegue continuo en la máquina de pruebas (Windows 10 con Docker Desktop y N
    .\actualizar.ps1
    ```
 
-   Descarga las imágenes, levanta PostgreSQL y la app (la entrada ejecuta las migraciones) y, como la BD está vacía, ejecuta la siembra con `ALLOW_DEV_SEED=1` y tu `SEED_PASSWORD`. Mira `logs\actualizar-AAAAMMDD.log`. Código de salida 0 = correcto, 1 = error.
+   Descarga las imágenes, levanta PostgreSQL y la app (la entrada ejecuta las migraciones) y, como la BD está vacía, ejecuta la siembra con `ALLOW_DEV_SEED=1` y tus `SEED_PASSWORD` y `SEED_ADMIN_PASSWORD`. Mira `logs\actualizar-AAAAMMDD.log`. Código de salida 0 = correcto, 1 = error. Cada vuelta solo descarga la imagen de la app; la de PostgreSQL, en la primera instalación o con `.\actualizar.ps1 -ActualizarDb`. Tras actualizar, retira la imagen anterior de la app y registra el espacio liberado.
 4. Registra la tarea programada:
 
    ```powershell
@@ -61,4 +56,4 @@ docker compose down -v   # para todo y borra el volumen de PostgreSQL
 
 - PostgreSQL y la app no publican puertos; solo se llega por NPM.
 - `.env` y `logs\` no se versionan; los registros no incluyen secretos (se enmascaran los valores de `.env`).
-- Los usuarios sembrados son una lista cerrada con la contraseña de `SEED_PASSWORD`; la contraseña pública de desarrollo no se usa aquí.
+- Los usuarios sembrados son una lista cerrada con las contraseñas de `SEED_PASSWORD` (tramitadoras) y `SEED_ADMIN_PASSWORD` (administradores); la contraseña pública de desarrollo no se usa aquí.

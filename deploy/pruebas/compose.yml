@@ -7,6 +7,7 @@ services:
     image: postgres:16
     restart: unless-stopped
     environment:
+      # Usuario y BD: el psql de actualizar.ps1 usa estos mismos nombres.
       POSTGRES_USER: expedientes
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}
       POSTGRES_DB: expedientes
@@ -27,9 +28,9 @@ services:
       DATABASE_URL: postgres://expedientes:${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}@db:5432/expedientes
       SESSION_SECRET: ${SESSION_SECRET:?define SESSION_SECRET en .env}
       # Obligatorio detras de Nginx Proxy Manager (un salto de proxy).
-      TRUST_PROXY: ${TRUST_PROXY:-1}
-      # Lo usa la siembra inicial (docker compose exec ... seed.js); la imagen es de produccion.
-      SEED_PASSWORD: ${SEED_PASSWORD:?define SEED_PASSWORD en .env}
+      TRUST_PROXY: ${TRUST_PROXY:?define TRUST_PROXY en .env (1 detras de NPM)}
+      # Las contrasenas de la siembra (SEED_PASSWORD, SEED_ADMIN_PASSWORD) NO se dan al contenedor
+      # de larga vida: actualizar.ps1 las pasa solo al "docker compose exec" puntual de la siembra.
     # Sin "ports": NPM llega por la red externa, a expedientes-app:8000 (o app:8000).
     depends_on:
       db:
