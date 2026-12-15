@@ -10,6 +10,7 @@ import {
   moverEmpresaSchema,
 } from "../shared/suministradores.js";
 import { contiene } from "./busqueda.js";
+import { registrarExpEntidades } from "./conentidades.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta, plegar } from "./expedientes.js";
 import { arbol, filasSuministradores } from "./ficha.js";
@@ -22,8 +23,7 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  *    EliminarRelacion (:239-281), AsignarRolPorTipo (:421-429) y RecalcularFlagContratistaPrincipal
  *    (:284-311); ExpedienteSuministradorRepositorio.bas: InsertarRelacion (:37-83),
  *    ActualizarPadreRelacion (:222-254), ExisteSuministradorBajoPadre (:361-408).
- *  - Cadenas: Expediente.cls GetCadenaJerarquica (:~818-880), volcadas por
- *    ExpedienteEntidadOperaciones.cls (:90-98).
+ *  - Cadenas: ámbito Suministradores de ExpedienteEntidadOperaciones.cls (:90-98), en conentidades.ts.
  *
  * Pendiente de la convivencia con el legacy (S5, no se replica en el MVP): la actualización de
  * TbNoConformidades.JuridicaExp (ActualizarNCsContratistas, que el legacy ejecuta cuando cambia
@@ -69,20 +69,11 @@ function cuelgaDe(relaciones: Relacion[], desde: number, rel: number): boolean {
   return false;
 }
 
-/** Como Expediente.GetCadenaJerarquica: nemotécnico o, si falta, nombre; unidos con '|'. */
-function unir(filas: { nemotecnico: string | null; nombre: string | null }[]): string {
-  let cadena = "";
-  for (const f of filas) {
-    const nombre = f.nemotecnico || f.nombre || "";
-    cadena = cadena === "" ? nombre : `${cadena}|${nombre}`;
-  }
-  return cadena;
-}
-
 /**
  * Lo que el legacy hace tras cada alta, movimiento o borrado, en la misma transacción:
  * TbExpedientes.ContratistaPrincipal (RecalcularFlagContratistaPrincipal) y las dos cadenas de
- * TbExpedientesConEntidades (vacías = NULL; si la fila no existe, se crea, como el AddNew del legacy).
+ * TbExpedientesConEntidades, con el ámbito Suministradores de RegistrarExpEntidades (conentidades.ts):
+ * vacías = NULL y, si la fila no existe, se crea entera, como el AddNew del legacy.
  */
 async function sincronizar(trx: Trx, id: number): Promise<void> {
   const { rows } = await sql<{ n: string }>`
@@ -95,31 +86,7 @@ async function sincronizar(trx: Trx, id: number): Promise<void> {
     SET contratistaprincipal = ${Number(rows[0]?.n) > 0 ? "Sí" : "No"}
     WHERE idexpediente = ${id}`.execute(trx);
 
-  const cadena = async (criterio: ReturnType<typeof sql>) =>
-    unir(
-      (
-        await sql<{ nemotecnico: string | null; nombre: string | null }>`
-          SELECT s.nemotecnico, s.nombre
-          FROM expedientes_legacy.tbexpedientessuministradores x
-          JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
-          WHERE x.idexpediente = ${id} AND (${criterio})
-          ORDER BY ${plegar(sql`s.nemotecnico`)} NULLS FIRST, ${plegar(sql`s.nombre`)} NULLS FIRST,
-                   x.idexpedientesuministrador`.execute(trx)
-      ).rows,
-    ) || null;
-  const contratistas = await cadena(
-    sql`x.idpadre IS NULL AND lower(x.contratistaprincipal) = ${SI}`,
-  );
-  const subcontratistas = await cadena(
-    sql`x.idpadre IS NOT NULL OR (x.idpadre IS NULL AND lower(x.subcontratista) = ${SI})`,
-  );
-  await sql`
-    INSERT INTO expedientes_legacy.tbexpedientesconentidades
-      (idexpediente, cadenacontratistas, cadenasubcontratistas)
-    VALUES (${id}, ${contratistas}, ${subcontratistas})
-    ON CONFLICT (idexpediente) DO UPDATE
-      SET cadenacontratistas = EXCLUDED.cadenacontratistas,
-          cadenasubcontratistas = EXCLUDED.cadenasubcontratistas`.execute(trx);
+  await registrarExpEntidades(trx, [id], "Suministradores");
 }
 
 const identidadDe = (request: FastifyRequest) => {
