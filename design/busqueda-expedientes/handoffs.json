@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "03-busqueda-jerarquica.html",
+  "handoffs": {
+    "03-busqueda-jerarquica.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-14T18:56:19.584Z",
+      "startedAt": "2026-12-14T18:56:32.066Z",
+      "implementedAt": "2026-12-14T19:29:00.561Z",
+      "feature": "odd/tasks/busqueda-expedientes-design.md",
+      "note": "Implementado en expedientes-web (PR #13 API + #14 página). Verificado a 1440/1100/900/390. Diferencias: sin botón Buscar (criterios al instante, como el legacy), sin botón Ficha (el código abre la ficha)."
+    }
+  }
+}

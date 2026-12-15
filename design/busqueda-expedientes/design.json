@@ -1,0 +1,28 @@
+{
+  "title": "Expedientes: búsqueda y menú lateral",
+  "brief": "Pantalla de búsqueda de Expedientes fiel al formulario legacy FormExpedientesGestion (14 criterios, resultados separados en AM y expedientes individuales / LOTES / BASADOS con contadores AMS, LOTES, CBS y TOT) y barra lateral que replica el menú principal del legacy (Form0BDOpciones). MVP de solo lectura: las acciones de escritura aparecen como «Próximamente». Mismo lenguaje visual que el diseño 02 del panel y el MVP.",
+  "feature": "odd/tasks/busqueda-expedientes-design.md",
+  "artboards": [
+    {
+      "file": "01-busqueda-legado-fiel.html",
+      "title": "Búsqueda fiel al legacy",
+      "tradeoff": "Reproduce los 14 criterios agrupados en las tres bandas del formulario y las tres listas (AM+C, Lotes, Basados) con sus columnas, contadores y el estrechamiento por selección del legacy; es lo más reconocible para quien viene de Access, pero el panel de criterios ocupa media pantalla y los resultados quedan debajo.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-busqueda-moderna.html",
+      "title": "Búsqueda moderna con cajón de criterios",
+      "tradeoff": "Barra compacta con los criterios más usados, cajón «Todos los criterios» para el resto, chips quitables y resultados agrupados AM ▸ Lotes ▸ Basados con jerarquía expandible; los resultados ganan espacio, pero los criterios menos frecuentes quedan a un clic y se pierde la separación en tres listas del legacy.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-busqueda-jerarquica.html",
+      "title": "Búsqueda jerárquica (árbol)",
+      "tradeoff": "Criterios fijos a la izquierda y árbol AM ▸ Lote ▸ Basado (idexpedientepadre), con basados colgados de un AM o de un lote; muestra la relación real entre expedientes, pero un lote o basado que coincide arrastra a su AM como «contexto» y los resultados son menos comparables en columnas que en una tabla plana.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}

@@ -40,3 +40,5 @@ Las listas son **globales**, no por persona: el legacy no filtra por usuario (`P
 
 Para desarrollar: Node 24 y pnpm (`corepack enable`), luego `pnpm install` y `pnpm dev` (necesita `DATABASE_URL` y `SESSION_SECRET`; migraciones con `pnpm db:migrate`, datos con `ALLOW_DEV_SEED=1 pnpm db:seed`).
 Las normas de trabajo están en [AGENTS.md](AGENTS.md); el contrato de la base de datos, en [docs/contrato-postgresql.md](docs/contrato-postgresql.md), y lo que existe y por qué, en [docs/estado-mvp.md](docs/estado-mvp.md).
+
+Diseños: design/<slug>/, abiertos con el canvas de gentle-design.

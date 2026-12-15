@@ -1,0 +1,13 @@
+{
+  "title": "Panel operativo de Expedientes",
+  "brief": "Qué ve la tramitadora al abrir el panel de Expedientes: las 6 listas de trabajo reales como tarjetas con urgencia que abren la bandeja filtrada, más hitos a 30 días y búsqueda rápida.",
+  "artboards": [
+    {
+      "file": "02-expedientes-panel-operativo.html",
+      "title": "Expedientes · panel operativo (recomendado)",
+      "tradeoff": "«De la información a la acción»: las 6 listas de trabajo reales como tarjetas con urgencia que abren la bandeja filtrada, más hitos a 30 días y búsqueda rápida. Exige que Expedientes calcule contadores y fechas; más denso que un simple listado.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}
