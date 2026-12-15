@@ -14,6 +14,8 @@ El esquema `expedientes_legacy` de este repositorio refleja el backend de Expedi
 
 La migración `0007_replica_ultimocambio_e2e.ts` completa la réplica con `TbUltimoCambio`, `TbE2EEnlaces` y `TbE2ECola`, que ya existen en el backend de Expedientes: SANEAMIENTO autorizó crearlas, con el DDL de a2w_expedientes (ensayo certificado), `pg_dump -s` del 2026-12-15, copiado literalmente.
 
+La migración `0008_replica_confmostrarestado.ts` añade `TbConfMostrarEstado` (la preferencia «Mostrar estado» por persona, clave `UsuarioRed`): SANEAMIENTO la autorizó con las mismas condiciones que la 0007, con el DDL de a2w_expedientes (ensayo certificado), `pg_dump -s` del 2026-12-15, copiado literalmente; `mostrarestado` no tiene valor por defecto y el «Sí» lo pone el código.
+
 ### Nunca en `expedientes_legacy`
 
 - Eliminar, renombrar o cambiar el tipo de una tabla o de una columna.
