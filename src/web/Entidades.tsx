@@ -81,7 +81,9 @@ export function Entidades({ me }: { me: Me }) {
                 <p className="ph-sub" aria-live="polite">
                   {datos
                     ? `${n(datos.filas.length)} ${datos.filas.length === 1 ? "registro" : "registros"} · Solo lectura`
-                    : "Cargando…"}
+                    : lista.isError
+                      ? ""
+                      : "Cargando…"}
                 </p>
               </div>
             </div>
@@ -99,6 +101,7 @@ export function Entidades({ me }: { me: Me }) {
                     value={busqueda}
                     onChange={(e) => setBusqueda(e.target.value)}
                     autoComplete="off"
+                    maxLength={200}
                   />
                 </div>
                 <button className="btn pri qs-b" type="submit">

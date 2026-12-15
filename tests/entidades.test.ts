@@ -56,6 +56,27 @@ describe("GET /api/entidades/:clave", () => {
     expect(res.json()).toEqual({ error: "Solo las personas administradoras pueden hacer esto." });
   });
 
+  it("una administradora en «Ver como» de una tramitadora recibe 403", async () => {
+    const { id } = await bd.db
+      .selectFrom("expedientes.usuarios")
+      .select("id")
+      .where("email", "=", TRAMITADORA)
+      .executeTakeFirstOrThrow();
+    const inicio = await app.inject({
+      method: "POST",
+      url: "/api/suplantacion",
+      headers: cookie,
+      payload: { sujetoId: id, motivo: "Revisar lo que ve en entidades", minutos: 30 },
+    });
+    expect(inicio.statusCode).toBe(201);
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/entidades/comerciales",
+      headers: cookie,
+    });
+    expect(res.statusCode).toBe(403);
+  });
+
   it.each(CLAVES_ENTIDAD)("lista el catálogo %s sembrado", async (clave) => {
     const { clave: devuelta, filas } = await lista(`/api/entidades/${clave}`);
     expect(devuelta).toBe(clave);
