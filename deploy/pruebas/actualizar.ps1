@@ -6,7 +6,9 @@
 # El fichero es ASCII a proposito (PowerShell 5.1 lee sin BOM como ANSI).
 
 param(
-    [switch]$ActualizarDb
+    [switch]$ActualizarDb,
+    # Lo usa reiniciar-datos.ps1, que ya tiene el cerrojo: no se toma ni se suelta aqui.
+    [switch]$CerrojoTomado
 )
 
 $ErrorActionPreference = 'Stop'
@@ -78,13 +80,15 @@ function LeerEnv([string]$Clave) {
 # Cerrojo: un segundo arranque encuentra el fichero abierto y se va sin hacer nada.
 # Windows lo libera solo si el proceso muere, asi que nunca queda un cerrojo huerfano.
 $cerrojo = $null
-try {
-    $cerrojo = [System.IO.File]::Open((Join-Path $Carpeta 'actualizar.lock'),
-        [System.IO.FileMode]::OpenOrCreate, [System.IO.FileAccess]::ReadWrite,
-        [System.IO.FileShare]::None)
-} catch [System.IO.IOException] {
-    Log 'Otra ejecucion sigue en curso; no se hace nada.'
-    exit 0
+if (-not $CerrojoTomado) {
+    try {
+        $cerrojo = [System.IO.File]::Open((Join-Path $Carpeta 'actualizar.lock'),
+            [System.IO.FileMode]::OpenOrCreate, [System.IO.FileAccess]::ReadWrite,
+            [System.IO.FileShare]::None)
+    } catch [System.IO.IOException] {
+        Log 'Otra ejecucion sigue en curso; no se hace nada.'
+        exit 0
+    }
 }
 
 $codigoSalida = 0
