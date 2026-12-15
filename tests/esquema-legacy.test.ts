@@ -134,7 +134,8 @@ describe("migración 0010: claves foráneas alineadas con el ensayo", () => {
     const bd = await crearBd(false);
     try {
       const migrator = crearMigrator(bd.db);
-      expect((await migrator.migrateToLatest()).error).toBeUndefined();
+      // Hasta 0010 exacta: el test no depende de que sea la última migración.
+      expect((await migrator.migrateTo("0010_alinear_fk_replica")).error).toBeUndefined();
       const nombres = async () =>
         (
           await sql<{ n: string }>`
@@ -156,7 +157,7 @@ describe("migración 0010: claves foráneas alineadas con el ensayo", () => {
       expect(antiguas).toContain("tbexpedienteshitos_idexpediente_fk");
       expect(antiguas).toContain("tbexpedientessuministradores_idsuministrador_fk");
 
-      expect((await migrator.migrateToLatest()).error).toBeUndefined();
+      expect((await migrator.migrateTo("0010_alinear_fk_replica")).error).toBeUndefined();
       expect(await nombres()).toEqual(alineadas);
     } finally {
       await bd.cerrar();
@@ -181,7 +182,8 @@ describe("forma legacy", () => {
         /ALLOW_LEGACY_DOWN/,
       );
     } finally {
-      process.env.NODE_ENV = entorno;
+      if (entorno === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = entorno;
     }
     expect(await tablasLegacy(bd)).toEqual([...TABLAS, ...TABLAS_REPLICA].sort());
   });
@@ -196,7 +198,8 @@ describe("forma legacy", () => {
         /ALLOW_LEGACY_DOWN/,
       );
     } finally {
-      process.env.NODE_ENV = entorno;
+      if (entorno === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = entorno;
       if (permiso !== undefined) process.env.ALLOW_LEGACY_DOWN = permiso;
     }
     expect(await tablasLegacy(bd)).toEqual([...TABLAS, ...TABLAS_REPLICA].sort());
@@ -212,7 +215,8 @@ describe("forma legacy", () => {
         /ALLOW_LEGACY_DOWN/,
       );
     } finally {
-      process.env.NODE_ENV = entorno;
+      if (entorno === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = entorno;
       if (permiso !== undefined) process.env.ALLOW_LEGACY_DOWN = permiso;
     }
     expect(await tablasLegacy(bd)).toEqual([...TABLAS, ...TABLAS_REPLICA].sort());
@@ -262,7 +266,8 @@ describe("forma legacy", () => {
         /ALLOW_LEGACY_DOWN/,
       );
     } finally {
-      process.env.NODE_ENV = entorno;
+      if (entorno === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = entorno;
       if (permiso !== undefined) process.env.ALLOW_LEGACY_DOWN = permiso;
     }
     const r = await sql<{ n: string }>`
