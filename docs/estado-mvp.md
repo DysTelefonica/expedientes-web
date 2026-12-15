@@ -50,7 +50,7 @@ Detalle completo en `deploy/pruebas/README.md`.
 
 ## Trabajo abierto
 
-Está en los issues de GitHub, en este orden de prioridad:
+El plan completo (todas las capacidades del legacy, su estado en la web y las fases que quedan) está en [roadmap.md](roadmap.md). Los issues de GitHub abiertos, en este orden de prioridad:
 
 - #17 «Recoger el feedback de las tramitadoras sobre el MVP»
 - #18 «Analizar los resultados del catálogo de funciones» (una tramitadora lo está respondiendo)
