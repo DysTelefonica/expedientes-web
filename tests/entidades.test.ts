@@ -3,7 +3,7 @@ import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sembrar } from "../src/server/seed-datos.js";
 import { CLAVES_ENTIDAD, type ListaEntidad, listaEntidadSchema } from "../src/shared/entidades.js";
-import { crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
+import { CONSULTA, crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 let bd: BdTemporal;
@@ -28,7 +28,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await limpiarEstado(bd.db);
   app = await crearApp(bd);
-  cookie = await sesionDe(app, MARTA);
+  cookie = await sesionDe(app, TRAMITADORA);
 });
 afterEach(async () => {
   await app.close();
@@ -46,33 +46,36 @@ describe("GET /api/entidades/:clave", () => {
     expect(res.statusCode).toBe(401);
   });
 
-  it("como en el legacy, solo lo ven las personas administradoras", async () => {
+  it("como en el legacy (EsAdministrador), un técnico no lo ve", async () => {
     const res = await app.inject({
       method: "GET",
       url: "/api/entidades/comerciales",
-      headers: await sesionDe(app, TRAMITADORA),
+      headers: await sesionDe(app, CONSULTA),
     });
     expect(res.statusCode).toBe(403);
-    expect(res.json()).toEqual({ error: "Solo las personas administradoras pueden hacer esto." });
+    expect(res.json()).toEqual({
+      error: "Solo las personas tramitadoras pueden consultar las entidades.",
+    });
   });
 
-  it("una administradora en «Ver como» de una tramitadora recibe 403", async () => {
+  it("una administradora de plataforma en «Ver como» de un técnico recibe 403", async () => {
+    const admin = await sesionDe(app, MARTA);
     const { id } = await bd.db
       .selectFrom("expedientes.usuarios")
       .select("id")
-      .where("email", "=", TRAMITADORA)
+      .where("email", "=", CONSULTA)
       .executeTakeFirstOrThrow();
     const inicio = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
-      headers: cookie,
+      headers: admin,
       payload: { sujetoId: id, motivo: "Revisar lo que ve en entidades", minutos: 30 },
     });
     expect(inicio.statusCode).toBe(201);
     const res = await app.inject({
       method: "GET",
       url: "/api/entidades/comerciales",
-      headers: cookie,
+      headers: admin,
     });
     expect(res.statusCode).toBe(403);
   });

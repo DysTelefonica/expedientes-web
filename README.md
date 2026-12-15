@@ -36,7 +36,7 @@ Las listas son **globales**, no por persona: el legacy no filtra por usuario (`P
 
 ## Entidades
 
-`/entidades/:clave` consulta en solo lectura los catálogos del gestor de entidades del legacy (`Form0BDGestorEntidades`): Comerciales, CPV, Ejércitos, Empresas, Lugares de ejecución, Oficinas de programa, Órganos de contratación, PECAL, RAC y Grados de clasificación (`GET /api/entidades/:clave?q=`: 403 si quien pide no es administradora, 404 si el catálogo no existe, 400 ante un parámetro no previsto). Como en el legacy, la entrada del menú solo está habilitada para las personas administradoras; el resto la ve desactivada. Como en el legacy, el filtro busca el texto dentro del nombre (y del CIF en Empresas), sin distinguir mayúsculas ni tildes, y la lista se ordena por nombre.
+`/entidades/:clave` consulta en solo lectura los catálogos del gestor de entidades del legacy (`Form0BDGestorEntidades`): Comerciales, CPV, Ejércitos, Empresas, Lugares de ejecución, Oficinas de programa, Órganos de contratación, PECAL, RAC y Grados de clasificación (`GET /api/entidades/:clave?q=`: 403 si quien pide no tiene el permiso de tramitador, 404 si el catálogo no existe, 400 ante un parámetro no previsto). Como en el legacy (`EsAdministrador`), la entrada del menú solo está habilitada para las personas tramitadoras; los técnicos la ven desactivada. Como en el legacy, el filtro busca el texto dentro del nombre (y del CIF en Empresas), sin distinguir mayúsculas ni tildes, y la lista se ordena por nombre.
 
 ## Catálogo de funciones
 
