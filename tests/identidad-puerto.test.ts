@@ -1,6 +1,12 @@
 import type { FastifyInstance, FastifyPluginAsync } from "fastify";
+import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { USUARIOS } from "../src/server/identidad/provisional/seed-usuarios.js";
+import {
+  ID_LANZADERA_BASE,
+  sembrarUsuarios,
+  USUARIOS,
+} from "../src/server/identidad/provisional/seed-usuarios.js";
+import { crearMigrator } from "../src/server/migrator.js";
 import { crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -50,13 +56,55 @@ describe("puerto de identidad", () => {
       .select(["email", "id_lanzadera", "usuario_red"])
       .execute();
     expect(filas).toHaveLength(USUARIOS.length);
+    // La regla de la semilla es la lista de ejemplo, no el correo guardado (SEED_* puede sustituirlo).
+    const esperado = (nombre: string) => {
+      const i = USUARIOS.findIndex((u) => u.nombre === nombre);
+      return { id: ID_LANZADERA_BASE + i + 1, red: (USUARIOS[i]?.email ?? "").split("@")[0] };
+    };
+    const nombres = new Map(
+      (await bd.db.selectFrom("expedientes.usuarios").select(["email", "nombre"]).execute()).map(
+        (u) => [u.email, u.nombre],
+      ),
+    );
     for (const f of filas) {
-      expect(f.id_lanzadera).toBeGreaterThanOrEqual(900001);
-      expect(f.usuario_red).toBe(f.email.split("@")[0]);
+      const e = esperado(nombres.get(f.email) ?? "");
+      expect(f.id_lanzadera).toBe(e.id);
+      expect(f.usuario_red).toBe(e.red);
     }
     expect(new Set(filas.map((f) => f.id_lanzadera)).size).toBe(filas.length);
     expect(new Set(filas.map((f) => f.usuario_red)).size).toBe(filas.length);
   });
+
+  it("sembrar no falla si las filas existen en otro orden o ya las rellenó 0009", async () => {
+    const otra = await crearBd(false);
+    try {
+      const migrator = crearMigrator(otra.db);
+      await migrator.migrateTo("0006_catalogo_funciones");
+      // Alta en orden inverso: el relleno de 0009 asigna ids y usuarios de red cruzados con los de la semilla.
+      for (const u of [...USUARIOS].reverse()) {
+        await sql`INSERT INTO expedientes.usuarios (email, nombre, cargo, perfil, es_admin, password_hash)
+          VALUES (${u.email}, ${u.nombre}, ${u.cargo}, ${u.perfil}, ${u.esAdmin}, 'x')`.execute(
+          otra.db,
+        );
+      }
+      expect((await migrator.migrateToLatest()).error).toBeUndefined();
+      await expect(sembrarUsuarios(otra.db)).resolves.toBeUndefined();
+      const filas = await otra.db
+        .selectFrom("expedientes.usuarios")
+        .select(["email", "id_lanzadera", "usuario_red"])
+        .execute();
+      expect(filas).toHaveLength(USUARIOS.length);
+      const porCorreo = new Map(filas.map((f) => [f.email, f]));
+      USUARIOS.forEach((u, i) => {
+        expect(porCorreo.get(u.email)).toMatchObject({
+          id_lanzadera: ID_LANZADERA_BASE + i + 1,
+          usuario_red: u.email.split("@")[0],
+        });
+      });
+    } finally {
+      await otra.cerrar();
+    }
+  }, 60_000);
 
   it("el sujeto de una suplantación aporta su idLanzadera y su usuarioRed, no los del actor", async () => {
     const headers = await sesionDe(app, MARTA);

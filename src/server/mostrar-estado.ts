@@ -1,8 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import type { Kysely } from "kysely";
-import { type MostrarEstado, mostrarEstadoSchema } from "../shared/mostrar-estado.js";
+import { guardarMostrarEstadoSchema, type MostrarEstado } from "../shared/mostrar-estado.js";
 import type { Database } from "./db.js";
 
+/** Los dos valores que el legacy guarda en `MostrarEstado` (Text(2)). */
+const VALOR = { si: "Sí", no: "No" } as const;
 const SIN_USUARIO_RED =
   "Tu usuario no tiene un usuario de red asociado: no se puede guardar «Mostrar estado».";
 
@@ -32,18 +34,18 @@ export function registrarMostrarEstado(app: FastifyInstance, db: Kysely<Database
   app.get(ruta, async (request): Promise<MostrarEstado> => {
     const { usuarioRed } = identidadDe(request);
     const fila = usuarioRed ? await filaDe(usuarioRed) : undefined;
-    return { mostrarEstado: fila ? fila.mostrarestado === "Sí" : true };
+    return { mostrarEstado: fila ? fila.mostrarestado === VALOR.si : true, guardado: !!fila };
   });
 
   app.put(ruta, async (request, reply): Promise<MostrarEstado | undefined> => {
     const { usuarioRed } = identidadDe(request);
     if (!usuarioRed) return reply.code(409).send({ error: SIN_USUARIO_RED });
-    const parsed = mostrarEstadoSchema.safeParse(request.body);
+    const parsed = guardarMostrarEstadoSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.code(400).send({ error: "Valor no válido: mostrarEstado debe ser sí o no." });
     }
     const { mostrarEstado } = parsed.data;
-    const valor = mostrarEstado ? "Sí" : "No";
+    const valor = mostrarEstado ? VALOR.si : VALOR.no;
     const fila = await filaDe(usuarioRed);
     if (!fila) {
       await db
@@ -57,6 +59,6 @@ export function registrarMostrarEstado(app: FastifyInstance, db: Kysely<Database
         .where("id", "=", fila.id)
         .execute();
     }
-    return { mostrarEstado };
+    return { mostrarEstado, guardado: true };
   });
 }

@@ -31,7 +31,12 @@ import {
   totales,
   vistasDe,
 } from "./busqueda-listas";
-import { seGuarda, valorMostrado } from "./busqueda-mostrar-estado";
+import {
+  claveMostrarEstado,
+  debeRegistrarPorDefecto,
+  seGuarda,
+  valorMostrado,
+} from "./busqueda-mostrar-estado";
 
 const RETARDO_PALABRA_CLAVE = 400;
 const n = (x: number) => x.toLocaleString("es-ES");
@@ -45,22 +50,46 @@ export function Busqueda({ me }: { me: Me }) {
   const activos = criteriosActivos(criterios);
   const [criteriosAbiertos, setCriteriosAbiertos] = useState(true);
   const queryClient = useQueryClient();
-  // «Mostrar estado» es una preferencia por persona: se carga al abrir y se guarda al pulsar (como el legacy).
-  const claveEstado = ["mostrar-estado", me.usuario.id];
-  const { data: estadoGuardado } = useQuery({
-    queryKey: claveEstado,
-    queryFn: fetchMostrarEstado,
-  });
+  // «Mostrar estado» es una preferencia por persona (la del sujeto): se carga al abrir y se guarda al pulsar.
+  const claveEstado = claveMostrarEstado(me);
+  const sujetoEstado = claveEstado.join("/");
+  const { data: preferencia } = useQuery({ queryKey: claveEstado, queryFn: fetchMostrarEstado });
   const [eleccion, setEleccion] = useState<boolean | null>(null);
-  const mostrarEstado = valorMostrado(eleccion, estadoGuardado);
+  const registrado = useRef<string | null>(null);
+  const [errorEstado, setErrorEstado] = useState<string | null>(null);
+  const mostrarEstado = valorMostrado(eleccion, preferencia?.mostrarEstado);
   const guardarEstado = useMutation({
     mutationFn: (valor: boolean) => guardarMostrarEstado(valor, me.suplantacion?.modo === "actuar"),
-    onSuccess: (valor) => queryClient.setQueryData(claveEstado, valor),
-    // Si no se pudo guardar, vuelve a lo que hay guardado.
-    onError: () => setEleccion(null),
+    onSuccess: (guardado) => queryClient.setQueryData(claveEstado, guardado),
+    // Si no se pudo guardar, vuelve a lo que hay guardado y lo dice.
+    onError: () => {
+      setEleccion(null);
+      setErrorEstado("No se ha podido guardar «Mostrar estado». Inténtalo de nuevo.");
+    },
   });
+  // Al cambiar de sujeto («Ver como», «Actuar como», salir) no se arrastra la elección de otro.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: se reinicia solo al cambiar el sujeto
+  useEffect(() => {
+    setEleccion(null);
+    setErrorEstado(null);
+    registrado.current = null;
+  }, [sujetoEstado]);
+  // Como el legacy al abrir (`RegistrarMostrarEstado("Sí")`): sin fila, se guarda «Sí» una vez por sujeto.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `guardarEstado.mutate` es estable
+  useEffect(() => {
+    if (
+      registrado.current === sujetoEstado ||
+      !debeRegistrarPorDefecto(me, preferencia?.guardado)
+    ) {
+      return;
+    }
+    registrado.current = sujetoEstado;
+    guardarEstado.mutate(true);
+  }, [sujetoEstado, preferencia?.guardado, me]);
   const elegirEstado = (valor: boolean) => {
+    if (guardarEstado.isPending) return; // un guardado a la vez: los pulsos rápidos no compiten
     setEleccion(valor);
+    setErrorEstado(null);
     if (seGuarda(me)) guardarEstado.mutate(valor);
   };
 
@@ -200,6 +229,7 @@ export function Busqueda({ me }: { me: Me }) {
                   type="radio"
                   name="bq-modo"
                   checked={mostrarEstado}
+                  disabled={guardarEstado.isPending}
                   onChange={() => elegirEstado(true)}
                 />
                 Sí
@@ -209,12 +239,18 @@ export function Busqueda({ me }: { me: Me }) {
                   type="radio"
                   name="bq-modo"
                   checked={!mostrarEstado}
+                  disabled={guardarEstado.isPending}
                   onChange={() => elegirEstado(false)}
                 />
                 No
               </label>
             </div>
           </fieldset>
+          {errorEstado && (
+            <p className="err" role="alert">
+              {errorEstado}
+            </p>
+          )}
           <ul className="bq-tally num" aria-label="Contadores de resultados">
             <li>
               AMS <b>{n(cuentas.am)}</b>

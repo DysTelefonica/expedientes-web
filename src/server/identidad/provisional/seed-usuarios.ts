@@ -89,6 +89,31 @@ export async function sembrarUsuarios(
         .where("email", "<>", u.email)
         .execute();
     }
+    // El mapeo es único (id y usuario de red sin mayúsculas): se libera el de las filas que se van a
+    // reasignar (relleno de 0009 en otro orden, correos renombrados) antes de asignar el definitivo.
+    await trx
+      .updateTable("expedientes.usuarios")
+      .set({ id_lanzadera: null, usuario_red: null })
+      .where((eb) =>
+        eb.or([
+          eb(
+            "email",
+            "in",
+            usuarios.map((u) => u.email),
+          ),
+          eb(
+            "id_lanzadera",
+            "in",
+            usuarios.map((u) => u.id_lanzadera),
+          ),
+          eb(
+            eb.fn("lower", ["usuario_red"]),
+            "in",
+            usuarios.map((u) => u.usuario_red.toLowerCase()),
+          ),
+        ]),
+      )
+      .execute();
     for (const u of usuarios) {
       const fila = {
         nombre: u.nombre,
