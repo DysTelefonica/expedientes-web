@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Expedientes · Búsqueda moderna</title><style>
+:root{--bg:#eef1f6;--surface:#fff;--ink:#0f1b33;--muted:#4a5873;--line:#d5dbe6;--navy:#0a1f44;--pri:#0a58ca;
+--red:#b42318;--red-t:#fdeceb;--red-b:#f3b9b3;--amb:#8a4b00;--amb-t:#fff3dc;--amb-b:#f0cd8e;--blu:#0a4aa6;--blu-t:#e6effd;--blu-b:#b5ccf2;--grn:#05603a;--grn-t:#e4f5ec;--grn-b:#a6d9bf;
+--ctl:#6b7690;--r:10px;--sh:0 1px 2px rgba(15,27,51,.08),0 4px 14px rgba(15,27,51,.06)}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;min-height:100vh}
+h1,h2,h3,p{margin:0}ul,ol{margin:0;padding:0;list-style:none}a{color:inherit;text-decoration:none}button{font:inherit;color:inherit}
+.ic{width:20px;height:20px;flex:none}.ic.sm{width:16px;height:16px}.ic.lg{width:26px;height:26px}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px;border-radius:6px}
+.dark :focus-visible{outline-color:#fff}
+.skip{position:absolute;left:8px;top:-60px;background:#fff;color:var(--ink);padding:8px 14px;border-radius:6px;z-index:50;font-weight:600}.skip:focus{top:8px}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.top{background:var(--navy);color:#fff;display:flex;align-items:center;gap:16px;padding:0 24px;height:56px;border-bottom:3px solid var(--pri)}
+.top .sp{flex:1}
+.backbtn{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px 0 10px;border-radius:8px;background:#fff;color:var(--navy);font-weight:700;border:1px solid #fff}
+.backbtn:hover{background:#dbe7fb}
+.appname{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}.appname .ic{color:#9fc0ff}
+.sepv{width:1px;height:26px;background:#3a5288}
+.iconbtn{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:8px;background:transparent;border:0;color:inherit;cursor:pointer;position:relative}
+.iconbtn:hover{background:rgba(255,255,255,.12)}
+.dot{position:absolute;top:4px;right:3px;min-width:16px;height:16px;border-radius:8px;background:#ffb4ab;color:#5c0d06;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.me{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.2}.me b{display:block}.me span{color:#c3d0ea;font-size:12px}
+.av{width:34px;height:34px;border-radius:50%;background:#2a4a8f;display:grid;place-items:center;font-weight:700;font-size:13px;border:2px solid #5d7fc4;flex:none}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid transparent;white-space:nowrap}
+.b-red{background:var(--red-t);color:var(--red);border-color:var(--red-b)}.b-amb{background:var(--amb-t);color:var(--amb);border-color:var(--amb-b)}
+.b-blu{background:var(--blu-t);color:var(--blu);border-color:var(--blu-b)}.b-grn{background:var(--grn-t);color:var(--grn);border-color:var(--grn-b)}
+.b-gry{background:#eceff5;color:#38465f;border-color:var(--line)}
+.tipo{display:inline-block;min-width:34px;text-align:center;padding:1px 7px;border-radius:6px;font-size:11.5px;font-weight:700;letter-spacing:.3px;border:1px solid}
+.t-am{background:#0a1f44;color:#fff;border-color:#0a1f44}.t-c{background:#fff;color:#0a1f44;border-color:#0a1f44}
+.t-l{background:var(--blu-t);color:var(--blu);border-color:var(--blu-b)}.t-b{background:var(--amb-t);color:var(--amb);border-color:var(--amb-b)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--pri);color:var(--pri)}.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:#084298;color:#fff}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--pri)}.btn.ghost:hover{background:#eef3fc}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}.nd{color:var(--muted)}
+.shell{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 59px)}
+.side{background:#fff;border-right:1px solid var(--line);padding:14px 12px}
+.side .eyebrow{padding:12px 10px 6px}
+.side li>a,.side li>.off{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-weight:500;color:#23324f;min-height:40px}
+.side li>a:hover{background:#eef3fc}.side a[aria-current]{background:var(--pri);color:#fff}
+.side .off{color:#566380;cursor:not-allowed}
+.side .off span{display:flex;flex-direction:column;line-height:1.2}.side .off small{font-size:11.5px;color:#566380;font-weight:600}
+.nb{margin-left:auto;background:var(--red);color:#fff;border-radius:999px;font-size:12px;font-weight:700;padding:1px 8px}
+.side hr{border:0;border-top:1px solid var(--line);margin:8px 6px}
+.side .note{margin:12px 10px 0;font-size:12px;color:var(--muted);line-height:1.4}
+main{padding:16px 24px 28px;min-width:0}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:12px}
+.ph h1{font-size:26px;letter-spacing:-.3px;line-height:1.15}.ph p{color:var(--muted);margin-top:2px}
+.acts{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+/* controles */
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld label,.seg legend{font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);padding:0}
+select,input[type=search]{height:36px;border:1.5px solid var(--ctl);border-radius:8px;padding:0 10px;font:inherit;background:#fff;color:var(--ink);min-width:0;width:100%}
+input[type=search]{padding-left:34px}.sin{position:relative}.sin .ic{position:absolute;left:11px;top:10px;color:var(--muted);pointer-events:none}input::placeholder{color:#5b6780}
+.seg{border:0;margin:0;padding:0;min-width:0}.seg legend{margin-bottom:4px}
+.seg .opts{display:flex;flex-wrap:wrap;gap:4px}
+.seg label{position:relative}.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:inline-flex;align-items:center;min-height:36px;padding:0 11px;border:1.5px solid var(--ctl);border-radius:8px;background:#fff;font-weight:600;font-size:13px;white-space:nowrap}
+.seg input:checked+span{background:var(--pri);border-color:var(--pri);color:#fff}
+.seg input:focus-visible+span{outline:3px solid var(--pri);outline-offset:2px}
+.seg input:not(:checked):hover+span{border-color:var(--pri);color:var(--pri)}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 6px 0 11px;border-radius:999px;background:var(--blu-t);border:1px solid var(--blu-b);color:var(--blu);font-size:13px;font-weight:600}
+.chip button{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:0;background:transparent;cursor:pointer;color:var(--blu)}
+.chip button:hover{background:#cfe0fb}
+/* tablas */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;padding:9px 8px;border-bottom:2px solid var(--line);background:#fff;white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid #e5e9f1;vertical-align:middle}
+.code{font-weight:700;color:var(--pri);white-space:nowrap}.code:hover{text-decoration:underline}
+.r{text-align:right;white-space:nowrap}
+.rowbtn{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:0 9px;border-radius:7px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.rowbtn:hover{border-color:var(--pri);color:var(--pri)}.rowbtn[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}.empty .btn{margin-top:10px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;box-shadow:0 8px 24px rgba(15,27,51,.3);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:80vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-marker{display:none}
+.sum{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;min-height:34px;color:var(--navy)}
+.sum .ic{transition:transform .15s}details[open]>summary .ic.cv{transform:rotate(90deg)}
+@media (max-width:900px){.shell{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--line)}main{padding:14px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.bar{display:grid;grid-template-columns:minmax(220px,1fr) 150px 230px 130px auto auto;gap:10px;align-items:end;padding:12px 14px}
+.bar .btn{min-height:36px}
+.bn{background:var(--pri);color:#fff;border-radius:999px;padding:0 7px;font-size:12px}
+.btn:not(.pri) .bn{background:var(--navy)}
+.chips{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 2px 2px;min-height:44px}
+.chips .lbl{font-size:12.5px;color:var(--muted);font-weight:600}
+.res{margin-top:6px}
+.sumbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sumbar h2{font-size:16px}.sumbar .sp{flex:1}
+.tally{display:flex;gap:8px;flex-wrap:wrap}
+.tally li{display:flex;align-items:baseline;gap:6px;padding:2px 10px;border:1px solid var(--line);border-radius:8px;background:#f6f8fc;font-size:13px}.tally b{font-size:15px}
+.tally li.tt{background:var(--navy);border-color:var(--navy);color:#fff}
+.tw{overflow:auto;max-height:455px}
+.tw thead th{position:sticky;top:0;z-index:2}
+.grp th{background:#f1f4fa;color:var(--navy);font-size:12.5px;letter-spacing:.5px;border-bottom:1px solid var(--line);position:static}
+.grp th .n{background:#dfe5f1;border-radius:999px;padding:0 8px;margin-left:6px;color:var(--ink)}
+tbody tr:hover{background:#f6f9fe}
+td.tg{width:46px;white-space:nowrap}td.cd{padding-left:calc(8px + var(--d,0)*26px)}.nw{white-space:nowrap}.tally{order:5;flex-basis:100%}
+.exp{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:7px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+.exp:hover{border-color:var(--pri);color:var(--pri)}.exp .ic{transition:transform .15s}.exp[aria-expanded=true] .ic{transform:rotate(90deg)}
+.sp0{display:inline-block;width:30px}
+tr.child td{background:#fbfcfe}tr.child.d2 td{background:#f7f9fd}
+tr.child td.tt{border-left:3px solid var(--blu-b)}
+.tt .t1{font-weight:600;line-height:1.3}.tt .t2{font-size:12.5px;color:var(--muted)}
+.ctxb{background:#fff;border:1px dashed var(--ctl);color:var(--muted);font-weight:600;font-size:11.5px;padding:0 7px;border-radius:999px;margin-left:6px}
+.kidsum{font-size:12.5px;color:var(--blu);font-weight:600}
+.drawer{position:fixed;top:59px;right:0;bottom:0;width:430px;background:#fff;border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(15,27,51,.16);z-index:40;display:flex;flex-direction:column;transform:translateX(0);transition:transform .2s}
+.drawer[hidden]{display:none}
+.dh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}.dh h2{font-size:17px;flex:1}
+.db{overflow:auto;padding:6px 16px 12px;flex:1}
+.db .band{border-top:1px solid #e5e9f1;padding:4px 0 6px}.db .band:first-of-type{border-top:0}
+.db .grid{display:grid;grid-template-columns:1fr;gap:12px;padding:4px 2px 8px}
+.db .hint{font-size:12.5px;color:var(--muted);padding:6px 0 2px}
+.df{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line);background:#f6f8fc}.df .pri{flex:1}
+@media (max-width:1200px){.bar{grid-template-columns:1fr 1fr}}
+</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M9 13h6 M9 17h6"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5 M11 6l-6 6 6 6"/></symbol><symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 21h4"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z M3 13h5l1 3h6l1-3h5"/></symbol><symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M20 20l-4-4"/></symbol><symbol id="i-org" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18 M5 21V9l7-5 7 5v12 M9 21v-6h6v6"/></symbol><symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z M14 6l4 4"/></symbol><symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"/></symbol><symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4"/></symbol><symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12 M18 6L6 18"/></symbol><symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11 M7 11l5 5 5-5 M5 20h14"/></symbol><symbol id="i-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6 M20 4l-9 9 M18 14v5H5V6h5"/></symbol><symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></symbol><symbol id="i-batch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16 M4 12h16 M4 18h10 M18 16l2 2 3-4"/></symbol></defs></svg>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="top dark"><a class="backbtn" href="#lanzadera"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-back"/></svg>Volver a Lanzadera</a><span class="sepv" aria-hidden="true"></span><div class="appname"><svg class="ic lg" aria-hidden="true" focusable="false"><use href="#i-file"/></svg><span>Expedientes</span></div><span class="sp"></span><button class="iconbtn" type="button" aria-label="Notificaciones: 4 sin leer"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg><span class="dot" aria-hidden="true">4</span></button><div class="me"><span class="av" aria-hidden="true">CC</span><div><b>Carla Cervera</b><span>Tramitadora · Contratación</span></div></div></header>
+<div class="shell"><nav class="side" aria-label="Menú principal de Expedientes"><ul>
+<li><a href="#/tareas"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-inbox"/></svg><span>Tareas</span><span class="nb num" aria-label="23 tareas pendientes">23</span></a></li></ul>
+<p class="eyebrow">Expedientes</p><ul>
+<li><a href="#/expedientes" aria-current="page"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span>Búsqueda de expedientes</span></a></li>
+<li><span class="off" aria-disabled="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg><span>Alta AM/Lote/Exp<small>Próximamente · MVP de solo lectura</small></span></span></li>
+<li><span class="off" aria-disabled="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-org"/></svg><span>Entidades<small>Próximamente</small></span></span></li>
+<li><span class="off" aria-disabled="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-batch"/></svg><span>Gestión batch E2E<small>Próximamente · MVP de solo lectura</small></span></span></li>
+<li><span class="off" aria-disabled="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><span>Abrir como técnico<small>Próximamente</small></span></span></li></ul>
+<p class="note">Misma lista que el menú principal del legacy tras el splash. «Salir» queda en «Volver a Lanzadera».</p></nav>
+<main id="main">
+<div class="ph"><div><h1>Expedientes</h1><p>Búsqueda de expedientes · consulta de solo lectura (MVP)</p></div>
+<div class="acts"><button class="btn" id="exp" type="button"><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-dl"/></svg>Exportar a Excel</button></div></div>
+<section class="card" aria-label="Búsqueda">
+<form id="bar" class="bar" role="search" novalidate><div id="b-q"></div><div id="b-estado"></div><div id="b-contr"></div><div id="b-amb"></div>
+<button class="btn" type="button" id="opendr" aria-expanded="false" aria-controls="drawer" title="Criterios fuera de la barra; el número indica los activos"><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-filter"/></svg>Todos los criterios <span class="bn num" id="nrest">0</span></button>
+<button class="btn pri" type="submit"><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>Buscar</button></form>
+<div class="chips" id="chips" style="padding:0 14px 10px" aria-label="Criterios activos"></div>
+</section>
+<section class="card res" aria-labelledby="rt">
+<div class="sumbar"><h2 id="rt">Resultados</h2><ul class="tally num" id="tally" aria-live="polite"></ul><span class="sp"></span><span class="muted" style="font-size:12.5px">Orden: Nº Exp</span><button class="btn" type="button" id="expall">Expandir todo</button><button class="btn" type="button" id="colall">Contraer todo</button></div>
+<div id="tw" class="tw" tabindex="0" role="region" aria-label="Resultados agrupados"></div>
+</section>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</main>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="false" aria-labelledby="dt" hidden>
+<div class="dh"><h2 id="dt">Todos los criterios</h2><button class="btn" type="button" id="closedr"><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-x"/></svg>Cerrar</button></div>
+<div class="db" id="db"></div>
+<div class="df"><button class="btn" type="button" id="dlimpiar">Limpiar</button><button class="btn pri" type="button" id="dver">Ver resultados</button></div>
+</aside>
+
+</div>
+<script>/* Datos sintéticos y lógica de búsqueda compartida (misma forma que el esquema expedientes_legacy). */
+var TEC=['Irene Calvo Ortiz','Raúl Benítez Soto','Marta Olmedo Ruiz'];
+var CAL=['Paula Ferrer Gil','Hugo Lara Prieto','Elena Montoya Vidal','Samuel Roig Cano','Nuria Peña Esteban','Óscar Beltrán Mora','Carmen Ibarra Sanz'];
+var COM=['Adriana Cuesta Millán','Tomás Navarro Pérez','Beatriz Lobo Herrero','Joaquín Serrano Díaz'];
+var JPS=['Alberto Mena Cabrera','Silvia Quintana Ríos','Rubén Toledo Marín','Lidia Palacios Vega'];
+var RACS=['Daniel Ortega Lucas','Pilar Rubio Sáez','Gonzalo Arce Lamas'];
+var ESTADOS=['Preoferta','Oferta','Adjudicada','En ejecución','En garantía','Cerrado','Desestimado','Perdido'];
+var CONTR=[['TSOL','Tecnología y Soluciones Ibérica, S.A.'],['IAG','Industrias Aeroespaciales del Guadarrama, S.A.'],['INA','Ingeniería Naval Atlántica, S.A.U.'],['CTD','Comunicaciones Tácticas del Duero, S.L.'],['SIMED','Simulación y Entrenamiento Mediterráneo, S.A.'],['CTP','Ciberseguridad Táctica Peninsular, S.L.'],['MPS','Munición y Pirotecnia del Sur, S.A.'],['RCA','Radares y Control Aéreo Albacete, S.A.']];
+var ORG={ET:'Mando de Apoyo Logístico del Ejército de Tierra',AIRE:'Mando de Apoyo Logístico del Ejército del Aire y del Espacio',DGAM:'Dirección General de Armamento y Material',CIB:'Mando Conjunto del Ciberespacio',CART:'Arsenal Militar de Cartagena',ARM:'Unidad de Contratación del Cuartel General de la Armada',DSA:'Dirección de Sistemas de Armas del Ejército del Aire'};
+var ET='Ejército de Tierra',AR='Armada',EA='Ejército del Aire y del Espacio',OC='Órgano Central';
+
+/* t: AM acuerdo marco · C expediente individual · L lote · B basado. padre = idexpedientepadre. */
+var R=[
+{id:210,t:'AM',code:'EXP-2024-0007',nemo:'COMTAC24-0007',titulo:'Acuerdo marco de sistemas de comunicaciones tácticas VHF/UHF',ej:ET,estado:'En ejecución',ini:'01/03/2024',fin:'28/02/2028',organo:ORG.ET,contr:'CTD',pecal:'Sí',seg:'Confidencial',amb:'DEFENSA',tec:TEC[0],cal:CAL[0],com:COM[0],jp:JPS[0],rac:RACS[0],post:'No'},
+{id:295,t:'AM',code:'EXP-2023-0112',nemo:'RADVAC23-0112',titulo:'Acuerdo marco de radares de vigilancia aérea de corto alcance',ej:EA,estado:'En ejecución',ini:'15/09/2023',fin:'14/09/2027',organo:ORG.AIRE,contr:'RCA',pecal:'Sí',seg:'Reservado',amb:'DEFENSA',tec:TEC[1],cal:CAL[1],com:COM[1],jp:JPS[1],rac:RACS[1],post:'No'},
+{id:301,t:'AM',code:'EXP-2025-0031',nemo:'MUNART25-0031',titulo:'Acuerdo marco de munición de artillería de 155 mm',ej:ET,estado:'En ejecución',ini:'12/01/2025',fin:'11/01/2029',organo:ORG.DGAM,contr:'MPS',pecal:'Sí',seg:'Confidencial',amb:'DEFENSA',tec:TEC[0],cal:CAL[2],com:COM[2],jp:JPS[2],rac:RACS[0],post:'No'},
+{id:318,t:'AM',code:'EXP-2025-0122',nemo:'SIMTRIP25-0122',titulo:'Acuerdo marco de simuladores de entrenamiento de tripulaciones',ej:EA,estado:'Oferta',ini:null,fin:null,organo:ORG.DSA,contr:'SIMED',pecal:'No',seg:'Sin clasificar',amb:'HPS',tec:TEC[2],cal:CAL[3],com:COM[3],jp:JPS[3],rac:RACS[2],post:'No'},
+{id:332,t:'C',code:'EXP-2025-0067',nemo:'CIBDEF25-0067',titulo:'Soporte logístico de sistemas de ciberdefensa',ej:OC,estado:'En ejecución',ini:'26/06/2025',fin:'26/12/2026',organo:ORG.CIB,contr:'CTP',pecal:'No',seg:'Reservado',amb:'DEFENSA',tec:TEC[2],cal:CAL[4],com:COM[3],jp:JPS[3],rac:RACS[2],post:'No'},
+{id:333,t:'C',code:'EXP-2024-0040',nemo:'ASTLOG24-0040',titulo:'Asistencia técnica para planificación logística de mantenimiento',ej:AR,estado:'En ejecución',ini:'31/12/2024',fin:'23/12/2026',organo:ORG.CART,contr:'TSOL',pecal:'No',seg:'Sin clasificar',amb:'DEFENSA',tec:TEC[1],cal:CAL[5],com:COM[0],jp:JPS[1],rac:RACS[1],post:'Sí'},
+{id:334,t:'C',code:'EXP-2025-0101',nemo:'SMCE25-0101',titulo:'Desarrollo e integración de sistemas de mando y control embarcados',ej:AR,estado:'En garantía',ini:'30/06/2023',fin:'21/12/2025',organo:ORG.ARM,contr:'INA',pecal:'Sí',seg:'Confidencial',amb:'DEFENSA',tec:TEC[0],cal:CAL[6],com:COM[1],jp:JPS[0],rac:RACS[0],post:'No'},
+{id:339,t:'C',code:'EXP-2026-0412',nemo:'COMTAC26-0412',titulo:'Mantenimiento de sistemas de comunicaciones tácticas desplegados',ej:ET,estado:'En ejecución',ini:'17/12/2024',fin:'16/12/2026',organo:ORG.ET,contr:'CTD',pecal:'Sí',seg:'Sin clasificar',amb:'FUERA',tec:TEC[1],cal:CAL[0],com:COM[2],jp:JPS[2],rac:RACS[1],post:'No'},
+/* Lotes: idexpedientepadre = AM, eslote = Sí */
+{id:211,t:'L',padre:210,ord:'01',code:'EXP-2024-0008',nemo:'COMTAC24-0007_01',titulo:'Lote 01 · Terminales portátiles VHF',estado:'En ejecución',ini:'01/03/2024',fin:'28/02/2027'},
+{id:212,t:'L',padre:210,ord:'02',code:'EXP-2024-0009',nemo:'COMTAC24-0007_02',titulo:'Lote 02 · Estaciones radio para vehículos',estado:'En ejecución',ini:'01/03/2024',fin:'28/02/2028'},
+{id:213,t:'L',padre:210,ord:'03',code:'EXP-2024-0010',nemo:'COMTAC24-0007_03',titulo:'Lote 03 · Repuestos y soporte de ciclo de vida',estado:'En ejecución',ini:'01/03/2024',fin:'28/02/2028'},
+{id:296,t:'L',padre:295,ord:'01',code:'EXP-2023-0113',nemo:'RADVAC23-0112_01',titulo:'Lote 01 · Radar de vigilancia fijo',estado:'En ejecución',ini:'15/09/2023',fin:'14/09/2027'},
+{id:297,t:'L',padre:295,ord:'02',code:'EXP-2023-0114',nemo:'RADVAC23-0112_02',titulo:'Lote 02 · Radar móvil y repuestos',estado:'En ejecución',ini:'15/09/2023',fin:'14/09/2027'},
+{id:302,t:'L',padre:301,ord:'01',code:'EXP-2025-0032',nemo:'MUNART25-0031_01',titulo:'Lote 01 · Cargas propulsoras',estado:'En ejecución',ini:'12/01/2025',fin:'11/01/2029'},
+{id:303,t:'L',padre:301,ord:'02',code:'EXP-2025-0033',nemo:'MUNART25-0031_02',titulo:'Lote 02 · Proyectiles de alto explosivo',estado:'Adjudicada',ini:null,fin:null},
+{id:319,t:'L',padre:318,ord:'01',code:'EXP-2025-0123',nemo:'SIMTRIP25-0122_01',titulo:'Lote 01 · Simulador de vuelo',estado:'Oferta',ini:null,fin:null},
+/* Basados: idexpedientepadre = lote o AM (getBasados filtra por padre) */
+{id:404,t:'B',padre:211,ord:'01',code:'EXP-2024-0119',nemo:'COMTAC24-0119',titulo:'Terminales VHF para la Brigada Acorazada',ej:ET,estado:'En ejecución',ini:'26/04/2025',fin:'19/12/2026'},
+{id:405,t:'B',padre:211,ord:'02',code:'EXP-2024-0131',nemo:'COMTAC24-0131',titulo:'Terminales VHF para Infantería de Marina',ej:AR,estado:'En garantía',ini:'10/05/2024',fin:'09/11/2026'},
+{id:406,t:'B',padre:212,ord:'01',code:'EXP-2025-0143',nemo:'COMTAC25-0143',titulo:'Estaciones radio para vehículos 8x8',ej:OC,estado:'En ejecución',ini:'02/02/2026',fin:'01/02/2028'},
+{id:407,t:'B',padre:296,ord:'01',code:'EXP-2025-0174',nemo:'RADVAC25-0174',titulo:'Radar fijo para la base aérea de Zaragoza',ej:EA,estado:'En ejecución',ini:'03/03/2026',fin:'02/03/2027'},
+{id:408,t:'B',padre:295,ord:'01',code:'EXP-2025-0088',nemo:'RADVAC25-0088',titulo:'Radar de vigilancia costera',ej:AR,estado:'En ejecución',ini:'20/10/2025',fin:'19/10/2027'},
+{id:409,t:'B',padre:301,ord:'01',code:'EXP-2025-0151',nemo:'MUNART25-0151',titulo:'Munición de 155 mm para el Regimiento de Artillería',ej:ET,estado:'Oferta',ini:null,fin:null},
+{id:410,t:'B',padre:318,ord:'01',code:'EXP-2025-0109',nemo:'SIMTRIP25-0109',titulo:'Modernización de simuladores de helicóptero',ej:EA,estado:'En ejecución',ini:'16/06/2025',fin:'28/12/2026'}
+];
+var BYID={};R.forEach(function(r){BYID[r.id]=r});
+/* Los hijos heredan contratista, seguridad, responsables… del AM raíz (como la caché desnormalizada). */
+function rootOf(r){var x=r;while(x.padre&&BYID[x.padre])x=BYID[x.padre];return x}
+R.forEach(function(r){if(r.t==='L'||r.t==='B'){var a=rootOf(r);['organo','contr','pecal','seg','amb','tec','cal','com','jp','rac','post'].forEach(function(k){r[k]=a[k]});if(r.t==='L')r.ej=a.ej;if(r.t==='B'){r.contr=a.contr}}});
+function kidsOf(id){return R.filter(function(r){return r.padre===id})}
+function descOf(r){var o=[];kidsOf(r.id).forEach(function(k){o.push(k);descOf(k).forEach(function(d){o.push(d)})});return o}
+
+var DEF={q:'',estado:'Todos',contr:'Todos',pecal:'Todos',seg:'Todos',amb:'DEFENSA',nexp:'Todos',idexp:'Todos',tec:'Todos',cal:'Todos',com:'Todos',jp:'Todos',rac:'Todos',post:'No'};
+var ALL=Object.assign({},DEF,{amb:'Todos',post:'Todos'});
+function codesOpts(){return ['Todos'].concat(R.map(function(r){return r.code}).sort())}
+function idsOpts(){return ['Todos'].concat(R.map(function(r){return String(r.id)}).sort())}
+var CRIT={
+ q:{label:'Palabra clave',type:'text',ph:'Título, nemotécnico, Nº Exp o ID'},
+ estado:{label:'Estado',type:'select',opts:['Todos'].concat(ESTADOS)},
+ contr:{label:'Contratista',type:'select',opts:['Todos'].concat(CONTR.map(function(c){return c[0]}))},
+ pecal:{label:'PECAL',type:'seg',opts:['Con Pecal','Sin Pecal','Todos']},
+ seg:{label:'Seguridad',type:'seg',opts:['Confidencial','Reservado','Sin clasificar','Todos']},
+ amb:{label:'Ámbito',type:'select',opts:['Todos','DEFENSA','FUERA','HPS']},
+ nexp:{label:'Nº Exp',type:'select',opts:codesOpts()},
+ idexp:{label:'IDExp',type:'select',opts:idsOpts()},
+ tec:{label:'Técnico de seguridad',type:'seg',opts:TEC.concat(['Todos'])},
+ cal:{label:'Calidad',type:'seg',opts:CAL.concat(['Todos'])},
+ com:{label:'Comercial',type:'select',opts:['Todos'].concat(COM)},
+ jp:{label:'Jefe de proyecto',type:'select',opts:['Todos'].concat(JPS)},
+ rac:{label:'RAC',type:'select',opts:['Todos'].concat(RACS)},
+ post:{label:'Post-AGEDO',type:'seg',opts:['No','Sólo','Todos']}
+};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function optLabel(k,v){if(k==='cal'||k==='tec'){return v==='Todos'?v:v.split(' ')[0]}if(k==='contr'){var f=CONTR.filter(function(c){return c[0]===v})[0];return f?f[0]+' · '+f[1]:v}return v}
+function ctl(k,pfx){var d=CRIT[k],id=(pfx||'c')+'-'+k,h;
+ if(d.type==='text')return '<div class="fld"><label for="'+id+'">'+d.label+'</label><div class="sin"><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><input type="search" id="'+id+'" name="'+k+'" placeholder="'+d.ph+'" autocomplete="off"></div></div>';
+ if(d.type==='select'){h='<div class="fld"><label for="'+id+'">'+d.label+'</label><select id="'+id+'" name="'+k+'">';d.opts.forEach(function(o){h+='<option value="'+esc(o)+'">'+esc(optLabel(k,o))+'</option>'});return h+'</select></div>'}
+ h='<fieldset class="seg"><legend>'+d.label+'</legend><div class="opts">';d.opts.forEach(function(o,i){h+='<label><input type="radio" name="'+(pfx||'c')+'_'+k+'" data-k="'+k+'" value="'+esc(o)+'"><span title="'+esc(o)+'">'+esc(optLabel(k,o))+'</span></label>'});return h+'</div></fieldset>'}
+function readC(root){var c={};Object.keys(CRIT).forEach(function(k){var d=CRIT[k];if(d.type==='seg'){var x=root.querySelector('input[data-k="'+k+'"]:checked');if(x)c[k]=x.value}else{var e=root.querySelector('[name="'+k+'"]');if(e)c[k]=e.value}});return c}
+function writeC(root,c){Object.keys(CRIT).forEach(function(k){var d=CRIT[k];if(d.type==='seg'){root.querySelectorAll('input[data-k="'+k+'"]').forEach(function(x){x.checked=(x.value===c[k])})}else{var e=root.querySelector('[name="'+k+'"]');if(e)e.value=c[k]}})}
+function activeList(c){var o=[];Object.keys(CRIT).forEach(function(k){var v=c[k];if(k==='q'){if(v)o.push({k:k,label:'Palabra clave',val:'«'+v+'»'})}else if(v&&v!=='Todos')o.push({k:k,label:CRIT[k].label,val:optLabel(k,v)})});return o}
+function match(r,c){
+ if(c.q){var q=c.q.toLowerCase();if(![r.titulo,r.nemo,r.code,String(r.id)].some(function(x){return x.toLowerCase().indexOf(q)>=0}))return false}
+ function eq(k){return !c[k]||c[k]==='Todos'||String(r[k])===c[k]}
+ if(!eq('estado'))return false;if(!eq('contr'))return false;if(!eq('amb'))return false;if(!eq('tec'))return false;if(!eq('cal'))return false;if(!eq('com'))return false;if(!eq('jp'))return false;if(!eq('rac'))return false;
+ if(!eq('seg'))return false;
+ if(c.nexp&&c.nexp!=='Todos'&&r.code!==c.nexp)return false;
+ if(c.idexp&&c.idexp!=='Todos'&&String(r.id)!==c.idexp)return false;
+ if(c.pecal==='Con Pecal'&&r.pecal!=='Sí')return false;if(c.pecal==='Sin Pecal'&&r.pecal!=='No')return false;
+ if(c.post==='No'&&r.post!=='No')return false;if(c.post==='Sólo'&&r.post!=='Sí')return false;
+ return true}
+/* Búsqueda plana, como el legacy: tres listas independientes (AM+C, Lotes, Basados). */
+function search(c){var m=R.filter(function(r){return match(r,c)});return{am:m.filter(function(r){return r.t==='AM'||r.t==='C'}),lotes:m.filter(function(r){return r.t==='L'}),basados:m.filter(function(r){return r.t==='B'})}}
+/* Árbol: una raíz aparece si coincide ella o algún descendiente (se marca como «contexto» si ella no coincide). */
+function tree(c){var ids={};R.forEach(function(r){if(match(r,c))ids[r.id]=1});
+ function node(r){var ks=kidsOf(r.id).map(node).filter(Boolean);if(!ids[r.id]&&!ks.length)return null;return{r:r,hit:!!ids[r.id],kids:ks}}
+ var roots=R.filter(function(r){return r.t==='AM'||r.t==='C'}).map(node).filter(Boolean);
+ return{roots:roots,counts:{am:R.filter(function(r){return r.t==='AM'&&ids[r.id]}).length,c:R.filter(function(r){return r.t==='C'&&ids[r.id]}).length,l:R.filter(function(r){return r.t==='L'&&ids[r.id]}).length,b:R.filter(function(r){return r.t==='B'&&ids[r.id]}).length}}}
+function badge(e){var m={'En ejecución':'b-grn','En garantía':'b-gry','Cerrado':'b-gry','Oferta':'b-blu','Preoferta':'b-blu','Adjudicada':'b-amb','Desestimado':'b-gry','Perdido':'b-red'};return '<span class="badge '+(m[e]||'b-gry')+'">'+esc(e)+'</span>'}
+function tipoB(t){return t==='AM'?'<span class="tipo t-am">AM</span>':t==='C'?'<span class="tipo t-c" title="Expediente individual">C</span>':t==='L'?'<span class="tipo t-l">Lote</span>':'<span class="tipo t-b">Basado</span>'}
+function fch(v){return v?esc(v):'<span class="nd" aria-label="sin fecha">—</span>'}
+function ficha(r){return '#/expedientes/expediente/'+r.code}
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('on')},3800)}
+function nombreContr(v){var f=CONTR.filter(function(c){return c[0]===v})[0];return f?f[1]:v}
+</script>
+<script>var $=function(s){return document.querySelector(s)};
+var st={c:Object.assign({},DEF),open:{210:1,211:1}};
+var DR=[['PECAL y seguridad',['pecal','seg']],['Identificación',['nexp','idexp']],['Responsables',['tec','cal','com','jp','rac']],['Otros',['post']]];
+var BARK=['q','estado','contr','amb'];
+function build(){
+ BARK.forEach(function(k){$('#b-'+k).outerHTML=ctl(k,'b')});
+ $('#db').innerHTML='<p class="hint">Estado, contratista, ámbito y palabra clave están en la barra. Los cambios se aplican al instante.</p>'+DR.map(function(g){return '<details class="band" open><summary class="sum"><svg class="ic sm cv" aria-hidden="true" focusable="false"><use href="#i-chev"/></svg>'+g[0]+'</summary><div class="grid">'+g[1].map(function(k){return ctl(k,'d')}).join('')+'</div></details>'}).join('');
+ writeC(document.body,st.c)}
+function vig(r){return r.ini?esc(r.ini)+' – '+esc(r.fin):'<span class="nd">Sin fechas de contrato</span>'}
+function rowHTML(n,d,vis){
+ var r=n.r,has=n.kids.length,open=!!st.open[r.id],t2=r.t==='B'?esc(r.ej):r.t==='L'?'':esc(r.organo);
+ var nl=n.kids.filter(function(k){return k.r.t==='L'}).length,nb=0;(function c(a){a.forEach(function(k){if(k.r.t==='B')nb++;c(k.kids)})})(n.kids);
+ var sum=has?'<div class="kidsum">'+(nl?nl+(nl===1?' lote':' lotes')+' · ':'')+nb+(nb===1?' basado':' basados')+'</div>':'';
+ var h='<tr class="'+(d?'child d'+d:'')+'" data-id="'+r.id+'"'+(vis?'':' hidden')+'><td class="tg">'+(has?'<button type="button" class="exp" data-t="'+r.id+'" aria-expanded="'+open+'" aria-label="'+(open?'Contraer':'Expandir')+' '+esc(r.code)+'"><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-chev"/></svg></button>':'<span class="sp0"></span>')+'</td>'
+ +'<td class="cd" style="--d:'+d+'"><a class="code num" href="'+ficha(r)+'">'+esc(r.code)+'</a></td><td class="tt"><div class="t1">'+esc(r.titulo)+(n.hit?'':'<span class="ctxb" title="No coincide con los criterios; se muestra porque contiene resultados">Contexto</span>')+'</div><div class="t2">'+(t2?t2+' · ':'')+esc(r.nemo.split('_')[0])+'</div>'+sum+'</td><td>'+tipoB(r.t)+'</td><td>'+badge(r.estado)+'</td><td>'+esc(r.contr)+'</td><td class="num nw">'+vig(r)+'</td><td class="r"><a class="rowbtn" href="'+ficha(r)+'"><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-ext"/></svg>Abrir ficha<span class="sr"> '+esc(r.code)+'</span></a></td></tr>';
+ if(has)n.kids.forEach(function(k){h+=rowHTML(k,d+1,vis&&open)});
+ return h}
+function group(title,nodes){if(!nodes.length)return '';return '<tbody><tr class="grp"><th colspan="8" scope="colgroup">'+title+'<span class="n num">'+nodes.filter(function(n){return n.hit}).length+'</span></th></tr>'+nodes.map(function(n){return rowHTML(n,0,true)}).join('')+'</tbody>'}
+function render(focus){
+ var T=tree(st.c),a=activeList(st.c),tot=T.counts.am+T.counts.c+T.counts.l+T.counts.b;
+ $('#tally').innerHTML='<li>Acuerdos marco <b>'+T.counts.am+'</b></li><li>Exp. individuales <b>'+T.counts.c+'</b></li><li>Lotes <b>'+T.counts.l+'</b></li><li>Basados <b>'+T.counts.b+'</b></li><li class="tt">Total <b>'+tot+'</b></li>';
+ var rest=a.filter(function(x){return BARK.indexOf(x.k)<0}).length;$('#nrest').textContent=rest;
+ $('#chips').innerHTML=a.length?'<span class="lbl">Criterios activos</span>'+a.map(function(x){return '<span class="chip">'+esc(x.label)+': '+esc(x.val)+'<button type="button" data-rm="'+x.k+'" aria-label="Quitar criterio '+esc(x.label)+'"><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span>'}).join('')+'<button type="button" class="btn ghost" data-act="todos" style="min-height:30px">Quitar todos</button><button type="button" class="btn ghost" data-act="limpiar" style="min-height:30px" title="Ámbito Defensa y Post-AGEDO No, como abre el legacy">Restablecer valores por defecto</button>':'<span class="lbl">Sin criterios activos · se muestran todos los expedientes</span><button type="button" class="btn ghost" data-act="limpiar" style="min-height:30px">Restablecer valores por defecto</button>';
+ var am=T.roots.filter(function(n){return n.r.t==='AM'}),ci=T.roots.filter(function(n){return n.r.t==='C'});
+ $('#tw').innerHTML=tot?'<table><caption class="sr">Acuerdos marco con sus lotes y basados, y expedientes individuales</caption><thead><tr><th scope="col"><span class="sr">Expandir</span></th><th scope="col">Nº Exp</th><th scope="col">Título · órgano</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Contratista</th><th scope="col">Vigencia</th><th scope="col"><span class="sr">Acciones</span></th></tr></thead>'+group('Acuerdos marco · con sus lotes y basados',am)+group('Expedientes individuales',ci)+'</table>':'<div class="empty"><b>Ningún expediente coincide con los criterios</b>Se conservan los criterios activos. Quita alguno o vuelve a «Todos».<br><button type="button" class="btn" data-act="todos">Quitar todos los criterios</button></div>';
+ if(focus){var e=document.querySelector(focus);if(e)e.focus()}}
+function apply(){st.c=readC(document.body);render()}
+function setC(c){st.c=c;writeC(document.body,c);render()}
+function drawer(open){var d=$('#drawer'),b=$('#opendr');d.hidden=!open;b.setAttribute('aria-expanded',String(open));if(open)d.querySelector('select,input').focus();else b.focus()}
+document.addEventListener('DOMContentLoaded',function(){build();render();
+ document.addEventListener('change',function(e){if(e.target.closest('#bar,#drawer'))apply()});
+ $('#bar').addEventListener('submit',function(e){e.preventDefault();apply();toast('Búsqueda aplicada')});
+ $('#opendr').addEventListener('click',function(){drawer($('#drawer').hidden)});
+ $('#closedr').addEventListener('click',function(){drawer(false)});$('#dver').addEventListener('click',function(){drawer(false)});
+ $('#dlimpiar').addEventListener('click',function(){setC(Object.assign({},DEF))});
+ $('#drawer').addEventListener('keydown',function(e){if(e.key==='Escape')drawer(false)});
+ $('#exp').addEventListener('click',function(){var T=tree(st.c);toast('Exportar a Excel · '+(T.counts.am+T.counts.c+T.counts.l+T.counts.b)+' filas (AM, lotes y basados en hojas separadas). Demostración sin descarga.')});
+ $('#expall').addEventListener('click',function(){R.forEach(function(r){if(kidsOf(r.id).length)st.open[r.id]=1});render()});
+ $('#colall').addEventListener('click',function(){st.open={};render()});
+ document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-t]');if(t){var id=t.dataset.t;if(st.open[id])delete st.open[id];else st.open[id]=1;render('[data-t="'+id+'"]');return}
+  var rm=e.target.closest('[data-rm]');if(rm){var c=Object.assign({},st.c);c[rm.dataset.rm]=rm.dataset.rm==='q'?'':'Todos';setC(c);return}
+  var a=e.target.closest('[data-act]');if(a){setC(Object.assign({},a.dataset.act==='todos'?ALL:DEF));return}
+ })});
+</script>
+</body></html>

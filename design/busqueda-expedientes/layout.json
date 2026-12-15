@@ -1,0 +1,17 @@
+{
+  "arrangement": "free",
+  "positions": {
+    "01-busqueda-legado-fiel.html": {
+      "x": 0,
+      "y": 12
+    },
+    "02-busqueda-moderna.html": {
+      "x": 1533,
+      "y": 0
+    },
+    "03-busqueda-jerarquica.html": {
+      "x": 3053,
+      "y": 0
+    }
+  }
+}

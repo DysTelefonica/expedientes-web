@@ -1,0 +1,55 @@
+# Estado del MVP
+
+Qué existe en Expedientes web, y por qué, para quien llegue nuevo. El MVP es de **solo lectura** sobre una réplica sintética del backend legacy; la web solo escribe en el esquema `expedientes` (véase [contrato-postgresql.md](contrato-postgresql.md)). Las rutas y las normas de trabajo están en [README.md](../README.md) y [AGENTS.md](../AGENTS.md); el seguimiento de cada tarea, en `odd/tasks/`.
+
+## Pantallas
+
+- **Panel** (`/`): las seis listas de «Mis tareas» del legacy y los hitos, fines de contrato y garantías de los próximos 30 días. Son globales, no por persona, porque el legacy no filtra por usuario.
+- **Bandeja** (`/bandeja`): lista paginada con orden, búsqueda y filtros en el servidor; todo el estado va en la dirección, de modo que las tarjetas del panel enlazan a ella.
+- **Ficha** (`/expedientes/:id`): el expediente en solo lectura con las pestañas General, Fechas, Entidades, Suministradores, Hitos y Modificados.
+- **Búsqueda** (`/expedientes`): los criterios del legacy y un árbol AM ▸ Lote ▸ Basado construido sobre `idexpedientepadre` (el resultado incluye los ancestros de cada coincidencia). Se abre con los valores por defecto del legacy, Ámbito = DEFENSA y Post-AGEDO = No, que pone el cliente y no el servidor (`src/web/busqueda-criterios.ts`).
+- **Catálogo de funciones** (`/catalogo`) y sus **resultados** (`/catalogo/resultados`): cada persona decide qué funciones del legacy se quedan, se deprecan o no sabe; guarda cada respuesta al momento y puede marcar «He terminado». Las personas administradoras ven recuentos, comentarios y progreso. El cuestionario sale de `src/server/catalogo/expedientes.json`.
+- **Personas** (`/admin/personas`): solo para administradores; «Ver como» (solo lectura) y «Actuar como» (con motivo y confirmación), ambos auditados.
+- **Exportaciones a Excel**: la bandeja (`GET /api/expedientes/exportar.xlsx`), la búsqueda (`GET /api/busqueda/exportar`) y los resultados del catálogo (`GET /api/catalogo/resultados.xlsx`).
+
+El menú lateral es el principal del legacy (véase «Hallazgos del legacy»); lo que escribe o abre otro formulario aparece como «Próximamente».
+
+## Datos
+
+- La semilla (`src/server/seed-datos.ts`, determinista y con fecha de referencia fija) es **sintética**: no hay datos reales en el repositorio. Crea 10 AM, de los cuales los seis primeros tienen lotes; los basados cuelgan de un AM o de uno de sus lotes. Genera además las personas responsables y 2 administradores, con correos `@ejemplo.test`.
+- Las tablas de `expedientes_legacy` conservan la forma legacy (migración `0002_expedientes_legacy.ts`) y los ids legacy; tras cargarlos, `ajustarIdentidades` realinea las secuencias. La web añade lo suyo en `expedientes` con migraciones aditivas.
+- Un test (`tests/contrato-legacy.test.ts`) impide los cambios no aditivos en `expedientes_legacy`.
+
+## Identidad
+
+- La aplicación solo depende del puerto `src/server/identidad/puerto.ts`. El acceso actual es **provisional** (`identidad/provisional`: lista cerrada de usuarios sembrados, Argon2id, bloqueo tras 5 fallos) y se sustituirá por la identidad de la Lanzadera; por eso nada fuera del adaptador lo conoce.
+- Suplantación: solo administradores, nunca sobre otro administrador ni sobre la propia cuenta; «ver» es solo lectura; «actuar» exige motivo y la cabecera `X-Confirmar-Actuar`; se audita con la identidad del sujeto y la del actor. En producción se iniciará solo desde la Lanzadera.
+
+## Despliegue
+
+Detalle completo en `deploy/pruebas/README.md`.
+
+- Es **pull**: cada merge a `main` publica la imagen, y una tarea programada de Windows («Expedientes web - Actualizar pruebas») ejecuta `actualizar.ps1` cada 2 minutos en la máquina de pruebas. No hay puerto de entrada ni secretos en GitHub.
+- La tarea solo corre con la sesión del usuario iniciada, porque Docker Desktop vive en ella.
+- La siembra solo se ejecuta cuando `expedientes.usuarios` está vacía (primera instalación o tras reiniciar los datos), con `SEED_PASSWORD` y `SEED_ADMIN_PASSWORD` del fichero de entorno; la tarea no resiembra una base con usuarios.
+- «Reiniciar los datos»: `docker compose down -v` y luego `.\actualizar.ps1`. No hay copias de seguridad; los datos son sintéticos.
+- Para comprobar qué commit está desplegado: `/api/healthz` devuelve `{"status":"ok","commit":"<sha>"}`.
+
+## Hallazgos del legacy que dieron forma a la interfaz
+
+- El menú principal tras la pantalla de inicio (`Form0BDOpciones`) es el modelo de la barra lateral: Tareas, Búsqueda de expedientes, Alta AM/Lote/Exp, Entidades, Gestión batch E2E y Abrir como técnico.
+- Hitos, modificados, anualidades, garantías y el órgano de un expediente son datos de cada expediente (pestañas de la ficha), no secciones del menú.
+- `FormExpedientesGestion` tiene 14 criterios en 3 bandas, que se aplican al cambiar, sin botón Buscar. Sus valores por defecto son Ámbito = DEFENSA y Post-AGEDO = No.
+- El legacy muestra AM más expedientes individuales, Lotes y Basados en tres listas que se acotan por selección; la web los muestra como un árbol sobre `idexpedientepadre`.
+- El menú de técnicos ofrece Búsqueda Simplificada (`FormExpedientesGestionTecnica`: 5 criterios, una lista) y Búsqueda Completa.
+- El catálogo de funciones 2026-011 conserva 143 funciones reales; las 42 que son solo de interfaz o de Access se excluyen, con su motivo en `src/server/catalogo/expedientes.json`.
+
+## Trabajo abierto
+
+Está en los issues de GitHub (por título):
+
+- «Recoger el feedback de las tramitadoras sobre el MVP»
+- «Analizar los resultados del catálogo de funciones»
+- «Gestor de entidades en solo lectura»
+- «Búsqueda técnica (Abrir como técnico / Búsqueda Simplificada)»
+- «Sustituir el acceso provisional por la identidad de la Lanzadera»
