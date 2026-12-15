@@ -46,7 +46,15 @@ Las tablas que Expedientes vincula desde otros backends (usuarios y permisos de 
 
 ## Escrituras de la web en tablas legacy
 
-Pasar de solo lectura a escribir desde la web en tablas legacy es una fase posterior, que exige la certificación de SANEAMIENTO sobre esa misma tabla. Hasta entonces, el MVP solo escribe en el esquema `expedientes`.
+El MVP puede escribir en tablas legacy de su base sintética, con estas condiciones:
+
+- **Funciones compartidas con el legacy:** la semántica es idéntica a la del front de Access. La web escribe exactamente lo que escribe el Access, incluidos los efectos que el legacy aplica en la misma transacción dentro de Expedientes, y con las mismas restricciones. Las reglas de negocio son siempre las del legacy; solo se corrigen defectos evidentes (por ejemplo, los ciclos al mover) sin cambiar el formato de los datos.
+- **Funciones nuevas que solo existen en la web:** guardan lo suyo en el esquema `expedientes`.
+- **Efectos que cruzan a otras aplicaciones:** no se replican en el MVP y quedan pendientes de la convivencia (véase [estado-mvp.md](estado-mvp.md)).
+- **Estructura:** escribir en tablas existentes no cambia `expedientes_legacy`; ninguna de estas escrituras lleva migraciones.
+- **Contra datos reales** hará falta certificarlo: comprobar que el front de Access lee bien lo que escribió la web.
+
+Primera función compartida: colocar, mover y quitar empresas de un expediente (`tbexpedientessuministradores`, con `tbexpedientes.contratistaprincipal` y las cadenas `cadenacontratistas` y `cadenasubcontratistas` de `tbexpedientesconentidades` en la misma transacción).
 
 ## Vigilancia en CI
 
