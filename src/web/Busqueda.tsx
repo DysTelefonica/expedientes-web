@@ -232,13 +232,14 @@ export function Busqueda({ me }: { me: Me }) {
     void queryClient.invalidateQueries({ queryKey: ["ficha"] });
   };
 
-  // `CambiarTipo` del legacy: un AM o un Lote con derivados no se abre; el servidor lo vuelve a comprobar.
+  // `CambiarTipo` del legacy: con derivados no se abre (por lista: un individual de la lista de AM
+  // recibe el mensaje del AM); el servidor lo vuelve a comprobar.
   const abrirCambiarTipo = async (id: number) => {
     setHecho(null);
     setBloqueo(null);
     const nodo = conocidos.get(id);
     if (!nodo) return;
-    if (nodo.tipo === "AM" || nodo.tipo === "L") {
+    if (nodo.tipo === "AM" || nodo.tipo === "C" || nodo.tipo === "L") {
       setOcupado(true);
       try {
         const { nodos: hijos } = await queryClient.fetchQuery({

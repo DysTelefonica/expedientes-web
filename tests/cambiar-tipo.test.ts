@@ -296,6 +296,18 @@ describe("conversiones permitidas", () => {
 });
 
 describe("conversiones no permitidas y mensajes del legacy", () => {
+  it("individual con un hijo: bloqueo de derivados de la lista de AM", async () => {
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET idexpedientepadre = ${IND} WHERE idexpediente = ${BAS_AM}`.execute(
+      bd.db,
+    );
+    await rechaza(IND, { tipo: "acuerdo-marco" }, 409, MENSAJES.derivadosAM);
+  });
+
+  it("padre individual o basado para un basado: 409", async () => {
+    await rechaza(BAS_AM, { tipo: "basado", idpadre: IND }, 409, MENSAJES.basadoSinPadre);
+    await rechaza(IND, { tipo: "basado", idpadre: BAS_LOTE }, 409, MENSAJES.basadoSinPadre);
+  });
+
   it.each([
     ["AM → AM", AM_LIBRE, "acuerdo-marco"],
     ["AM → Lote de AM", AM_LIBRE, "lote-de-acuerdo-marco"],
