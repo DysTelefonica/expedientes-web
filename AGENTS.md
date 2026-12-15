@@ -28,10 +28,20 @@ Expedientes web: versión web de solo lectura de la aplicación de expedientes (
 ## Coordinación
 
 - Este repositorio pertenece a la migración de Access a web, que lidera la sesión SANEAMIENTO; ella lleva las fichas de certificación de cada aplicación en el blueprint.
-- Pregunta a SANEAMIENTO antes de: cambiar `expedientes_legacy`, tocar algo que afecte al front de Access o a su certificación, la identidad entre aplicaciones (Lanzadera) y cualquier comportamiento del legacy que no puedas demostrar con el código.
+- A SANEAMIENTO se le consultan solo decisiones: cambios en `expedientes_legacy`, escribir en tablas legacy, certificación, otras aplicaciones, identidad entre aplicaciones (Lanzadera) y reglas del contrato. El comportamiento del legacy se investiga por cuenta propia (véase «Investigar el legacy»).
 - Cómo: con la herramienta de mensajes entre sesiones del orquestador, a la sesión que indique quien te asigna el trabajo (su id no se escribe en el repo).
 - Informa a esa persona en español rioplatense (voseo).
 - Contrato de la base de datos: [docs/contrato-postgresql.md](docs/contrato-postgresql.md). Estado y decisiones del MVP: [docs/estado-mvp.md](docs/estado-mvp.md).
+
+## Investigar el legacy
+
+Las preguntas de comportamiento del front de Access (qué escribe, qué filtra, qué muestra) se responden con el código y la documentación, en este orden:
+
+1. Memoria de Engram: los proyectos `expedientes` (front de Access), `access2web-blueprint` (decisiones de la migración) y `expedientes-web`.
+2. Documentación de capacidades del blueprint (`DysTelefonica/access2web-blueprint`, rama `main`), en `docs/03-aplicaciones/expedientes/`: `capabilities.md` y `capabilities/`, `capability-ledger.md`, `forms.md`, `data-model.md`, `ERD/`, `migration-matrix.md`, `prd/`, `epic.md`, `integrations-automation.md`, `security-rules.md` y los `walkthrough-G1..G5.json`. El catálogo de funciones está en `docs/07-migracion/catalogo/expedientes.json`.
+3. El código del legacy: repositorio `DysTelefonica/Expedientes`, rama `main` (su `AGENTS.md` y su `docs/`). Se navega con CodeGraph (llamadas, quién escribe una tabla, impacto) y con dysflow en modo lectura sobre copias.
+
+Nunca se modifica ese repositorio ni sus binarios. Cada afirmación cita `ruta:línea`; lo que no consta se dice, no se supone.
 
 ## Reglas de trabajo
 
