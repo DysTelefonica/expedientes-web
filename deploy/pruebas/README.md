@@ -50,10 +50,13 @@ Abre `https://<subdominio>/api/healthz` en el navegador: devuelve `{"status":"ok
 
 Borra la base de datos y la vuelve a sembrar, **conservando las respuestas del catálogo de funciones** (`expedientes.catalogo_respuestas` y `expedientes.catalogo_cierres`), que son lo único real que hay en pruebas. El script:
 
-1. Exporta el catálogo a `respaldos\catalogo-AAAAMMDD-HHMMSS.json`, junto al script. Si el respaldo falla o no es válido, se detiene antes de borrar nada.
-2. Ejecuta `docker compose down -v` y `.\actualizar.ps1` (levanta, migra y siembra).
-3. Importa el respaldo, identificando a cada persona por su correo (los ids pueden cambiar al resembrar), en una sola transacción y sin duplicar si se repite. Si algún correo del respaldo no existe en la base nueva (por ejemplo, tras cambiar `SEED_TRAMITADORA_EMAIL` o `SEED_ADMIN_EMAIL`), la importación se niega y no escribe nada.
-4. Muestra los recuentos de respuestas y cierres restaurados.
+1. Toma el cerrojo de `actualizar.ps1` (la tarea programada espera y no vuelve a arrancar la app) y **para la app** (`docker compose stop app`); PostgreSQL sigue en marcha. Así nadie puede guardar una respuesta entre la exportación y el borrado.
+2. Exporta el catálogo a `respaldos\catalogo-AAAAMMDD-HHMMSS.json`, junto al script, con un contenedor de un solo uso (misma imagen y entorno que la app) y lo vuelve a leer con el esquema real del respaldo; si los recuentos no coinciden o algo falla, **vuelve a arrancar la app y se detiene sin borrar nada**.
+3. Suelta el cerrojo y ejecuta `docker compose down -v` y `.\actualizar.ps1` (levanta, migra y siembra).
+4. Importa el respaldo, identificando a cada persona por su correo (los ids pueden cambiar al resembrar), en una sola transacción. **Nunca pisa datos más recientes**: una respuesta o cierre ya guardado solo se sustituye si es más antiguo que el del respaldo, y las filas que faltan se insertan; repetir la importación no duplica. Si algún correo del respaldo no existe en la base nueva (por ejemplo, tras cambiar `SEED_TRAMITADORA_EMAIL` o `SEED_ADMIN_EMAIL`), la importación se niega y no escribe nada.
+5. Muestra los recuentos: `importadas X respuestas y Y cierres; conservadas más recientes: A respuestas y B cierres`.
+
+La app queda parada solo durante el reinicio (unos minutos); `.\actualizar.ps1` la vuelve a levantar. No se guarda ningún fichero temporal con datos dentro de los contenedores.
 
 Los respaldos no se borran nunca; contienen datos de personas reales, así que `respaldos\` no se versiona ni se comparte. Si la importación falla, el script indica la ruta del respaldo; tras corregir la causa se reintenta solo ese paso:
 

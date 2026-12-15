@@ -1,4 +1,4 @@
-import type { Kysely } from "kysely";
+import { type Kysely, sql } from "kysely";
 import { z } from "zod";
 import { decisionSchema } from "../shared/catalogo.js";
 import type { Database } from "./db.js";
@@ -34,7 +34,13 @@ const respaldoSchema = z.strictObject({
 });
 
 export type Respaldo = z.infer<typeof respaldoSchema>;
-export type Recuento = { respuestas: number; cierres: number };
+/** Filas escritas por la importación y filas que se han conservado por ser más recientes o iguales que el respaldo. */
+export type ResultadoImportacion = {
+  respuestas: number;
+  cierres: number;
+  conservadasRespuestas: number;
+  conservadasCierres: number;
+};
 
 /** Todas las respuestas y cierres del catálogo; cada persona se identifica por su correo, no por su id. */
 export async function exportarCatalogo(
@@ -105,12 +111,13 @@ export function leerRespaldo(texto: string): Respaldo {
 
 /**
  * Restaura el respaldo en una sola transacción: asigna cada correo al id actual de su usuario y hace
- * upsert por la clave de cada tabla, de modo que repetirlo no duplica. Si algún correo no existe, no escribe nada.
+ * upsert por la clave de cada tabla, de modo que repetirlo no duplica. Una fila ya guardada solo se sustituye
+ * si es más antigua que la del respaldo: nunca se pisan datos más recientes. Si algún correo no existe, no escribe nada.
  */
 export async function importarCatalogo(
   db: Kysely<Database>,
   respaldo: Respaldo,
-): Promise<Recuento> {
+): Promise<ResultadoImportacion> {
   return db.transaction().execute(async (trx) => {
     const usuarios = await trx.selectFrom("expedientes.usuarios").select(["id", "email"]).execute();
     const idPorCorreo = new Map(usuarios.map((u) => [u.email.toLowerCase(), u.id]));
@@ -125,6 +132,7 @@ export async function importarCatalogo(
     }
     const id = (email: string) => idPorCorreo.get(email.toLowerCase()) as number;
 
+    let respuestas = 0;
     for (const r of respaldo.respuestas) {
       const valores = {
         decision: r.decision,
@@ -132,20 +140,38 @@ export async function importarCatalogo(
         version: r.version,
         actualizada_en: new Date(r.actualizadaEn),
       };
-      await trx
+      const res = await trx
         .insertInto("expedientes.catalogo_respuestas")
         .values({ usuario_id: id(r.email), funcion_id: r.funcionId, ...valores })
-        .onConflict((oc) => oc.columns(["usuario_id", "funcion_id"]).doUpdateSet(valores))
-        .execute();
+        .onConflict((oc) =>
+          oc
+            .columns(["usuario_id", "funcion_id"])
+            .doUpdateSet(valores)
+            .where(sql<boolean>`catalogo_respuestas.actualizada_en < excluded.actualizada_en`),
+        )
+        .executeTakeFirstOrThrow();
+      respuestas += Number(res.numInsertedOrUpdatedRows);
     }
+    let cierres = 0;
     for (const c of respaldo.cierres) {
       const valores = { version: c.version, terminado_en: new Date(c.terminadoEn) };
-      await trx
+      const res = await trx
         .insertInto("expedientes.catalogo_cierres")
         .values({ usuario_id: id(c.email), ...valores })
-        .onConflict((oc) => oc.column("usuario_id").doUpdateSet(valores))
-        .execute();
+        .onConflict((oc) =>
+          oc
+            .column("usuario_id")
+            .doUpdateSet(valores)
+            .where(sql<boolean>`catalogo_cierres.terminado_en < excluded.terminado_en`),
+        )
+        .executeTakeFirstOrThrow();
+      cierres += Number(res.numInsertedOrUpdatedRows);
     }
-    return { respuestas: respaldo.respuestas.length, cierres: respaldo.cierres.length };
+    return {
+      respuestas,
+      cierres,
+      conservadasRespuestas: respaldo.respuestas.length - respuestas,
+      conservadasCierres: respaldo.cierres.length - cierres,
+    };
   });
 }

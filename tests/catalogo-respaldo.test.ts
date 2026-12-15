@@ -116,7 +116,12 @@ describe("respaldo del catálogo", { timeout: 120_000 }, () => {
       expect(respaldo.cierres).toHaveLength(1);
 
       const n = await importarCatalogo(destino.db, leerRespaldo(JSON.stringify(respaldo)));
-      expect(n).toEqual({ respuestas: 3, cierres: 1 });
+      expect(n).toEqual({
+        respuestas: 3,
+        cierres: 1,
+        conservadasRespuestas: 0,
+        conservadasCierres: 0,
+      });
       expect(await contenido(destino)).toEqual(await contenido(origen));
       const a = await idDe(destino, TRAMITADORA_A);
       const filas = await destino.db
@@ -135,9 +140,72 @@ describe("respaldo del catálogo", { timeout: 120_000 }, () => {
     try {
       const respaldo = leerRespaldo(JSON.stringify(await exportarCatalogo(origen.db)));
       await importarCatalogo(destino.db, respaldo);
-      await importarCatalogo(destino.db, respaldo);
+      const segunda = await importarCatalogo(destino.db, respaldo);
+      expect(segunda).toEqual({
+        respuestas: 0,
+        cierres: 0,
+        conservadasRespuestas: 3,
+        conservadasCierres: 1,
+      });
       expect(await recuento(destino)).toEqual({ respuestas: 3, cierres: 1 });
       expect(await contenido(destino)).toEqual(await contenido(origen));
+    } finally {
+      await destino.cerrar();
+    }
+  });
+
+  it("nunca pisa datos más recientes que el respaldo y sí sustituye los más antiguos", async () => {
+    destino = await bdNueva();
+    try {
+      const respaldo = leerRespaldo(JSON.stringify(await exportarCatalogo(origen.db)));
+      const a = await idDe(destino, TRAMITADORA_A);
+      const b = await idDe(destino, TRAMITADORA_B);
+      const insertar = (usuario_id: number, funcion_id: string, comentario: string, en: string) =>
+        destino.db
+          .insertInto("expedientes.catalogo_respuestas")
+          .values({
+            usuario_id,
+            funcion_id,
+            decision: "nose",
+            comentario,
+            version: "v2",
+            actualizada_en: new Date(en),
+          })
+          .execute();
+      // f1 de A: guardada después del respaldo (más reciente). f1 de B: anterior (más antigua).
+      await insertar(a, "f1", "posterior", "2026-04-01T00:00:00.000Z");
+      await insertar(b, "f1", "anterior", "2026-01-01T00:00:00.000Z");
+      await destino.db
+        .insertInto("expedientes.catalogo_cierres")
+        .values({
+          usuario_id: a,
+          version: "v2",
+          terminado_en: new Date("2026-04-01T00:00:00.000Z"),
+        })
+        .execute();
+
+      const n = await importarCatalogo(destino.db, respaldo);
+      expect(n).toEqual({
+        respuestas: 2,
+        cierres: 0,
+        conservadasRespuestas: 1,
+        conservadasCierres: 1,
+      });
+      const filas = await destino.db
+        .selectFrom("expedientes.catalogo_respuestas")
+        .select(["usuario_id", "funcion_id", "comentario", "version"])
+        .execute();
+      const de = (u: number, f: string) =>
+        filas.find((x) => x.usuario_id === u && x.funcion_id === f);
+      expect(de(a, "f1")).toMatchObject({ comentario: "posterior", version: "v2" });
+      expect(de(b, "f1")).toMatchObject({ comentario: "", version: "v1" });
+      expect(de(a, "f2")).toMatchObject({ comentario: "solo comentario" });
+      const cierre = await destino.db
+        .selectFrom("expedientes.catalogo_cierres")
+        .select("version")
+        .where("usuario_id", "=", a)
+        .executeTakeFirstOrThrow();
+      expect(cierre.version).toBe("v2");
     } finally {
       await destino.cerrar();
     }
@@ -174,6 +242,15 @@ describe("respaldo del catálogo", { timeout: 120_000 }, () => {
     expect(() =>
       leerRespaldo(JSON.stringify({ ...bueno, cierres: [{ email: "a@b.test" }] })),
     ).toThrow(/formato esperado/);
+    const cierre = bueno.cierres[0];
+    expect(() =>
+      leerRespaldo(
+        JSON.stringify({
+          ...bueno,
+          cierres: [{ ...cierre, terminadoEn: "2026-03-04T11:00:00.000+01:00" }],
+        }),
+      ),
+    ).toThrow(/formato esperado/);
     expect(() => leerRespaldo("null")).toThrow(ErrorRespaldo);
   });
 
@@ -185,7 +262,12 @@ describe("respaldo del catálogo", { timeout: 120_000 }, () => {
       expect(respaldo.respuestas).toEqual([]);
       expect(respaldo.cierres).toEqual([]);
       const n = await importarCatalogo(destino.db, leerRespaldo(JSON.stringify(respaldo)));
-      expect(n).toEqual({ respuestas: 0, cierres: 0 });
+      expect(n).toEqual({
+        respuestas: 0,
+        cierres: 0,
+        conservadasRespuestas: 0,
+        conservadasCierres: 0,
+      });
       expect(await recuento(destino)).toEqual({ respuestas: 0, cierres: 0 });
     } finally {
       await vacia.cerrar();
@@ -213,13 +295,33 @@ describe("respaldo del catálogo", { timeout: 120_000 }, () => {
 
       const imp = ejecutar(destino.url, "importar", fichero);
       expect(imp.status).toBe(0);
-      expect(imp.stdout.trim()).toBe("respaldo: importadas 3 respuestas y 1 cierres");
+      expect(imp.stdout.trim()).toBe(
+        "respaldo: importadas 3 respuestas y 1 cierres; conservadas más recientes: 0 respuestas y 0 cierres",
+      );
       expect(await recuento(destino)).toEqual({ respuestas: 3, cierres: 1 });
 
+      const comp = ejecutar(destino.url, "comprobar", fichero);
+      expect(comp.status).toBe(0);
+      expect(comp.stdout.trim()).toBe("respaldo: comprobadas 3 respuestas y 1 cierres");
+
       await writeFile(fichero, "{roto");
+      const compMal = ejecutar(destino.url, "comprobar", fichero);
+      expect(compMal.status).toBe(1);
+      expect(compMal.stderr).toContain("no es un JSON válido");
       const mal = ejecutar(destino.url, "importar", fichero);
       expect(mal.status).toBe(1);
       expect(mal.stderr).toContain("no es un JSON válido");
+      const sinBd = spawnSync(
+        "pnpm",
+        ["exec", "tsx", "src/server/catalogo-respaldo-cli.ts", "importar", fichero],
+        {
+          env: { ...process.env, DATABASE_URL: "" },
+          encoding: "utf8",
+          shell: true,
+        },
+      );
+      expect(sinBd.status).toBe(1);
+      expect(sinBd.stderr).toContain("DATABASE_URL");
       expect(await recuento(destino)).toEqual({ respuestas: 3, cierres: 1 });
     } finally {
       await destino.cerrar();

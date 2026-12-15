@@ -35,7 +35,7 @@ Detalle completo en `deploy/pruebas/README.md`.
 - Es **pull**: cada merge a `main` publica la imagen, y una tarea programada de Windows («Expedientes web - Actualizar pruebas») ejecuta `actualizar.ps1` cada 2 minutos en la máquina de pruebas. No hay puerto de entrada ni secretos en GitHub.
 - La tarea solo corre con la sesión del usuario iniciada, porque Docker Desktop vive en ella.
 - La siembra solo se ejecuta cuando `expedientes.usuarios` está vacía (primera instalación o tras reiniciar los datos), con `SEED_PASSWORD` y `SEED_ADMIN_PASSWORD` del fichero de entorno; la tarea no resiembra una base con usuarios.
-- «Reiniciar los datos»: `.\reiniciar-datos.ps1`. Los datos son sintéticos salvo las respuestas del catálogo de funciones (`catalogo_respuestas` y `catalogo_cierres`), que son reales: el script las exporta a un JSON local (`respaldos\`), reinicia (`docker compose down -v` y `.\actualizar.ps1`) y las vuelve a importar. Aparte de eso no hay copias de seguridad.
+- «Reiniciar los datos»: `.\reiniciar-datos.ps1`. Los datos son sintéticos salvo las respuestas del catálogo de funciones (`catalogo_respuestas` y `catalogo_cierres`), que son reales: el script para la app, las exporta a un JSON local (`respaldos\`), reinicia (`docker compose down -v` y `.\actualizar.ps1`) y las vuelve a importar sin pisar nunca datos más recientes. Aparte de eso no hay copias de seguridad.
 - Para comprobar qué commit está desplegado: `/api/healthz` devuelve `{"status":"ok","commit":"<sha>"}`.
 
 ## Hallazgos del legacy que dieron forma a la interfaz
