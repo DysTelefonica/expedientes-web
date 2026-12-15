@@ -47,6 +47,8 @@ Expedientes web: versión web de solo lectura de la aplicación de expedientes (
 
 Las preguntas de comportamiento del front de Access (qué escribe, qué filtra, qué muestra) se responden con el código y la documentación, en este orden:
 
+Punto de entrada: la ficha de certificación de Expedientes (`docs/07-migracion/certificacion/expedientes.md` del blueprint, rama `main`) y [docs/roadmap.md](docs/roadmap.md).
+
 1. Memoria de Engram: los proyectos `expedientes` (front de Access), `access2web-blueprint` (decisiones de la migración) y `expedientes-web`.
 2. Documentación de capacidades del blueprint (`DysTelefonica/access2web-blueprint`, rama `main`), en `docs/03-aplicaciones/expedientes/`: `capabilities.md` y `capabilities/`, `capability-ledger.md`, `forms.md`, `data-model.md`, `ERD/`, `migration-matrix.md`, `prd/`, `epic.md`, `integrations-automation.md`, `security-rules.md` y los `walkthrough-G1..G5.json`. El catálogo de funciones está en `docs/07-migracion/catalogo/expedientes.json`.
 3. El código del legacy: repositorio `DysTelefonica/Expedientes`, rama `main` (su `AGENTS.md` y su `docs/`). Se navega con CodeGraph (llamadas, quién escribe una tabla, impacto) y con dysflow en modo lectura sobre copias.
