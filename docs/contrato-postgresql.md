@@ -16,6 +16,8 @@ La migración `0007_replica_ultimocambio_e2e.ts` completa la réplica con `TbUlt
 
 La migración `0008_replica_confmostrarestado.ts` añade `TbConfMostrarEstado` (la preferencia «Mostrar estado» por persona, clave `UsuarioRed`): SANEAMIENTO la autorizó con las mismas condiciones que la 0007, con el DDL de a2w_expedientes (ensayo certificado), `pg_dump -s` del 2026-12-15, copiado literalmente; `mostrarestado` no tiene valor por defecto y el «Sí» lo pone el código.
 
+La migración `0011_alinear_replica_ensayo.ts` alinea la réplica con el DDL de a2w_expedientes (ensayo certificado), `pg_dump -s` del 2026-12-15, solo en lo evidente: `tbexpedientes.hashactual` y `hashultimaexportacion` pasan de `varchar(64)` a `varchar(255)`, los nombres de las claves primarias (`tb…_primarykey`) y de dos índices de `tbresponsablesporrol`, y los índices que faltaban y no cambian el comportamiento (los no únicos y los únicos sobre las mismas columnas que la clave primaria). Impacto en el legacy: ninguno.
+
 ### Nunca en `expedientes_legacy`
 
 - Eliminar, renombrar o cambiar el tipo de una tabla o de una columna.
