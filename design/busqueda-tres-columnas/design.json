@@ -1,0 +1,27 @@
+{
+  "title": "Expedientes: búsqueda en tres columnas",
+  "brief": "Pantalla de búsqueda de Expedientes que conserva la estructura que la tramitadora Martina considera cómoda en el formulario legacy (FormExpedientesGestion): criterios arriba y, debajo, tres columnas de izquierda a derecha (Acuerdos Marco e individuales | Lotes | Basados) con estrechamiento en cascada al seleccionar (un AM acota Lotes y Basados; un lote acota Basados) y los contadores AM, Lotes, Basados y Total. Los 14 criterios de la API, aplicados al cambiar. MVP de solo lectura: sin Alta, Alta derivada, Cambiar tipo, Enlazar a E2E ni Eliminar; se mantienen «Detalle» (ficha /expedientes/:id) y «Exportar a Excel» por lista. Datos sintéticos.",
+  "artboards": [
+    {
+      "file": "01-bandas-fieles.html",
+      "title": "Bandas de criterios y tres tablas iguales",
+      "tradeoff": "Es lo más parecido al legacy (cada criterio en su banda con su «Ver todos» y tres tablas iguales con Detalle y Excel bajo cada una), así que Martina lo reconoce al instante; los criterios ocupan unas tres filas y a 1280 px las listas ganan menos altura.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-barra-compacta-chips.html",
+      "title": "Barra compacta, chips y «Más criterios»",
+      "tradeoff": "Una sola barra con los criterios de uso diario, el resto tras «Más criterios» y chips quitables de lo activo (y de la selección), con las acciones en la cabecera de cada lista: las tres columnas ganan mucha altura; los criterios menos frecuentes quedan a un clic.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-columnas-con-peso.html",
+      "title": "Columnas con peso y ficha de la selección",
+      "tradeoff": "Criterios agrupados por sentido (se pueden contraer a una línea), separadores arrastrables o con flechas que reparten el ancho (y muestran más columnas cuando una lista se ensancha) y una franja con la ruta AM › Lote › Basado seleccionada; es la más potente para comparar, pero también la más compleja y, con los criterios abiertos, deja menos altura a las listas.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}
