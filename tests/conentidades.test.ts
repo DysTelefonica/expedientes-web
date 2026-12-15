@@ -354,6 +354,31 @@ describe("registrarExpEntidades: reglas de las cadenas", () => {
     expect(await cadena("cadenalugares", "Lugares")).toBe("L2|L1");
   });
 
+  it("RACs con vínculos repetidos: la cadena y los correos (con filtro «@») cuentan cada RAC una vez, en su primera posición", async () => {
+    // El índice único (idexpediente, idrac) de la réplica lo impide; se quita solo en esta prueba.
+    await sql`DROP INDEX expedientes_legacy.tbexpedientesracs_sec`.execute(bd.db);
+    try {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientesracs WHERE idexpediente = ${EXP}`.execute(
+        bd.db,
+      );
+      await sql`INSERT INTO expedientes_legacy.tbexpedientesracs (idexpediente, idrac)
+        VALUES (${EXP}, 4), (${EXP}, 2), (${EXP}, 1), (${EXP}, 4), (${EXP}, 2), (${EXP}, 1)`.execute(
+        bd.db,
+      );
+      await ejecutar([EXP], "RACs");
+      expect(await fila(EXP)).toMatchObject({
+        cadenaracs: "RAC4|RAC2|RAC1",
+        cadenacorreoracs: "rac4@x.test;rac1@x.test",
+      });
+    } finally {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientesracs WHERE idexpediente = ${EXP}`.execute(
+        bd.db,
+      );
+      await sql`CREATE UNIQUE INDEX tbexpedientesracs_sec
+        ON expedientes_legacy.tbexpedientesracs USING btree (idexpediente, idrac)`.execute(bd.db);
+    }
+  });
+
   it("PECAL «n/a» en minúsculas: se guarda la cadena y el indicador es «No»", async () => {
     await sql`DELETE FROM expedientes_legacy.tbexpedientespecal WHERE idexpediente = ${EXP}`.execute(
       bd.db,
