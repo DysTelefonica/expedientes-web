@@ -251,6 +251,26 @@ describe("Enlazar: la familia entera, desde cualquier miembro", () => {
     });
   });
 
+  it("ante un ciclo en los padres, la raíz es el primer repetido y nadie se repite", async () => {
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET idexpedientepadre = ${LOTE_A}
+      WHERE idexpediente = ${AM}`.execute(bd.db);
+    const res = await alternar(LOTE_A);
+    expect(res.json()).toEqual({ accion: "enlazar", cantidad: 5, enlazado: true });
+    expect((await enlaces()).map((l) => l.idexpediente)).toEqual([
+      LOTE_A,
+      AM,
+      BAS_LOTE,
+      LOTE_B,
+      BAS_AM,
+    ]);
+  });
+
+  it("con un padre que no existe: 409 y no escribe nada", async () => {
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET idexpedientepadre = 99999999
+      WHERE idexpediente = ${AM}`.execute(bd.db);
+    await rechaza(BAS_LOTE, 409, MENSAJES_E2E.sinFamilia);
+  });
+
   it("un individual sin hijos es una familia de uno", async () => {
     const res = await alternar(IND);
     expect(res.json()).toEqual({ accion: "enlazar", cantidad: 1, enlazado: true });
