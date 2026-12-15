@@ -37,6 +37,11 @@ Expedientes web: versión web de solo lectura de la aplicación de expedientes (
 - Informa a esa persona en español rioplatense (voseo).
 - Contrato de la base de datos: [docs/contrato-postgresql.md](docs/contrato-postgresql.md). Estado y decisiones del MVP: [docs/estado-mvp.md](docs/estado-mvp.md).
 
+## Calcar el legacy
+
+- Se calcan todos los casos de uso y las reglas de negocio del front de Access; lo que cambia es cómo se resuelven en la web (interfaz, experiencia de uso y de desarrollo) y el backend, que pasa a PostgreSQL.
+- Si al calcarlos se detecta un error del legacy, se corrige en la web sin cambiar el formato de los datos y se anota en [docs/defectos-legacy.md](docs/defectos-legacy.md), para que se corrija también en el Access.
+
 ## Investigar el legacy
 
 Las preguntas de comportamiento del front de Access (qué escribe, qué filtra, qué muestra) se responden con el código y la documentación, en este orden:
