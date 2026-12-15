@@ -2,6 +2,7 @@ import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ajustarIdentidades } from "../src/server/identidades.js";
 import { down } from "../src/server/migrations/0002_expedientes_legacy.js";
+import { down as bajar0007 } from "../src/server/migrations/0007_replica_ultimocambio_e2e.js";
 import { crearMigrator } from "../src/server/migrator.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -33,6 +34,9 @@ const TABLAS = [
   "tbexpedientesracs",
   "tbexpedientesresponsables",
 ];
+
+// Réplica completada por 0007 (TbE2ECola, TbE2EEnlaces, TbUltimoCambio).
+const TABLAS_0007 = ["tbe2ecola", "tbe2eenlaces", "tbultimocambio"];
 
 async function tablasLegacy(bd: BdTemporal): Promise<string[]> {
   const r = await sql<{ table_name: string }>`
@@ -72,7 +76,27 @@ describe("migración 0002: expedientes_legacy", () => {
 
       // El esquema es de 0001 y sigue ahí; volver a subir funciona.
       expect((await migrator.migrateToLatest()).error).toBeUndefined();
-      expect(await tablasLegacy(bd)).toHaveLength(TABLAS.length);
+      expect(await tablasLegacy(bd)).toHaveLength(TABLAS.length + TABLAS_0007.length);
+    } finally {
+      await bd.cerrar();
+    }
+  }, 60_000);
+});
+
+describe("migración 0007: réplica de TbUltimoCambio y la cola E2E", () => {
+  it("crea solo esas tres tablas y down() retira solo esas", async () => {
+    const bd = await crearBd(false);
+    try {
+      const migrator = crearMigrator(bd.db);
+      expect((await migrator.migrateToLatest()).error).toBeUndefined();
+      expect(await tablasLegacy(bd)).toEqual([...TABLAS, ...TABLAS_0007].sort());
+
+      const bajada = await migrator.migrateTo("0006_catalogo_funciones");
+      expect(bajada.error).toBeUndefined();
+      expect(bajada.results?.map((r) => r.migrationName)).toEqual([
+        "0007_replica_ultimocambio_e2e",
+      ]);
+      expect(await tablasLegacy(bd)).toEqual([...TABLAS].sort());
     } finally {
       await bd.cerrar();
     }
@@ -98,7 +122,20 @@ describe("forma legacy", () => {
     } finally {
       process.env.NODE_ENV = entorno;
     }
-    expect(await tablasLegacy(bd)).toEqual([...TABLAS].sort());
+    expect(await tablasLegacy(bd)).toEqual([...TABLAS, ...TABLAS_0007].sort());
+  });
+
+  it("down() de 0007 se niega fuera de tests sin ALLOW_LEGACY_DOWN y no borra nada", async () => {
+    const entorno = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      await expect(bajar0007(bd.db as unknown as Parameters<typeof bajar0007>[0])).rejects.toThrow(
+        /ALLOW_LEGACY_DOWN/,
+      );
+    } finally {
+      process.env.NODE_ENV = entorno;
+    }
+    expect(await tablasLegacy(bd)).toEqual([...TABLAS, ...TABLAS_0007].sort());
   });
 
   it("conserva los nombres legacy en minúsculas, incluido el typo y la ñ", async () => {
