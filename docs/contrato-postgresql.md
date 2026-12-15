@@ -66,6 +66,18 @@ Primera función compartida: colocar, mover y quitar empresas de un expediente (
 
 Las claves foráneas de la réplica están alineadas con las de a2w_expedientes (ensayo certificado): nombres `fk_tb…`, `ON UPDATE CASCADE` y `ON DELETE CASCADE`; por tanto, borrar una empresa del catálogo (`tbsuministradores`) borra sus relaciones en los expedientes (`tbexpedientessuministradores`), como en el legacy. `tbexpedienteshitos` y `tbexpedientesmodificados` no tienen clave foránea.
 
+## Alineación con el ensayo (migración 0012)
+
+Con la decisión de SANEAMIENTO de que la fuente es el ensayo certificado (DDL de a2w_expedientes, pg_dump -s del 2026-12-15), la migración `0012_alinear_replica_ensayo_2` iguala las diferencias que no eran evidentes. La réplica ha de comportarse como la base real en la que la web escribirá si llega la convivencia:
+
+- **Índices únicos** (30), con los nombres literales del ensayo (también `tbestados_juridica` y `tbracs_pecal`): sobre el nombre o el CIF de cada catálogo, con su gemelo `_ci` sobre `lower()` (Jet compara sin distinguir mayúsculas), y los pares `(expediente, entidad)` de anualidades, comerciales, CPV, jurídicas, PECAL y RAC. Reflejan índices únicos de Access, que rechaza esos duplicados.
+- **NOT NULL** más estrictos, que son los campos requeridos del backend: `idcomercial` (comerciales), `idcpv` e `idexpediente` (CPV), `idexpediente` e `idlugarejecucion` (lugares de ejecución) y `idexpediente` con `idpecal` o `idrac` (PECAL y RAC) en las tablas de relación. `tblugaresejecucion.lugarejecucion` pasa a admitir nulos.
+- **Sin identidad ni secuencia**: `tbestados.idestado`, `tbjuridicas.idjuridica`, `tbresponsablesporrol.idresponsableporrol` y `tbexpedientesjuridicas.idexpedientejuridica` (esta, `NOT NULL DEFAULT 0`). Quien da el alta asigna el id, como el legacy; la web hoy no escribe en ninguna de las cuatro (`ajustarIdentidades` las ignora porque ya no son de identidad) y la semilla pone ids explícitos. `TbJuridicas` y `TbExpedientesJuridicas` son el modelo antiguo y nadie las escribe.
+- **`DEFAULT 0`** en `tbexpedientesjuridicas.idexpediente` e `idjuridica`.
+- **Columnas nuevas, nulas**, en `tbexpedientesconentidades`: `enlazadoe2e` `varchar(2)` y `ordinale2e` `varchar(255)`, la caché del enlace E2E que escribe el legacy (`ExpedienteEntidadOperaciones.Registrar`, bloque E2E). La web no las escribe todavía; se replicará con Enlazar/Desvincular en la fase E2E.
+
+No cambia el orden ordinal de las columnas ni crea las tablas del ensayo que la réplica no tiene. Impacto: ninguna escritura de la web puede ya chocar con un índice único nuevo (no escribe en los catálogos ni en estas relaciones), y la semilla los respeta.
+
 ## Vigilancia en CI
 
 `tests/contrato-legacy.test.ts` migra una base vacía, lee la forma de `expedientes_legacy` y la compara con la referencia `tests/fixtures/esquema-legacy.json` (tablas, columnas con tipo, nulabilidad, valor por defecto e identidad, claves primarias y claves foráneas con su definición). Falla ante:
