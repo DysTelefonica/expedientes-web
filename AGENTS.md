@@ -25,6 +25,14 @@ Expedientes web: versión web de solo lectura de la aplicación de expedientes (
 - Ni DROP ni ALTER destructivo sobre `expedientes_legacy`: el legacy sigue escribiendo ahí.
 - Búsquedas sin distinguir mayúsculas con `lower()`/`ILIKE`, como Jet; tras cargar ids legacy, `ajustarIdentidades` realinea las secuencias.
 
+## Coordinación
+
+- Este repositorio pertenece a la migración de Access a web, que lidera la sesión SANEAMIENTO; ella lleva las fichas de certificación de cada aplicación en el blueprint.
+- Pregunta a SANEAMIENTO antes de: cambiar `expedientes_legacy`, tocar algo que afecte al front de Access o a su certificación, la identidad entre aplicaciones (Lanzadera) y cualquier comportamiento del legacy que no puedas demostrar con el código.
+- Cómo: con la herramienta de mensajes entre sesiones del orquestador, a la sesión que indique quien te asigna el trabajo (su id no se escribe en el repo).
+- Informa a esa persona en español rioplatense (voseo).
+- Contrato de la base de datos: [docs/contrato-postgresql.md](docs/contrato-postgresql.md). Estado y decisiones del MVP: [docs/estado-mvp.md](docs/estado-mvp.md).
+
 ## Reglas de trabajo
 
 - PR pequeño contra `main`; el título es un Conventional Commit (`feat: ...`, `fix: ...`).
