@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyPluginAsync } from "fastify";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { USUARIOS } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -38,6 +39,46 @@ describe("puerto de identidad", () => {
       nombre: "Carla Cervera Hidalgo",
       perfil: "Tramitación",
       esAdmin: false,
+      idLanzadera: expect.any(Number),
+      usuarioRed: "carla.cervera",
+    });
+  });
+
+  it("todo usuario sembrado tiene mapeo a la Lanzadera: id en el rango reservado y usuario de red único", async () => {
+    const filas = await bd.db
+      .selectFrom("expedientes.usuarios")
+      .select(["email", "id_lanzadera", "usuario_red"])
+      .execute();
+    expect(filas).toHaveLength(USUARIOS.length);
+    for (const f of filas) {
+      expect(f.id_lanzadera).toBeGreaterThanOrEqual(900001);
+      expect(f.usuario_red).toBe(f.email.split("@")[0]);
+    }
+    expect(new Set(filas.map((f) => f.id_lanzadera)).size).toBe(filas.length);
+    expect(new Set(filas.map((f) => f.usuario_red)).size).toBe(filas.length);
+  });
+
+  it("el sujeto de una suplantación aporta su idLanzadera y su usuarioRed, no los del actor", async () => {
+    const headers = await sesionDe(app, MARTA);
+    const sujeto = await bd.db
+      .selectFrom("expedientes.usuarios")
+      .select(["id", "id_lanzadera"])
+      .where("email", "=", TRAMITADORA)
+      .executeTakeFirstOrThrow();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/suplantacion",
+      headers,
+      payload: { sujetoId: sujeto.id, motivo: "Incidencia: no ve su expediente", minutos: 30 },
+    });
+    expect(res.statusCode).toBe(201);
+    const { identidad: visto } = (
+      await app.inject({ method: "GET", url: "/api/pruebas/identidad", headers })
+    ).json();
+    expect(visto).toMatchObject({
+      nombre: "Carla Cervera Hidalgo",
+      idLanzadera: sujeto.id_lanzadera,
+      usuarioRed: "carla.cervera",
     });
   });
 

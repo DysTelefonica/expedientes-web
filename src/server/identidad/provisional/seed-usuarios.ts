@@ -41,6 +41,15 @@ const ADMINISTRADORES: Usuario[] = [
 
 export const USUARIOS: readonly Usuario[] = [...TRAMITADORAS, ...ADMINISTRADORES];
 
+/** Los ids sintéticos de la Lanzadera empiezan aquí: un rango reservado que no choca con ningún id real. */
+export const ID_LANZADERA_BASE = 900000;
+
+/** Mapeo sintético y estable: orden en `USUARIOS` y parte local del correo de ejemplo (nunca el de un usuario de red real). */
+const mapeoLanzadera = (indice: number, emailEjemplo: string) => ({
+  id_lanzadera: ID_LANZADERA_BASE + indice + 1,
+  usuario_red: emailEjemplo.split("@")[0] as string,
+});
+
 /** Las dos cuentas de demostración cuyo correo se puede cambiar (SEED_TRAMITADORA_EMAIL, SEED_ADMIN_EMAIL). */
 export const CORREO_TRAMITADORA_DEMO = "carla.cervera@ejemplo.test";
 export const CORREO_ADMIN_DEMO = "marta.iglesias@ejemplo.test";
@@ -61,8 +70,9 @@ export async function sembrarUsuarios(
     [CORREO_TRAMITADORA_DEMO]: correos.tramitadora,
     [CORREO_ADMIN_DEMO]: correos.admin,
   };
-  const usuarios = USUARIOS.map((u) => ({
+  const usuarios = USUARIOS.map((u, i) => ({
     ...u,
+    ...mapeoLanzadera(i, u.email),
     email: sustituto[u.email] ?? u.email,
     demo: u.email in sustituto,
   }));
@@ -88,6 +98,8 @@ export async function sembrarUsuarios(
         password_hash: u.esAdmin ? passwordHashAdmin : passwordHash,
         fallos_login: 0,
         bloqueado_hasta: null,
+        id_lanzadera: u.id_lanzadera,
+        usuario_red: u.usuario_red,
       };
       await trx
         .insertInto("expedientes.usuarios")
