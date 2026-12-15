@@ -15,5 +15,5 @@ export function permisoDe(perfil: Perfil): Permiso {
   return perfil === "Consulta" ? "Técnico" : "Tramitador";
 }
 
-/** Quién puede modificar las empresas de un expediente (el `EsAdministrador` del legacy). */
+/** El `EsAdministrador` del legacy: control total del producto (por ejemplo, las empresas del expediente y Entidades). */
 export const esTramitador = (perfil: Perfil): boolean => permisoDe(perfil) === "Tramitador";
