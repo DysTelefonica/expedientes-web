@@ -33,7 +33,7 @@ function identidadDe(request: FastifyRequest) {
   return identidad;
 }
 
-/** Los resultados son de las personas administradoras; `false` ya ha respondido 403. */
+/** Los resultados son de las personas administradoras; `false` ya ha respondido 403 (el handler async debe devolver `reply`). */
 function exigirAdmin(request: FastifyRequest, reply: FastifyReply): boolean {
   if (identidadDe(request).esAdmin) return true;
   reply.code(403).send({ error: SOLO_ADMIN });
@@ -128,7 +128,7 @@ export function registrarCatalogo(app: FastifyInstance, db: Kysely<Database>, ah
   });
 
   app.get("/api/catalogo/resultados", async (request, reply): Promise<Resultados | undefined> => {
-    if (!exigirAdmin(request, reply)) return;
+    if (!exigirAdmin(request, reply)) return reply;
     const [personas, respuestas, cierres] = await Promise.all([
       db.selectFrom("expedientes.usuarios").select(["id", "nombre"]).orderBy("nombre").execute(),
       db
@@ -184,7 +184,7 @@ export function registrarCatalogo(app: FastifyInstance, db: Kysely<Database>, ah
 
   // Una fila por persona y función con respuesta (decisión o comentario), ordenadas por persona.
   app.get("/api/catalogo/resultados.xlsx", async (request, reply) => {
-    if (!exigirAdmin(request, reply)) return;
+    if (!exigirAdmin(request, reply)) return reply;
     const filas = await db
       .selectFrom("expedientes.catalogo_respuestas as r")
       .innerJoin("expedientes.usuarios as u", "u.id", "r.usuario_id")
