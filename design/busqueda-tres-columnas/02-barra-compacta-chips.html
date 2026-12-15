@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Expedientes · Búsqueda en tres columnas (barra y chips)</title><style>
+:root{--bg:#eef1f6;--surface:#fff;--ink:#0f1b33;--muted:#4a5873;--line:#d5dbe6;--navy:#0a1f44;--pri:#0a58ca;--red:#b42318;--red-t:#fdeceb;--red-b:#f3b9b3;--amb:#8a4b00;--amb-t:#fff3dc;--amb-b:#f0cd8e;--grn:#05603a;--grn-t:#e4f5ec;--grn-b:#a6d9bf;--blu:#0a4aa6;--blu-t:#e6effd;--blu-b:#b5ccf2;--r:10px;--sh:0 1px 2px rgba(15,27,51,.08),0 4px 14px rgba(15,27,51,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;min-height:100vh}
+h1,h2,h3,p{margin:0}ul,ol{margin:0;padding:0;list-style:none}a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px;border-radius:6px}
+.top :focus-visible{outline-color:#fff}
+.ic{width:20px;height:20px;flex:none}.ic.sm{width:16px;height:16px}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;background:#fff;padding:8px 14px;border-radius:6px;z-index:50;font-weight:600}.skip:focus{top:8px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:disabled{opacity:.7;cursor:default}
+.btn:hover:not(:disabled){border-color:var(--pri);color:var(--pri)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover:not(:disabled){background:#084298;color:#fff}
+.btn.mini{min-height:32px;padding:0 10px;font-size:13px}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid transparent;white-space:nowrap;line-height:20px}
+.b-red{background:var(--red-t);color:var(--red);border-color:var(--red-b)}.b-amb{background:var(--amb-t);color:var(--amb);border-color:var(--amb-b)}
+.b-grn{background:var(--grn-t);color:var(--grn);border-color:var(--grn-b)}.b-blu{background:var(--blu-t);color:var(--blu);border-color:var(--blu-b)}
+.b-gry{background:#eceff5;color:#38465f;border-color:var(--line)}
+.nul{color:#8a96ab}
+/* Cabecera */
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px;font-size:16px;line-height:1.1}
+.brand .logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#2f7bf0,#0a58ca);display:grid;place-items:center;flex:none;color:#fff}
+.brand small{margin-left:6px;font-weight:400;font-size:11px;color:#c3d0ea;letter-spacing:.4px;text-transform:uppercase}
+.top{background:var(--navy);color:#fff;display:flex;align-items:center;gap:16px;padding:0 24px;height:56px;border-bottom:3px solid var(--pri)}
+.top .grow{flex:1}
+.iconbtn{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:8px;background:transparent;border:0;cursor:pointer;position:relative}
+.iconbtn:hover{background:rgba(255,255,255,.12)}
+.avisos-n{position:absolute;top:2px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.me{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.2}.me b{display:block}.me-datos span{color:#c3d0ea;font-size:12px}
+.av{width:34px;height:34px;border-radius:50%;background:#2a4a8f;display:grid;place-items:center;font-weight:700;font-size:13px;border:2px solid #5d7fc4;flex:none}
+/* Marco */
+.shell{display:grid;grid-template-columns:240px minmax(0,1fr);height:calc(100vh - 56px)}
+.side{background:#fff;border-right:1px solid var(--line);padding:16px 12px;overflow:auto}
+.side .eyebrow{padding:0 10px 8px}.sd-tit{margin-top:16px}
+.sl{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;font-weight:500;color:#23324f;min-height:40px}
+.sl:hover{background:#eef3fc}.sl[aria-current]{background:var(--pri);color:#fff}
+.sl.off{color:#5b6985;cursor:default}.sl.off:hover{background:transparent}
+.sl-t{display:flex;flex-direction:column;line-height:1.2}.sl-t small{font-size:11px;font-weight:600;color:var(--muted)}
+.nb{margin-left:auto;background:var(--red);color:#fff;border-radius:999px;font-size:12px;font-weight:700;padding:1px 8px}
+main{min-width:0;padding:12px 20px 14px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px}
+.ph h1{font-size:22px;line-height:1.2;letter-spacing:-.2px;color:var(--navy)}
+.ph-sub{color:var(--muted);font-size:13px}
+/* Controles */
+.cl{font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);line-height:1.2}
+.ctl{height:32px;width:100%;min-width:0;border:1px solid #6d7b94;border-radius:8px;padding:0 8px;background:#fff;color:var(--ink)}
+.sin{position:relative}.sin .ic{position:absolute;left:9px;top:8px;color:var(--muted);pointer-events:none}.sin .ctl{padding-left:32px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg label{position:relative;display:inline-flex}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 10px;border:1px solid #6d7b94;border-radius:8px;background:#fff;font-weight:600;font-size:13px;white-space:nowrap}
+.seg input:checked+span{background:var(--blu-t);border-color:var(--pri);color:var(--blu);font-weight:700}
+.seg input:focus-visible+span{outline:3px solid var(--pri);outline-offset:2px}
+.seg input:not(:checked):hover+span{border-color:var(--pri);color:var(--pri)}
+.rst{display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;padding:0}
+.rst:hover:not(:disabled){border-color:var(--pri);color:var(--pri);background:#eef3fc}
+.rst:disabled{opacity:.45;cursor:default}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:0 4px 0 12px;border-radius:999px;background:var(--blu-t);color:var(--blu);border:1px solid var(--blu-b);font-size:13px;font-weight:600}
+.chip-x{display:grid;place-items:center;width:24px;height:24px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer;padding:0}
+.chip-x:hover{background:rgba(10,74,166,.15)}
+.lnk{border:0;background:transparent;color:var(--pri);font-weight:600;font-size:13px;text-decoration:underline;cursor:pointer;padding:2px 4px;min-height:24px}
+.lnk:hover:not(:disabled){color:#084298}.lnk:disabled{color:#5b6985;text-decoration:none;cursor:default}
+/* Contadores */
+.tally{display:flex;flex-wrap:wrap;gap:6px}
+.tally li{display:flex;align-items:baseline;gap:6px;padding:2px 10px;border:1px solid var(--line);border-radius:8px;background:#f6f8fc;font-size:13px}
+.tally b{font-size:15px}
+.tally .tot{background:var(--navy);border-color:var(--navy);color:#fff}
+/* Tres columnas */
+.trio{flex:1 1 auto;min-height:360px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lc{container-type:inline-size;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--navy);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+.lc.l{border-top-color:var(--blu)}.lc.b{border-top-color:var(--amb)}
+.lh{display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:52px;background:#f1f4fa;border-bottom:1px solid var(--line)}
+.lh h2{font-size:14px;line-height:1.2;color:var(--navy)}
+.lh .ht{flex:1;min-width:0}
+.lh .ctxt{display:flex;align-items:center;flex-wrap:nowrap;gap:0 6px;white-space:nowrap;font-size:12px;color:var(--muted);line-height:1.25;min-height:20px}
+.lh .ctxt span{min-width:0;overflow:hidden;text-overflow:ellipsis}.lh .ctxt .lnk{flex:none}
+.lh2{flex-direction:column;align-items:stretch;gap:2px;padding:6px 10px 6px}.lh2 .r1{display:flex;align-items:center;gap:8px}.lh2 .r1 h2{flex:1}.lh2 .r2{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}.lh2 .r2 .ctxt{flex:1;min-width:0}.lh2 .ac{display:flex;gap:6px;flex:none}
+.lh .n{background:#dfe5f1;color:var(--ink);border-radius:999px;padding:0 8px;font-size:12.5px;font-weight:700}
+.lw{flex:1;min-height:0;overflow:auto;position:relative}
+.lst{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13px}
+.lst thead th{position:sticky;top:0;z-index:2;background:#f1f4fa;border-bottom:2px solid var(--line);height:30px;padding:0 7px;text-align:left;font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lst td{height:30px;padding:0 7px;border-bottom:1px solid #e5e9f1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lst tbody tr{cursor:pointer}
+.lst tbody tr:nth-child(even){background:#fafbfd}
+.lst tbody tr:hover{background:#eaf1fd}
+.lst tbody tr[data-ctx] td:first-child{box-shadow:inset 4px 0 0 var(--blu-b)}
+.lst tbody tr[data-ctx]{background:#f6f9fe}
+.lst tbody tr[aria-selected=true]{background:var(--blu-t);font-weight:600}
+.lst tbody tr[aria-selected=true] td:first-child{box-shadow:inset 4px 0 0 var(--pri)}
+.lst tbody tr:focus-visible{outline:3px solid var(--pri);outline-offset:-3px;border-radius:0}
+.lst .x{display:none}.lc[data-wide=true] .lst col.x{display:table-column}.lc[data-wide=true] .lst th.x,.lc[data-wide=true] .lst td.x{display:table-cell}
+.tx{display:block;overflow:hidden;text-overflow:ellipsis}
+.tipo{display:inline-block;min-width:34px;padding:1px 7px;border:1px solid;border-radius:6px;font-size:11.5px;font-weight:700;letter-spacing:.3px;text-align:center;line-height:1.35}
+.t-am{background:var(--navy);border-color:var(--navy);color:#fff}.t-c{background:#fff;border-color:var(--navy);color:var(--navy)}
+.t-l{background:var(--blu-t);border-color:var(--blu-b);color:var(--blu)}.t-b{background:var(--amb-t);border-color:var(--amb-b);color:var(--amb)}
+.vac{padding:22px;text-align:center;color:var(--muted)}.vac b{display:block;color:var(--ink);margin-bottom:2px}
+.lf{display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid var(--line);background:#f6f8fc}
+.lf .sp{flex:1}
+.toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,16px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;box-shadow:var(--sh);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:60;max-width:80vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@container (max-width:270px){.lg{display:none}}
+@container (max-width:290px){.lbl{display:none}}
+@media (max-width:1360px){main{padding:10px 16px 12px}.seg span{padding:0 8px;font-size:12.5px}}
+@media (max-width:1100px){.trio{grid-template-columns:minmax(0,1fr);min-height:0}.lc{max-height:360px}}
+@media (max-width:900px){.shell{grid-template-columns:minmax(0,1fr);height:auto}.side{border-right:0;border-bottom:1px solid var(--line);padding:8px}.side .eyebrow{display:none}.side ul{display:flex;gap:4px;overflow-x:auto}.sl{white-space:nowrap}main{overflow:visible}.me-datos{display:none}.brand small{display:none}}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+.bar{padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+.bar .fila{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.bd{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bh{display:flex;align-items:center;min-height:16px}
+.bar .q{flex:2 1 200px}.bar .estado{flex:1 1 120px}.bar .contratista{flex:1.4 1 160px}.bar .ambito{flex:0 1 108px}.bar .postagedo{flex:0 0 auto}
+.mas{border-top:1px solid var(--line);padding-top:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px;align-items:end}
+.mas[hidden]{display:none}
+.mas .fx{grid-column:span 1}.mas .w2{grid-column:span 2}
+.btn .badge{padding:0 7px}
+#masBtn[aria-expanded=true] .cv{transform:rotate(90deg)}
+.cv{transition:transform .15s}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-height:30px}
+.chips ul{display:contents}
+.chip.sel{background:#fff;color:var(--navy);border-color:var(--navy)}
+.chip.sel .tipo{margin-right:2px}
+.chip .ch{color:var(--muted);font-weight:400}
+.chips .vacio{color:var(--muted);font-size:13px}
+.chips .lnk{margin-left:auto}
+.lh .btn.mini{flex:none}
+@media (max-width:1100px){.mas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.cv{transition:none}}
+
+</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M9 13h6 M9 17h6"/></symbol><symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 21h4"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z M3 13h5l1 3h6l1-3h5"/></symbol><symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M20 20l-4-4"/></symbol><symbol id="i-org" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18 M5 21V9l7-5 7 5v12 M9 21v-6h6v6"/></symbol><symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z M14 6l4 4"/></symbol><symbol id="i-batch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16 M4 12h16 M4 18h10 M18 16l2 2 3-4"/></symbol><symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4"/></symbol><symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"/></symbol><symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12 M18 6L6 18"/></symbol><symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11 M7 11l5 5 5-5 M5 20h14"/></symbol><symbol id="i-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6 M20 4l-9 9 M18 14v5H5V6h5"/></symbol><symbol id="i-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6.2 M4 4v5h5"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10 M18 7h2 M4 17h2 M10 17h10 M14 4v6 M6 14v6"/></symbol><symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol></defs></svg>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="top"><a class="brand" href="#/" aria-label="Expedientes, inicio"><span class="logo"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-file"/></svg></span><span>Expedientes<small>Web</small></span></a><span class="grow"></span><button class="iconbtn" type="button" aria-label="Avisos: 4 sin leer"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg><span class="avisos-n num" aria-hidden="true">4</span></button><div class="me"><span class="av" aria-hidden="true">CC</span><div class="me-datos"><b>Carla Cervera</b><span>Tramitadora</span></div></div></header>
+<div class="shell"><nav class="side" aria-label="Menú principal de Expedientes"><ul>
+<li><a class="sl" href="#/tareas"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-inbox"/></svg><span>Tareas</span><span class="nb num" aria-label="23 tareas pendientes">23</span></a></li></ul>
+<p class="eyebrow sd-tit">Expedientes</p><ul>
+<li><a class="sl" href="#/expedientes" aria-current="page"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span>Búsqueda de expedientes</span></a></li>
+<li><span class="sl off" aria-disabled="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg><span class="sl-t">Alta AM/Lote/Exp<small>Próximamente</small></span></span></li>
+<li><a class="sl" href="#/entidades"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-org"/></svg><span>Entidades</span></a></li>
+<li><span class="sl off" aria-disabled="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-batch"/></svg><span class="sl-t">Gestión batch E2E<small>Próximamente</small></span></span></li>
+<li><span class="sl off" aria-disabled="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><span class="sl-t">Abrir como técnico<small>Próximamente</small></span></span></li></ul>
+<p class="eyebrow sd-tit">Migración</p><ul>
+<li><a class="sl" href="#/catalogo"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-layers"/></svg><span>Catálogo de funciones</span></a></li></ul></nav>
+<main id="main" tabindex="-1">
+<div class="ph"><h1>Búsqueda de expedientes</h1><ul class="tally num " aria-label="Contadores de resultados"><li title="Acuerdos Marco e individuales">AM <b data-cnt="am">0</b></li><li>Lotes <b data-cnt="lo">0</b></li><li>Basados <b data-cnt="ba">0</b></li><li class="tot">Total <b data-tot>0</b></li></ul></div>
+<form class="bar card" role="search" aria-label="Criterios de búsqueda" autocomplete="off">
+<div class="fila"><div class="bd q" data-f="q"><div class="bh"><label class="cl" for="c-q">Palabra clave</label></div><div class="sin"><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><input class="ctl" id="c-q" data-k="q" type="search" autocomplete="off" placeholder="Título, nemotécnico o nº de expediente" value=""></div></div><div class="bd estado" data-f="estado"><div class="bh"><label class="cl" for="c-estado">Estado</label></div><select class="ctl" id="c-estado" data-k="estado"><option value="">Todos</option><option value="PreOferta">PreOferta</option><option value="Oferta">Oferta</option><option value="Adjudicada">Adjudicada</option><option value="Ejecución">Ejecución</option><option value="Garantía">Garantía</option><option value="Cerrado">Cerrado</option><option value="Desestimado">Desestimado</option><option value="Perdido">Perdido</option><option value="NoAplica">NoAplica</option><option value="Desconocido">Desconocido</option></select></div><div class="bd contratista" data-f="contratista"><div class="bh"><label class="cl" for="c-contratista">Contratista</label></div><select class="ctl" id="c-contratista" data-k="contratista"><option value="">Todos</option><option value="Ibérica de Sistemas Tácticos, S.A.">Ibérica de Sistemas Tácticos, S.A.</option><option value="Talleres Aeronáuticos del Sur, S.L.">Talleres Aeronáuticos del Sur, S.L.</option><option value="Norte Defensa Electrónica, S.A.">Norte Defensa Electrónica, S.A.</option><option value="Consorcio Atalaya">Consorcio Atalaya</option><option value="Mediterránea de Comunicaciones, S.A.">Mediterránea de Comunicaciones, S.A.</option><option value="Simulaciones Navales del Levante, S.L.">Simulaciones Navales del Levante, S.L.</option><option value="Ingeniería Castellana de Defensa, S.A.">Ingeniería Castellana de Defensa, S.A.</option></select></div><div class="bd ambito" data-f="ambito"><div class="bh"><label class="cl" for="c-ambito">Ámbito</label></div><select class="ctl" id="c-ambito" data-k="ambito"><option value="">Todos</option><option value="DEFENSA" selected>DEFENSA</option><option value="FUERA">FUERA</option><option value="HPS">HPS</option></select></div><div class="bd postagedo" data-f="postagedo"><div class="bh"><span class="cl" id="lg-postagedo">Post AGEDO</span></div><div class="seg" role="radiogroup" aria-labelledby="lg-postagedo"><label><input type="radio" name="c-postagedo" value="no" data-k="postagedo" checked><span>No</span></label><label><input type="radio" name="c-postagedo" value="solo" data-k="postagedo"><span>Sólo</span></label><label><input type="radio" name="c-postagedo" value="" data-k="postagedo"><span>Todos</span></label></div></div>
+<button class="btn" type="button" id="masBtn" aria-expanded="false" aria-controls="mas"><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-sliders"/></svg>Más criterios<span class="badge b-blu num" id="masN" aria-label="0 activos">0</span><svg class="ic sm cv" aria-hidden="true" focusable="false"><use href="#i-chev"/></svg></button></div>
+<div class="mas" id="mas" hidden><div class="bd " data-f="pecal"><div class="bh"><span class="cl" id="lg-pecal">PECAL</span></div><div class="seg" role="radiogroup" aria-labelledby="lg-pecal"><label><input type="radio" name="c-pecal" value="con" data-k="pecal"><span>Con PECAL</span></label><label><input type="radio" name="c-pecal" value="sin" data-k="pecal"><span>Sin PECAL</span></label><label><input type="radio" name="c-pecal" value="" data-k="pecal" checked><span>Todos</span></label></div></div><div class="bd w2" data-f="seguridad"><div class="bh"><span class="cl" id="lg-seguridad">Seguridad</span></div><div class="seg" role="radiogroup" aria-labelledby="lg-seguridad"><label><input type="radio" name="c-seguridad" value="Confidencial" data-k="seguridad"><span>Confidencial</span></label><label><input type="radio" name="c-seguridad" value="Reservado" data-k="seguridad"><span>Reservado</span></label><label><input type="radio" name="c-seguridad" value="Sin clasificar" data-k="seguridad" aria-label="Sin clasificar"><span title="Sin clasificar">Sin clas.</span></label><label><input type="radio" name="c-seguridad" value="" data-k="seguridad" checked><span>Todos</span></label></div></div><div class="bd "><div class="bh"><span class="cl" id="lg-modo">Mostrar</span></div><div class="seg" role="radiogroup" aria-labelledby="lg-modo"><label><input type="radio" name="modo" value="est" data-modo checked><span>Estado</span></label><label><input type="radio" name="modo" value="vig" data-modo><span>Vigencia</span></label></div></div><div class="bd " data-f="codigo"><div class="bh"><label class="cl" for="c-codigo">Nº Exp.</label></div><select class="ctl" id="c-codigo" data-k="codigo"><option value="">Todos</option><option value="0099/24">0099/24</option><option value="0128/25">0128/25</option><option value="0176/24">0176/24</option><option value="0233/23">0233/23</option><option value="0341/23">0341/23</option><option value="0412/22">0412/22</option><option value="0460/23">0460/23</option><option value="0518/24">0518/24</option><option value="0587/21">0587/21</option><option value="0622/22">0622/22</option><option value="0755/19">0755/19</option><option value="0901/20">0901/20</option></select></div><div class="bd " data-f="idexp"><div class="bh"><label class="cl" for="c-idexp">ID Exp.</label></div><select class="ctl" id="c-idexp" data-k="idexp"><option value="">Todos</option><option value="2101">2101</option><option value="2113">2113</option><option value="2120">2120</option><option value="2134">2134</option><option value="2144">2144</option><option value="2151">2151</option><option value="2152">2152</option><option value="2153">2153</option><option value="2164">2164</option><option value="2171">2171</option><option value="2172">2172</option><option value="2181">2181</option></select></div><div class="bd " data-f="tecnico"><div class="bh"><label class="cl" for="c-tecnico">T. Seg.</label></div><select class="ctl" id="c-tecnico" data-k="tecnico"><option value="">Todos</option><option value="Daniel Cuesta Mora">Daniel Cuesta Mora</option><option value="Teresa Ibáñez Roca">Teresa Ibáñez Roca</option><option value="Verónica Salas Pino">Verónica Salas Pino</option></select></div><div class="bd " data-f="calidad"><div class="bh"><label class="cl" for="c-calidad">Calidad</label></div><select class="ctl" id="c-calidad" data-k="calidad"><option value="">Todos</option><option value="Álvaro Pastor Lillo">Álvaro Pastor Lillo</option><option value="Marina Duque Arce">Marina Duque Arce</option></select></div><div class="bd " data-f="comercial"><div class="bh"><label class="cl" for="c-comercial">Comercial</label></div><select class="ctl" id="c-comercial" data-k="comercial"><option value="">Todos</option><option value="Gonzalo Aranda Pons">Gonzalo Aranda Pons</option><option value="Hugo Beltrán Ochoa">Hugo Beltrán Ochoa</option><option value="Irene Valverde Sanz">Irene Valverde Sanz</option><option value="Noelia Cardona Ruiz">Noelia Cardona Ruiz</option></select></div><div class="bd " data-f="jp"><div class="bh"><label class="cl" for="c-jp">Jefe de proyecto</label></div><select class="ctl" id="c-jp" data-k="jp"><option value="">Todos</option><option value="Marcos Echeverría Lara">Marcos Echeverría Lara</option><option value="Rafael Quintero Gil">Rafael Quintero Gil</option><option value="Silvia Montoya Peña">Silvia Montoya Peña</option></select></div><div class="bd " data-f="rac"><div class="bh"><label class="cl" for="c-rac">RAC</label></div><select class="ctl" id="c-rac" data-k="rac"><option value="">Todos</option><option value="Elena Maestre Díaz">Elena Maestre Díaz</option><option value="Joaquín Barrio Soto">Joaquín Barrio Soto</option><option value="Pilar Ledesma Cruz">Pilar Ledesma Cruz</option></select></div></div>
+</form>
+<div class="chips" role="group" aria-label="Criterios y selección activos"><span class="eyebrow">Activos</span><ul id="chips"></ul><button class="lnk" type="button" data-restablecer title="Ámbito DEFENSA y Post AGEDO «No», como abre el formulario">Restablecer criterios</button></div>
+<div class="trio"><section class="lc " id="l-am" aria-labelledby="h-am"><div class="lh lh2"><div class="r1"><h2 id="h-am">Acuerdos Marco e individuales</h2><span class="n num" data-n aria-label="Filas">0</span></div><div class="r2"><div class="ctxt"><span data-ctxt hidden></span></div><div class="ac"><button class="btn mini" type="button" data-detalle="am" disabled><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-ext"/></svg>Detalle</button><button class="btn mini" type="button" data-excel="am" aria-label="Exportar a Excel: Acuerdos Marco e individuales" title="Exportar a Excel"><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-dl"/></svg></button></div></div></div><div class="lw"><table class="lst" role="grid" aria-labelledby="h-am"></table><div class="vac" hidden></div></div></section><section class="lc l" id="l-lo" aria-labelledby="h-lo"><div class="lh lh2"><div class="r1"><h2 id="h-lo">Lotes</h2><span class="n num" data-n aria-label="Filas">0</span></div><div class="r2"><div class="ctxt"><span data-ctxt hidden></span></div><div class="ac"><button class="btn mini" type="button" data-detalle="lo" disabled><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-ext"/></svg>Detalle</button><button class="btn mini" type="button" data-excel="lo" aria-label="Exportar a Excel: Lotes" title="Exportar a Excel"><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-dl"/></svg></button></div></div></div><div class="lw"><table class="lst" role="grid" aria-labelledby="h-lo"></table><div class="vac" hidden></div></div></section><section class="lc b" id="l-ba" aria-labelledby="h-ba"><div class="lh lh2"><div class="r1"><h2 id="h-ba">Basados</h2><span class="n num" data-n aria-label="Filas">0</span></div><div class="r2"><div class="ctxt"><span data-ctxt hidden></span></div><div class="ac"><button class="btn mini" type="button" data-detalle="ba" disabled><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-ext"/></svg>Detalle</button><button class="btn mini" type="button" data-excel="ba" aria-label="Exportar a Excel: Basados" title="Exportar a Excel"><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-dl"/></svg></button></div></div></div><div class="lw"><table class="lst" role="grid" aria-labelledby="h-ba"></table><div class="vac" hidden></div></div></section></div>
+</main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sr" id="vivo" role="status" aria-live="polite"></div>
+<script>
+(function(){
+/* Datos sintéticos y lógica de demostración: filtrado al cambiar, cascada AM → Lotes → Basados. */
+const D = {"nodes":[{"id":2101,"t":"AM","p":null,"cod":"0412/22","tit":"Suministro de radioenlaces tácticos de banda ancha","nem":"ALCOR","est":"Ejecución","ejer":"","ord":"","ini":"2022-03-14","fin":"2027-03-13","con":"Ibérica de Sistemas Tácticos, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2102,"t":"L","p":2101,"cod":"0412/22","tit":"Lote 01: Equipos principales","nem":"ALCOR","est":"Adjudicada","ejer":"","ord":"01","ini":"2022-03-14","fin":"2027-03-13","con":"Ibérica de Sistemas Tácticos, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2103,"t":"L","p":2101,"cod":"0412/22","tit":"Lote 02: Repuestos y utillaje","nem":"ALCOR","est":"Adjudicada","ejer":"","ord":"02","ini":"2022-03-14","fin":"2027-03-13","con":"Ibérica de Sistemas Tácticos, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2104,"t":"L","p":2101,"cod":"0412/22","tit":"Lote 03: Formación y documentación","nem":"ALCOR","est":"Adjudicada","ejer":"","ord":"03","ini":"2022-03-14","fin":"2027-03-13","con":"Ibérica de Sistemas Tácticos, S.A.","amb":"DEFENSA","pec":"No","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2105,"t":"B","p":2102,"cod":"0315/23","tit":"Instalación en 8 vehículos de la unidad de transmisiones","nem":"ALCOR","est":"Ejecución","ejer":"ET","ord":"01","ini":"2023-07-14","fin":"2024-07-14","con":"Ibérica de Sistemas Tácticos, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2106,"t":"B","p":2102,"cod":"0925/23","tit":"Suministro para el ala de instrucción","nem":"ALCOR","est":"Ejecución","ejer":"EA","ord":"02","ini":"2023-10-12","fin":"2024-10-12","con":"Ibérica de Sistemas Tácticos, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2107,"t":"B","p":2102,"cod":"0539/23","tit":"Soporte de ingeniería para escuadrón de transporte","nem":"ALCOR","est":"Adjudicada","ejer":"EA","ord":"03","ini":"2023-12-02","fin":"2024-12-02","con":"Ibérica de Sistemas Tácticos, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2108,"t":"B","p":2103,"cod":"0775/23","tit":"Modernización de 50 puestos en una base naval","nem":"ALCOR","est":"Ejecución","ejer":"ARMADA","ord":"01","ini":"2023-04-18","fin":"2025-04-18","con":"Ibérica de Sistemas Tácticos, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2109,"t":"B","p":2104,"cod":"0602/23","tit":"Soporte de ingeniería para escuadrón de transporte","nem":"ALCOR","est":"Ejecución","ejer":"EA","ord":"01","ini":"2023-04-12","fin":"2025-04-12","con":"Ibérica de Sistemas Tácticos, S.A.","amb":"DEFENSA","pec":"No","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2110,"t":"B","p":2104,"cod":"0947/23","tit":"Equipamiento de una fragata de escolta","nem":"ALCOR","est":"Ejecución","ejer":"ARMADA","ord":"02","ini":"2023-05-10","fin":"2024-05-10","con":"Ibérica de Sistemas Tácticos, S.A.","amb":"DEFENSA","pec":"No","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2111,"t":"B","p":2104,"cod":"0895/23","tit":"Suministro para el ala de instrucción","nem":"ALCOR","est":"Adjudicada","ejer":"EA","ord":"03","ini":"2023-11-07","fin":"2024-11-07","con":"Ibérica de Sistemas Tácticos, S.A.","amb":"DEFENSA","pec":"No","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2112,"t":"B","p":2101,"cod":"0752/23","tit":"Modernización de 58 puestos en una base naval","nem":"ALCOR","est":"Adjudicada","ejer":"ARMADA","ord":"01","ini":"2023-05-17","fin":"2025-05-17","con":"Ibérica de Sistemas Tácticos, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2113,"t":"AM","p":null,"cod":"0587/21","tit":"Mantenimiento integral de balizas de navegación aérea","nem":"BALIZA","est":"Ejecución","ejer":"","ord":"","ini":"2021-09-01","fin":"2026-08-31","con":"Talleres Aeronáuticos del Sur, S.L.","amb":"DEFENSA","pec":"Sí","seg":"Sin clasificar","post":"No","com":"Irene Valverde Sanz","jp":"Rafael Quintero Gil","rac":"Pilar Ledesma Cruz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2114,"t":"L","p":2113,"cod":"0587/21","tit":"Lote 01: Equipos principales","nem":"BALIZA","est":"Garantía","ejer":"","ord":"01","ini":"2021-09-01","fin":"2026-08-31","con":"Talleres Aeronáuticos del Sur, S.L.","amb":"DEFENSA","pec":"Sí","seg":"Sin clasificar","post":"No","com":"Irene Valverde Sanz","jp":"Rafael Quintero Gil","rac":"Pilar Ledesma Cruz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2115,"t":"L","p":2113,"cod":"0587/21","tit":"Lote 02: Repuestos y utillaje","nem":"BALIZA","est":"Ejecución","ejer":"","ord":"02","ini":"2021-09-01","fin":"2026-08-31","con":"Talleres Aeronáuticos del Sur, S.L.","amb":"DEFENSA","pec":"Sí","seg":"Sin clasificar","post":"No","com":"Irene Valverde Sanz","jp":"Rafael Quintero Gil","rac":"Pilar Ledesma Cruz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2116,"t":"B","p":2114,"cod":"0347/22","tit":"Suministro para el ala de instrucción","nem":"BALIZA","est":"Cerrado","ejer":"EA","ord":"01","ini":"2022-05-18","fin":"2023-05-18","con":"Talleres Aeronáuticos del Sur, S.L.","amb":"DEFENSA","pec":"Sí","seg":"Sin clasificar","post":"No","com":"Irene Valverde Sanz","jp":"Rafael Quintero Gil","rac":"Pilar Ledesma Cruz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2117,"t":"B","p":2115,"cod":"0886/22","tit":"Instalación en 53 vehículos de la unidad de transmisiones","nem":"BALIZA","est":"Garantía","ejer":"ET","ord":"01","ini":"2022-10-25","fin":"2024-10-25","con":"Talleres Aeronáuticos del Sur, S.L.","amb":"DEFENSA","pec":"Sí","seg":"Sin clasificar","post":"No","com":"Irene Valverde Sanz","jp":"Rafael Quintero Gil","rac":"Pilar Ledesma Cruz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2118,"t":"B","p":2113,"cod":"0672/22","tit":"Suministro para el ala de instrucción","nem":"BALIZA","est":"Ejecución","ejer":"EA","ord":"01","ini":"2022-02-23","fin":"2023-02-23","con":"Talleres Aeronáuticos del Sur, S.L.","amb":"DEFENSA","pec":"Sí","seg":"Sin clasificar","post":"No","com":"Irene Valverde Sanz","jp":"Rafael Quintero Gil","rac":"Pilar Ledesma Cruz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2119,"t":"B","p":2113,"cod":"0111/22","tit":"Soporte de ingeniería para escuadrón de transporte","nem":"BALIZA","est":"Garantía","ejer":"EA","ord":"02","ini":"2022-01-18","fin":"2024-01-18","con":"Talleres Aeronáuticos del Sur, S.L.","amb":"DEFENSA","pec":"Sí","seg":"Sin clasificar","post":"No","com":"Irene Valverde Sanz","jp":"Rafael Quintero Gil","rac":"Pilar Ledesma Cruz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"},{"id":2120,"t":"AM","p":null,"cod":"0233/23","tit":"Equipos de visión nocturna para infantería","nem":"CORMORÁN","est":"Adjudicada","ejer":"","ord":"","ini":"2023-06-20","fin":"2028-06-19","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Irene Valverde Sanz","jp":"Silvia Montoya Peña","rac":"Pilar Ledesma Cruz","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2121,"t":"L","p":2120,"cod":"0233/23","tit":"Lote 01: Equipos principales","nem":"CORMORÁN","est":"Ejecución","ejer":"","ord":"01","ini":"2023-06-20","fin":"2028-06-19","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Confidencial","post":"No","com":"Irene Valverde Sanz","jp":"Silvia Montoya Peña","rac":"Pilar Ledesma Cruz","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2122,"t":"L","p":2120,"cod":"0233/23","tit":"Lote 02: Repuestos y utillaje","nem":"CORMORÁN","est":"Adjudicada","ejer":"","ord":"02","ini":"2023-06-20","fin":"2028-06-19","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Irene Valverde Sanz","jp":"Silvia Montoya Peña","rac":"Pilar Ledesma Cruz","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2123,"t":"L","p":2120,"cod":"0233/23","tit":"Lote 03: Formación y documentación","nem":"CORMORÁN","est":"Adjudicada","ejer":"","ord":"03","ini":"2023-06-20","fin":"2028-06-19","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Irene Valverde Sanz","jp":"Silvia Montoya Peña","rac":"Pilar Ledesma Cruz","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2124,"t":"L","p":2120,"cod":"0233/23","tit":"Lote 04: Soporte y mantenimiento","nem":"CORMORÁN","est":"Ejecución","ejer":"","ord":"04","ini":"2023-06-20","fin":"2028-06-19","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Confidencial","post":"No","com":"Irene Valverde Sanz","jp":"Silvia Montoya Peña","rac":"Pilar Ledesma Cruz","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2125,"t":"B","p":2121,"cod":"0430/24","tit":"Soporte de ingeniería para escuadrón de transporte","nem":"CORMORÁN","est":"Ejecución","ejer":"EA","ord":"01","ini":"2024-09-02","fin":"2026-09-02","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Confidencial","post":"No","com":"Irene Valverde Sanz","jp":"Silvia Montoya Peña","rac":"Pilar Ledesma Cruz","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2126,"t":"B","p":2121,"cod":"0333/24","tit":"Formación de operadores y mantenedores","nem":"CORMORÁN","est":"Garantía","ejer":"N/A","ord":"02","ini":"2024-09-12","fin":"2025-09-12","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Confidencial","post":"No","com":"Irene Valverde Sanz","jp":"Silvia Montoya Peña","rac":"Pilar Ledesma Cruz","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2127,"t":"B","p":2121,"cod":"0301/24","tit":"Entrega de 12 equipos para una brigada de infantería","nem":"CORMORÁN","est":"Adjudicada","ejer":"ET","ord":"03","ini":"2024-02-06","fin":"2025-02-06","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Confidencial","post":"No","com":"Irene Valverde Sanz","jp":"Silvia Montoya Peña","rac":"Pilar Ledesma Cruz","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2128,"t":"B","p":2122,"cod":"0511/24","tit":"Entrega de 20 kits de comunicaciones desplegables","nem":"CORMORÁN","est":"Adjudicada","ejer":"UME","ord":"01","ini":"2024-11-13","fin":"2026-11-13","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Irene Valverde Sanz","jp":"Silvia Montoya Peña","rac":"Pilar Ledesma Cruz","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2129,"t":"B","p":2123,"cod":"0503/24","tit":"Equipamiento de una fragata de escolta","nem":"CORMORÁN","est":"Ejecución","ejer":"ARMADA","ord":"01","ini":"2024-04-27","fin":"2026-04-27","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Irene Valverde Sanz","jp":"Silvia Montoya Peña","rac":"Pilar Ledesma Cruz","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2130,"t":"B","p":2123,"cod":"0485/24","tit":"Instalación en 40 vehículos de la unidad de transmisiones","nem":"CORMORÁN","est":"Ejecución","ejer":"ET","ord":"02","ini":"2024-11-09","fin":"2026-11-09","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Irene Valverde Sanz","jp":"Silvia Montoya Peña","rac":"Pilar Ledesma Cruz","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2131,"t":"B","p":2124,"cod":"0886/24","tit":"Formación de operadores y mantenedores","nem":"CORMORÁN","est":"Ejecución","ejer":"N/A","ord":"01","ini":"2024-12-04","fin":"2025-12-04","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Confidencial","post":"No","com":"Irene Valverde Sanz","jp":"Silvia Montoya Peña","rac":"Pilar Ledesma Cruz","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2132,"t":"B","p":2124,"cod":"0319/24","tit":"Suministro para el ala de instrucción","nem":"CORMORÁN","est":"Ejecución","ejer":"EA","ord":"02","ini":"2024-06-04","fin":"2026-06-04","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Confidencial","post":"No","com":"Irene Valverde Sanz","jp":"Silvia Montoya Peña","rac":"Pilar Ledesma Cruz","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2133,"t":"B","p":2124,"cod":"0456/24","tit":"Equipos para el batallón de intervención en emergencias","nem":"CORMORÁN","est":"Adjudicada","ejer":"UME","ord":"03","ini":"2024-05-02","fin":"2025-05-02","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Confidencial","post":"No","com":"Irene Valverde Sanz","jp":"Silvia Montoya Peña","rac":"Pilar Ledesma Cruz","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2134,"t":"AM","p":null,"cod":"0901/20","tit":"Sistemas de mando y control de brigada","nem":"DELTA SUR","est":"Garantía","ejer":"","ord":"","ini":"2020-11-02","fin":"2025-11-01","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"Sí","com":"Hugo Beltrán Ochoa","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2135,"t":"L","p":2134,"cod":"0901/20","tit":"Lote 01: Equipos principales","nem":"DELTA SUR","est":"Cerrado","ejer":"","ord":"01","ini":"2020-11-02","fin":"2025-11-01","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"Sí","com":"Hugo Beltrán Ochoa","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2136,"t":"L","p":2134,"cod":"0901/20","tit":"Lote 02: Repuestos y utillaje","nem":"DELTA SUR","est":"Cerrado","ejer":"","ord":"02","ini":"2020-11-02","fin":"2025-11-01","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"Sí","com":"Hugo Beltrán Ochoa","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2137,"t":"L","p":2134,"cod":"0901/20","tit":"Lote 03: Formación y documentación","nem":"DELTA SUR","est":"Cerrado","ejer":"","ord":"03","ini":"2020-11-02","fin":"2025-11-01","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"Sí","com":"Hugo Beltrán Ochoa","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2138,"t":"B","p":2135,"cod":"0784/21","tit":"Suministro para la flotilla de aeronaves","nem":"DELTA SUR","est":"Cerrado","ejer":"ARMADA","ord":"01","ini":"2021-11-08","fin":"2023-11-08","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"Sí","com":"Hugo Beltrán Ochoa","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2139,"t":"B","p":2136,"cod":"0841/21","tit":"Instalación en 23 vehículos de la unidad de transmisiones","nem":"DELTA SUR","est":"Cerrado","ejer":"ET","ord":"01","ini":"2021-06-20","fin":"2022-06-20","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2140,"t":"B","p":2136,"cod":"0244/21","tit":"Suministro de repuestos para el mantenimiento de segundo escalón","nem":"DELTA SUR","est":"Cerrado","ejer":"ET","ord":"02","ini":"2021-08-07","fin":"2023-08-07","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2141,"t":"B","p":2137,"cod":"0641/21","tit":"Equipamiento de una fragata de escolta","nem":"DELTA SUR","est":"Cerrado","ejer":"ARMADA","ord":"01","ini":"2021-07-23","fin":"2022-07-23","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2142,"t":"B","p":2137,"cod":"0951/21","tit":"Suministro para la flotilla de aeronaves","nem":"DELTA SUR","est":"Cerrado","ejer":"ARMADA","ord":"02","ini":"2021-10-14","fin":"2023-10-14","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2143,"t":"B","p":2134,"cod":"0657/21","tit":"Soporte de ingeniería para escuadrón de transporte","nem":"DELTA SUR","est":"Cerrado","ejer":"EA","ord":"01","ini":"2021-07-13","fin":"2023-07-13","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Hugo Beltrán Ochoa","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Álvaro Pastor Lillo","org":"Unidad de Adquisiciones Tácticas"},{"id":2144,"t":"AM","p":null,"cod":"0176/24","tit":"Terminales satelitales portátiles","nem":"ESTELA","est":"Oferta","ejer":"","ord":"","ini":"2024-10-07","fin":"2029-10-06","con":"Mediterránea de Comunicaciones, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Norte"},{"id":2145,"t":"L","p":2144,"cod":"0176/24","tit":"Lote 01: Equipos principales","nem":"ESTELA","est":"PreOferta","ejer":"","ord":"01","ini":"2024-10-07","fin":"2029-10-06","con":"Mediterránea de Comunicaciones, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Norte"},{"id":2146,"t":"L","p":2144,"cod":"0176/24","tit":"Lote 02: Repuestos y utillaje","nem":"ESTELA","est":"PreOferta","ejer":"","ord":"02","ini":"2024-10-07","fin":"2029-10-06","con":"Mediterránea de Comunicaciones, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Norte"},{"id":2147,"t":"B","p":2145,"cod":"0775/25","tit":"Suministro para la flotilla de aeronaves","nem":"ESTELA","est":"Oferta","ejer":"ARMADA","ord":"01","ini":"2025-08-07","fin":"2026-08-07","con":"Mediterránea de Comunicaciones, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Norte"},{"id":2148,"t":"B","p":2145,"cod":"0583/25","tit":"Suministro para la flotilla de aeronaves","nem":"ESTELA","est":"Oferta","ejer":"ARMADA","ord":"02","ini":"2025-09-26","fin":"2026-09-26","con":"Mediterránea de Comunicaciones, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Norte"},{"id":2149,"t":"B","p":2146,"cod":"0166/25","tit":"Entrega de 17 equipos para una brigada de infantería","nem":"ESTELA","est":"PreOferta","ejer":"ET","ord":"01","ini":"2025-09-20","fin":"2027-09-20","con":"Mediterránea de Comunicaciones, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Norte"},{"id":2150,"t":"B","p":2146,"cod":"0265/25","tit":"Equipos para el batallón de intervención en emergencias","nem":"ESTELA","est":"Oferta","ejer":"UME","ord":"02","ini":"2025-12-03","fin":"2026-12-03","con":"Mediterránea de Comunicaciones, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Norte"},{"id":2151,"t":"C","p":null,"cod":"0341/23","tit":"Adquisición de simuladores de adiestramiento naval","nem":"FARALLÓN","est":"Ejecución","ejer":"","ord":"","ini":"2023-02-15","fin":"2026-12-31","con":"Simulaciones Navales del Levante, S.L.","amb":"DEFENSA","pec":"Sí","seg":"Sin clasificar","post":"No","com":"Gonzalo Aranda Pons","jp":"Marcos Echeverría Lara","rac":"Pilar Ledesma Cruz","tec":"Teresa Ibáñez Roca","cal":"Marina Duque Arce","org":"Junta de Contratación Sur"},{"id":2152,"t":"C","p":null,"cod":"0622/22","tit":"Reparación de motores de helicóptero ligero","nem":"GAVILÁN","est":"Cerrado","ejer":"","ord":"","ini":"2022-05-09","fin":"2024-05-08","con":"Talleres Aeronáuticos del Sur, S.L.","amb":"DEFENSA","pec":"No","seg":"Sin clasificar","post":"No","com":"Hugo Beltrán Ochoa","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Unidad de Adquisiciones Tácticas"},{"id":2153,"t":"AM","p":null,"cod":"0755/19","tit":"Sistemas de vigilancia costera","nem":"HORIZONTE","est":"Cerrado","ejer":"","ord":"","ini":"2019-04-01","fin":"2024-03-31","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2154,"t":"L","p":2153,"cod":"0755/19","tit":"Lote 01: Equipos principales","nem":"HORIZONTE","est":"Cerrado","ejer":"","ord":"01","ini":"2019-04-01","fin":"2024-03-31","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2155,"t":"L","p":2153,"cod":"0755/19","tit":"Lote 02: Repuestos y utillaje","nem":"HORIZONTE","est":"Cerrado","ejer":"","ord":"02","ini":"2019-04-01","fin":"2024-03-31","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2156,"t":"L","p":2153,"cod":"0755/19","tit":"Lote 03: Formación y documentación","nem":"HORIZONTE","est":"Cerrado","ejer":"","ord":"03","ini":"2019-04-01","fin":"2024-03-31","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2157,"t":"B","p":2154,"cod":"0911/20","tit":"Entrega de 40 unidades para la base aérea","nem":"HORIZONTE","est":"Cerrado","ejer":"EA","ord":"01","ini":"2020-01-09","fin":"2021-01-09","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2158,"t":"B","p":2155,"cod":"0834/20","tit":"Servicio de soporte técnico anual","nem":"HORIZONTE","est":"Cerrado","ejer":"N/A","ord":"01","ini":"2020-02-15","fin":"2021-02-15","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2159,"t":"B","p":2155,"cod":"0880/20","tit":"Entrega de 67 equipos para una brigada de infantería","nem":"HORIZONTE","est":"Cerrado","ejer":"ET","ord":"02","ini":"2020-05-16","fin":"2022-05-16","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"Sí","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2160,"t":"B","p":2155,"cod":"0449/20","tit":"Servicio de soporte técnico anual","nem":"HORIZONTE","est":"Cerrado","ejer":"N/A","ord":"03","ini":"2020-12-18","fin":"2022-12-18","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2161,"t":"B","p":2156,"cod":"0120/20","tit":"Servicio de soporte técnico anual","nem":"HORIZONTE","est":"Cerrado","ejer":"N/A","ord":"01","ini":"2020-03-26","fin":"2022-03-26","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2162,"t":"B","p":2156,"cod":"0777/20","tit":"Equipamiento de una fragata de escolta","nem":"HORIZONTE","est":"Cerrado","ejer":"ARMADA","ord":"02","ini":"2020-08-22","fin":"2022-08-22","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"Sí","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2163,"t":"B","p":2156,"cod":"0871/20","tit":"Suministro para el ala de instrucción","nem":"HORIZONTE","est":"Cerrado","ejer":"EA","ord":"03","ini":"2020-10-08","fin":"2021-10-08","con":"Consorcio Atalaya","amb":"DEFENSA","pec":"Sí","seg":"Reservado","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2164,"t":"AM","p":null,"cod":"0099/24","tit":"Infraestructura de comunicaciones para bases desplegadas","nem":"ISLOTE","est":"PreOferta","ejer":"","ord":"","ini":"2024-12-01","fin":"2029-11-30","con":"Mediterránea de Comunicaciones, S.A.","amb":"FUERA","pec":"No","seg":"Sin clasificar","post":"No","com":"Gonzalo Aranda Pons","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2165,"t":"L","p":2164,"cod":"0099/24","tit":"Lote 01: Equipos principales","nem":"ISLOTE","est":"Oferta","ejer":"","ord":"01","ini":"2024-12-01","fin":"2029-11-30","con":"Mediterránea de Comunicaciones, S.A.","amb":"FUERA","pec":"No","seg":"Sin clasificar","post":"No","com":"Gonzalo Aranda Pons","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2166,"t":"L","p":2164,"cod":"0099/24","tit":"Lote 02: Repuestos y utillaje","nem":"ISLOTE","est":"PreOferta","ejer":"","ord":"02","ini":"2024-12-01","fin":"2029-11-30","con":"Mediterránea de Comunicaciones, S.A.","amb":"FUERA","pec":"No","seg":"Sin clasificar","post":"No","com":"Gonzalo Aranda Pons","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2167,"t":"B","p":2165,"cod":"0189/25","tit":"Entrega de 44 kits de comunicaciones desplegables","nem":"ISLOTE","est":"Oferta","ejer":"UME","ord":"01","ini":"2025-12-17","fin":"2026-12-17","con":"Mediterránea de Comunicaciones, S.A.","amb":"FUERA","pec":"No","seg":"Sin clasificar","post":"No","com":"Gonzalo Aranda Pons","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2168,"t":"B","p":2165,"cod":"0173/25","tit":"Actualización de documentación técnica","nem":"ISLOTE","est":"Oferta","ejer":"N/A","ord":"02","ini":"2025-08-20","fin":"2027-08-20","con":"Mediterránea de Comunicaciones, S.A.","amb":"FUERA","pec":"No","seg":"Sin clasificar","post":"No","com":"Gonzalo Aranda Pons","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2169,"t":"B","p":2165,"cod":"0682/25","tit":"Suministro para el ala de instrucción","nem":"ISLOTE","est":"PreOferta","ejer":"EA","ord":"03","ini":"2025-12-07","fin":"2026-12-07","con":"Mediterránea de Comunicaciones, S.A.","amb":"FUERA","pec":"No","seg":"Sin clasificar","post":"No","com":"Gonzalo Aranda Pons","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2170,"t":"B","p":2166,"cod":"0723/25","tit":"Instalación en 46 vehículos de la unidad de transmisiones","nem":"ISLOTE","est":"Oferta","ejer":"ET","ord":"01","ini":"2025-12-11","fin":"2026-12-11","con":"Mediterránea de Comunicaciones, S.A.","amb":"FUERA","pec":"No","seg":"Sin clasificar","post":"No","com":"Gonzalo Aranda Pons","jp":"Marcos Echeverría Lara","rac":"Elena Maestre Díaz","tec":"Verónica Salas Pino","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2171,"t":"C","p":null,"cod":"0518/24","tit":"Suministro de repuestos de aparejo para unidades de superficie","nem":"JARCIA","est":"Perdido","ejer":"","ord":"","ini":"2024-07-15","fin":"2025-07-14","con":"Simulaciones Navales del Levante, S.L.","amb":"HPS","pec":"No","seg":"Sin clasificar","post":"No","com":"Irene Valverde Sanz","jp":"Rafael Quintero Gil","rac":"Elena Maestre Díaz","tec":"Daniel Cuesta Mora","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Norte"},{"id":2172,"t":"AM","p":null,"cod":"0460/23","tit":"Radares de vigilancia de corto alcance","nem":"MISTRAL","est":"Ejecución","ejer":"","ord":"","ini":"2023-09-11","fin":"2028-09-10","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2173,"t":"L","p":2172,"cod":"0460/23","tit":"Lote 01: Equipos principales","nem":"MISTRAL","est":"Ejecución","ejer":"","ord":"01","ini":"2023-09-11","fin":"2028-09-10","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2174,"t":"L","p":2172,"cod":"0460/23","tit":"Lote 02: Repuestos y utillaje","nem":"MISTRAL","est":"Ejecución","ejer":"","ord":"02","ini":"2023-09-11","fin":"2028-09-10","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2175,"t":"B","p":2173,"cod":"0191/24","tit":"Suministro de repuestos para el mantenimiento de segundo escalón","nem":"MISTRAL","est":"Ejecución","ejer":"ET","ord":"01","ini":"2024-01-24","fin":"2026-01-24","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2176,"t":"B","p":2173,"cod":"0710/24","tit":"Soporte de ingeniería para escuadrón de transporte","nem":"MISTRAL","est":"Ejecución","ejer":"EA","ord":"02","ini":"2024-12-04","fin":"2025-12-04","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2177,"t":"B","p":2173,"cod":"0274/24","tit":"Entrega de 53 unidades para la base aérea","nem":"MISTRAL","est":"Ejecución","ejer":"EA","ord":"03","ini":"2024-05-17","fin":"2026-05-17","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2178,"t":"B","p":2174,"cod":"0840/24","tit":"Soporte de ingeniería para escuadrón de transporte","nem":"MISTRAL","est":"Ejecución","ejer":"EA","ord":"01","ini":"2024-04-19","fin":"2025-04-19","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2179,"t":"B","p":2172,"cod":"0272/24","tit":"Servicio de soporte técnico anual","nem":"MISTRAL","est":"Ejecución","ejer":"N/A","ord":"01","ini":"2024-06-14","fin":"2026-06-14","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2180,"t":"B","p":2172,"cod":"0880/24","tit":"Soporte de ingeniería para escuadrón de transporte","nem":"MISTRAL","est":"Ejecución","ejer":"EA","ord":"02","ini":"2024-08-11","fin":"2025-08-11","con":"Norte Defensa Electrónica, S.A.","amb":"DEFENSA","pec":"Sí","seg":"Confidencial","post":"No","com":"Noelia Cardona Ruiz","jp":"Silvia Montoya Peña","rac":"Joaquín Barrio Soto","tec":"Teresa Ibáñez Roca","cal":"Marina Duque Arce","org":"Junta de Contratación Norte"},{"id":2181,"t":"C","p":null,"cod":"0128/25","tit":"Estudio de integración de sensores en plataformas no tripuladas","nem":"NOROESTE","est":"Desestimado","ejer":"","ord":"","ini":"2025-02-03","fin":"2025-12-19","con":"Ingeniería Castellana de Defensa, S.A.","amb":"DEFENSA","pec":"No","seg":"Confidencial","post":"No","com":"Hugo Beltrán Ochoa","jp":"Rafael Quintero Gil","rac":"Elena Maestre Díaz","tec":"Teresa Ibáñez Roca","cal":"Álvaro Pastor Lillo","org":"Junta de Contratación Sur"}],"inicial":{"am":2101,"lo":2103},"opciones":{"contratistas":["Ibérica de Sistemas Tácticos, S.A.","Talleres Aeronáuticos del Sur, S.L.","Norte Defensa Electrónica, S.A.","Consorcio Atalaya","Mediterránea de Comunicaciones, S.A.","Simulaciones Navales del Levante, S.L.","Ingeniería Castellana de Defensa, S.A."],"codigos":["0099/24","0128/25","0176/24","0233/23","0341/23","0412/22","0460/23","0518/24","0587/21","0622/22","0755/19","0901/20"],"ids":["2101","2113","2120","2134","2144","2151","2152","2153","2164","2171","2172","2181"],"tecnicos":["Daniel Cuesta Mora","Teresa Ibáñez Roca","Verónica Salas Pino"],"calidad":["Álvaro Pastor Lillo","Marina Duque Arce"],"comerciales":["Gonzalo Aranda Pons","Hugo Beltrán Ochoa","Irene Valverde Sanz","Noelia Cardona Ruiz"],"jps":["Marcos Echeverría Lara","Rafael Quintero Gil","Silvia Montoya Peña"],"racs":["Elena Maestre Díaz","Joaquín Barrio Soto","Pilar Ledesma Cruz"]}};
+const N = D.nodes;
+const byId = {};
+N.forEach((n) => {
+  byId[n.id] = n;
+});
+const DEF = { q: "", estado: "", contratista: "", pecal: "", seguridad: "", ambito: "DEFENSA", codigo: "", idexp: "", tecnico: "", calidad: "", comercial: "", jp: "", rac: "", postagedo: "no" };
+const ETIQ = { q: "Palabra clave", estado: "Estado", contratista: "Contratista", pecal: "PECAL", seguridad: "Seguridad", ambito: "Ámbito", codigo: "Nº Exp.", idexp: "ID Exp.", tecnico: "T. Seg.", calidad: "Calidad", comercial: "Comercial", jp: "Jefe de proyecto", rac: "RAC", postagedo: "Post AGEDO" };
+const VAL = { pecal: { con: "Con PECAL", sin: "Sin PECAL" }, postagedo: { no: "No", solo: "Sólo" } };
+let crit = Object.assign({}, DEF);
+let sel = { am: null, lo: null, ba: null };
+let modo = "est";
+let vista = { am: [], lo: [], ba: [] };
+const hooks = { despues: null };
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const plano = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const BADGE = { PreOferta: "b-amb", Oferta: "b-amb", Adjudicada: "b-blu", Ejecución: "b-grn", Garantía: "b-blu", Cerrado: "b-gry", Desestimado: "b-red", Perdido: "b-red", NoAplica: "b-gry", Desconocido: "b-gry" };
+const estadoHtml = (n) => (n.est === "NoAplica" ? '<span class="nul" title="No aplica">--</span>' : '<span class="badge ' + (BADGE[n.est] || "b-gry") + '">' + esc(n.est) + "</span>");
+const fecha = (s) => {
+  const p = s.split("-");
+  return p[2] + "/" + p[1] + "/" + p[0].slice(2);
+};
+const tipoHtml = (n) => '<span class="tipo t-' + (n.t === "AM" ? "am" : "c") + '" title="' + (n.t === "AM" ? "Acuerdo Marco" : "Expediente individual") + '">' + n.t + "</span>";
+const nemHtml = (n) => '<span class="tx" title="' + esc(n.tit) + '">' + esc(n.nem) + "</span>";
+const COLS = {
+  am: [
+    { h: "Tipo", w: 52, f: tipoHtml },
+    { h: "Nemotécnico", f: nemHtml },
+    { h: "Nº Exp.", w: 76, f: (n) => '<span class="num">' + esc(n.cod) + "</span>" },
+    { h: "Contratista", w: 150, x: 1, f: (n) => '<span class="tx" title="' + esc(n.con) + '">' + esc(n.con) + "</span>" },
+    "EST",
+  ],
+  lo: [
+    { h: "Nº", w: 38, f: (n) => '<span class="num">' + n.ord + "</span>" },
+    { h: "Nemotécnico", f: nemHtml },
+    { h: "Título", w: 150, x: 1, f: (n) => '<span class="tx">' + esc(n.tit.replace(/^Lote \d+: /, "")) + "</span>" },
+    "EST",
+  ],
+  ba: [
+    { h: "Nº Exp.", w: 76, f: (n) => '<span class="num" title="' + esc(n.tit) + '">' + esc(n.cod) + "</span>" },
+    { h: "Ejército", w: 72, f: (n) => esc(n.ejer) },
+    { h: "Nº", w: 38, f: (n) => '<span class="num">' + n.ord + "</span>" },
+    { h: "Título", x: 1, f: (n) => '<span class="tx" title="' + esc(n.tit) + '">' + esc(n.tit) + "</span>" },
+    "EST",
+  ],
+};
+const NOMBRE = { am: "Acuerdos Marco e individuales", lo: "Lotes", ba: "Basados" };
+const desc = (n) => (n.t === "L" ? "lote " + n.ord + " de " + n.nem : n.t === "B" ? "basado " + n.cod : (n.t === "AM" ? "AM " : "individual ") + n.cod + " " + n.nem);
+
+function pasa(n) {
+  const c = crit;
+  if (c.q) {
+    const h = plano([n.tit, n.nem, n.cod, n.id].join(" "));
+    for (const w of plano(c.q).split(/\s+/).filter(Boolean)) if (h.indexOf(w) < 0) return false;
+  }
+  if (c.estado && n.est !== c.estado) return false;
+  if (c.contratista && n.con !== c.contratista) return false;
+  if (c.pecal && n.pec !== (c.pecal === "con" ? "Sí" : "No")) return false;
+  if (c.seguridad && n.seg !== c.seguridad) return false;
+  if (c.ambito && n.amb !== c.ambito) return false;
+  if (c.codigo && n.cod !== c.codigo) return false;
+  if (c.idexp && String(n.id) !== c.idexp) return false;
+  if (c.tecnico && n.tec !== c.tecnico) return false;
+  if (c.calidad && n.cal !== c.calidad) return false;
+  if (c.comercial && n.com !== c.comercial) return false;
+  if (c.jp && n.jp !== c.jp) return false;
+  if (c.rac && n.rac !== c.rac) return false;
+  if (c.postagedo === "no" && n.post === "Sí") return false;
+  if (c.postagedo === "solo" && n.post !== "Sí") return false;
+  return true;
+}
+
+function calc() {
+  const f = N.filter(pasa);
+  const am = f.filter((n) => n.t === "AM" || n.t === "C");
+  if (sel.am && !am.some((n) => n.id === sel.am)) sel.am = null;
+  let lo = f.filter((n) => n.t === "L");
+  if (sel.am) lo = lo.filter((n) => n.p === sel.am);
+  if (sel.lo && !lo.some((n) => n.id === sel.lo)) sel.lo = null;
+  let ba = f.filter((n) => n.t === "B");
+  if (sel.lo) ba = ba.filter((n) => n.p === sel.lo);
+  else if (sel.am) ba = ba.filter((n) => n.p === sel.am || (byId[n.p].t === "L" && byId[n.p].p === sel.am));
+  if (sel.ba && !ba.some((n) => n.id === sel.ba)) sel.ba = null;
+  return { am: am, lo: lo, ba: ba };
+}
+
+const profundo = () => byId[sel.ba || sel.lo || sel.am] || null;
+function cadena() {
+  const r = [];
+  let n = profundo();
+  while (n) {
+    r.unshift(n);
+    n = n.p ? byId[n.p] : null;
+  }
+  return r;
+}
+
+function cabecera(k) {
+  const am = sel.am && byId[sel.am];
+  const lo = sel.lo && byId[sel.lo];
+  if (k === "lo") return am ? "del AM " + am.cod : "";
+  if (k === "ba") return lo ? "del lote " + lo.ord + " · AM " + byId[lo.p].cod : am ? "del AM " + am.cod : "";
+  return "";
+}
+
+function tabla(k, filas, ctx, wide) {
+  const cols = [];
+  COLS[k].forEach((c) => {
+    if (c === "EST") {
+      if (modo === "est") cols.push({ h: "Estado", w: 104, f: estadoHtml });
+      else {
+        cols.push({ h: "Inicio", w: 66, f: (n) => '<span class="num">' + fecha(n.ini) + "</span>" });
+        cols.push({ h: "Fin", w: 66, f: (n) => '<span class="num">' + fecha(n.fin) + "</span>" });
+      }
+    } else cols.push(c);
+  });
+  let h = "<colgroup>" + cols.map((c) => '<col' + (c.x ? ' class="x"' : "") + (c.w ? ' style="width:' + c.w + 'px"' : "") + ">").join("") + "</colgroup>";
+  h += "<thead><tr>" + cols.map((c) => '<th scope="col"' + (c.x ? ' class="x"' : "") + ">" + c.h + "</th>").join("") + "</tr></thead><tbody>";
+  const foco = filas.some((n) => n.id === sel[k]) ? sel[k] : filas.length ? filas[0].id : 0;
+  filas.forEach((n) => {
+    const s = sel[k] === n.id;
+    h += '<tr tabindex="' + (n.id === foco ? 0 : -1) + '" data-id="' + n.id + '" aria-selected="' + s + '"' + (ctx.has(n.id) ? " data-ctx" : "") + ">";
+    cols.forEach((c) => {
+      h += "<td" + (c.x ? ' class="x"' : "") + ">" + c.f(n) + "</td>";
+    });
+    h += "</tr>";
+  });
+  return h + "</tbody>";
+}
+
+let ultimoVivo = "";
+function pintar(foc) {
+  const antes = JSON.stringify(sel);
+  vista = calc();
+  const quitada = antes !== JSON.stringify(sel) && Object.keys(sel).some((k) => !sel[k] && JSON.parse(antes)[k]);
+  const ctx = new Set();
+  const sels = new Set([sel.am, sel.lo, sel.ba]);
+  cadena().forEach((n) => {
+    if (!sels.has(n.id)) ctx.add(n.id);
+  });
+  ["am", "lo", "ba"].forEach((k) => {
+    const lc = $("#l-" + k);
+    if (!lc) return;
+    const filas = vista[k];
+    $("table", lc).innerHTML = tabla(k, filas, ctx);
+    $$("[data-n]", lc).forEach((e) => {
+      e.textContent = filas.length;
+    });
+    $$("[data-ctxt]", lc).forEach((e) => {
+      e.textContent = cabecera(k);
+      e.hidden = !cabecera(k);
+    });
+    const vac = $(".vac", lc);
+    if (vac) {
+      vac.hidden = filas.length > 0;
+      if (!filas.length) {
+        const pre = k === "lo" ? "lotes" : k === "ba" ? "basados" : "acuerdos marco ni individuales";
+        const ref = cabecera(k);
+        vac.innerHTML = "<b>Sin " + pre + "</b>" + (ref ? "No hay " + pre + " " + esc(ref) + " con estos criterios." : "Ningún expediente cumple los criterios actuales.");
+      }
+    }
+    $$("[data-quitar-k]", lc).forEach((b) => {
+      b.hidden = !sel[k];
+    });
+    $$("[data-detalle]", lc).forEach((b) => {
+      b.disabled = !sel[k];
+    });
+    $$("[data-excel]", lc).forEach((b) => {
+      b.disabled = !filas.length;
+    });
+  });
+  const tot = vista.am.length + vista.lo.length + vista.ba.length;
+  $$("[data-tot]").forEach((e) => {
+    e.textContent = tot;
+  });
+  $$("[data-cnt]").forEach((e) => {
+    e.textContent = vista[e.dataset.cnt].length;
+  });
+  $$("[data-rst]").forEach((b) => {
+    b.disabled = !crit[b.dataset.rst];
+  });
+  $$("[data-quitar]").forEach((b) => {
+    b.disabled = !(sel.am || sel.lo || sel.ba);
+  });
+  $$("[data-abrir-sel]").forEach((b) => {
+    b.disabled = !profundo();
+  });
+  if (hooks.despues) hooks.despues(vista);
+  if (foc) {
+    const r = $('#l-' + foc.k + ' tr[data-id="' + foc.id + '"]') || $("#l-" + foc.k + ' tr[tabindex="0"]');
+    if (r) r.focus();
+  }
+  const p = profundo();
+  const msg = "Acuerdos Marco e individuales: " + vista.am.length + ". Lotes: " + vista.lo.length + ". Basados: " + vista.ba.length + ". " + (p ? "Selección: " + desc(p) + "." : "Sin selección.") + (quitada ? " Se ha quitado la selección porque ya no cumple los criterios." : "");
+  if (msg !== ultimoVivo) {
+    ultimoVivo = msg;
+    const v = $("#vivo");
+    if (v) v.textContent = msg;
+  }
+}
+
+function sync() {
+  $$("[data-k]").forEach((el) => {
+    const v = crit[el.dataset.k];
+    if (el.type === "radio") el.checked = el.value === v;
+    else el.value = v;
+  });
+}
+function elegir(k, id) {
+  if (sel[k] === id) sel[k] = null;
+  else {
+    sel[k] = id;
+    if (k === "am") {
+      sel.lo = null;
+      sel.ba = null;
+    }
+    if (k === "lo") sel.ba = null;
+  }
+  pintar(sel[k] ? { k: k, id: id } : { k: k, id: id });
+}
+function toast(m) {
+  const t = $("#toast");
+  if (!t) return;
+  t.textContent = m;
+  t.classList.add("on");
+  clearTimeout(toast.h);
+  toast.h = setTimeout(() => t.classList.remove("on"), 3600);
+}
+const abrir = (id) => {
+  if (id) toast("Se abriría la ficha /expedientes/" + id + " (" + desc(byId[id]) + ").");
+};
+function quitarTodo() {
+  sel = { am: null, lo: null, ba: null };
+  pintar();
+}
+
+document.addEventListener("input", (e) => {
+  const el = e.target.closest ? e.target.closest("[data-k]") : null;
+  if (!el || (el.type === "radio" && !el.checked)) return;
+  crit[el.dataset.k] = el.value;
+  pintar();
+});
+document.addEventListener("input", (e) => {
+  const el = e.target.closest ? e.target.closest("[data-modo]") : null;
+  if (!el || !el.checked) return;
+  modo = el.value;
+  pintar();
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  const tr = e.target.closest("tbody tr");
+  if (b) {
+    const d = b.dataset;
+    if (d.rst) {
+      crit[d.rst] = "";
+      sync();
+      pintar();
+    } else if (d.chip) {
+      crit[d.chip] = "";
+      sync();
+      pintar();
+    } else if (d.restablecer !== undefined) {
+      crit = Object.assign({}, DEF);
+      sel = { am: null, lo: null, ba: null };
+      sync();
+      pintar();
+      toast("Criterios restablecidos: ámbito DEFENSA y Post AGEDO «No», como abre el formulario.");
+    } else if (d.quitar !== undefined) quitarTodo();
+    else if (d.quitarK) {
+      sel[d.quitarK] = null;
+      pintar({ k: d.quitarK, id: 0 });
+    } else if (d.detalle) abrir(sel[d.detalle]);
+    else if (d.abrirSel !== undefined) abrir(sel.ba || sel.lo || sel.am);
+    else if (d.excel) toast("Se exportarían a Excel las " + vista[d.excel].length + " filas de «" + NOMBRE[d.excel] + "».");
+    return;
+  }
+  if (tr) {
+    const lc = tr.closest(".lc");
+    elegir(lc.id.slice(2), Number(tr.dataset.id));
+  }
+});
+document.addEventListener("dblclick", (e) => {
+  const tr = e.target.closest("tbody tr");
+  if (tr) abrir(Number(tr.dataset.id));
+});
+document.addEventListener("keydown", (e) => {
+  const tr = e.target.closest ? e.target.closest("tbody tr") : null;
+  if (!tr) return;
+  const lc = tr.closest(".lc");
+  const k = lc.id.slice(2);
+  const id = Number(tr.dataset.id);
+  let t = null;
+  if (e.key === "ArrowDown") t = tr.nextElementSibling;
+  else if (e.key === "ArrowUp") t = tr.previousElementSibling;
+  else if (e.key === "Home") t = tr.parentNode.firstElementChild;
+  else if (e.key === "End") t = tr.parentNode.lastElementChild;
+  if (t) {
+    e.preventDefault();
+    $$("tr", tr.parentNode).forEach((r) => r.setAttribute("tabindex", "-1"));
+    t.setAttribute("tabindex", "0");
+    t.focus();
+    t.scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    abrir(id);
+  } else if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    elegir(k, id);
+  } else if (e.key === "Escape" && sel[k]) {
+    e.preventDefault();
+    sel[k] = null;
+    pintar({ k: k, id: id });
+  }
+});
+const TCLS = { AM: "t-am", C: "t-c", L: "t-l", B: "t-b" };
+const pill = (n) => '<span class="tipo ' + TCLS[n.t] + '">' + n.t + "</span>";
+const corto = (n) => (n.t === "L" ? "Lote " + n.ord : n.t === "B" ? "Basado " + n.cod : n.cod + " · " + n.nem);
+function arrancar() {
+  if (D.inicial) {
+    sel.am = D.inicial.am;
+    sel.lo = D.inicial.lo;
+  }
+  sync();
+  pintar();
+}
+
+
+var MAS = ["pecal", "seguridad", "codigo", "idexp", "tecnico", "calidad", "comercial", "jp", "rac"];
+var btn = $("#masBtn"), panel = $("#mas");
+btn.addEventListener("click", function () {
+  var abierto = btn.getAttribute("aria-expanded") === "true";
+  btn.setAttribute("aria-expanded", String(!abierto));
+  panel.hidden = abierto;
+});
+function valor(k) {
+  if (VAL[k] && VAL[k][crit[k]]) return VAL[k][crit[k]];
+  return crit[k];
+}
+hooks.despues = function () {
+  var h = "";
+  Object.keys(ETIQ).forEach(function (k) {
+    if (!crit[k]) return;
+    var txt = ETIQ[k] + ": " + (k === "q" ? "«" + crit[k] + "»" : valor(k));
+    h += '<li class="chip"><span>' + esc(txt) + '</span><button class="chip-x" type="button" data-chip="' + k + '" aria-label="Quitar criterio ' + esc(txt) + '">' + '<svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></li>';
+  });
+  var c = cadena();
+  if (c.length) {
+    h += '<li class="chip sel"><span>Selección:</span>' + c.map(function (n) { return pill(n) + " " + esc(corto(n)); }).join(' <span class="ch" aria-hidden="true">›</span> ') + '<button class="chip-x" type="button" data-quitar aria-label="Quitar la selección">' + '<svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></li>';
+  }
+  if (!h) h = '<li class="vacio">Ningún criterio activo: se muestran todos los expedientes.</li>';
+  $("#chips").innerHTML = h;
+  var n = MAS.filter(function (k) { return crit[k]; }).length;
+  $("#masN").textContent = n;
+  $("#masN").setAttribute("aria-label", n + (n === 1 ? " activo" : " activos"));
+};
+
+arrancar();
+})();
+</script></body></html>

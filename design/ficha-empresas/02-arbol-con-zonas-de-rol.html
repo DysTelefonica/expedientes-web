@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Expedientes · Empresas · Árbol con zonas de rol</title><style>
+:root{--bg:#eef1f6;--surface:#fff;--ink:#0f1b33;--muted:#4a5873;--line:#d5dbe6;--navy:#0a1f44;--pri:#0a58ca;
+--red:#b42318;--red-t:#fdeceb;--red-b:#f3b9b3;--amb:#8a4b00;--amb-t:#fff3dc;--amb-b:#f0cd8e;--grn:#05603a;--grn-t:#e4f5ec;--grn-b:#a6d9bf;
+--r:10px;--sh:0 1px 2px rgba(15,27,51,.08),0 4px 14px rgba(15,27,51,.06)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;min-height:100vh}
+h1,h2,h3,p{margin:0}ul,ol{margin:0;padding:0;list-style:none}a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px;border-radius:6px}
+.top :focus-visible{outline-color:#fff}
+.ic{width:20px;height:20px;flex:none}.ic.sm{width:16px;height:16px}.ic.lg{width:26px;height:26px}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;background:#fff;padding:8px 14px;border-radius:6px;z-index:50;font-weight:600}.skip:focus{top:8px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.muted{color:var(--muted)}
+/* barra superior y menú */
+.top{background:var(--navy);color:#fff;display:flex;align-items:center;gap:16px;padding:0 24px;height:56px;border-bottom:3px solid var(--pri)}
+.top .sp{flex:1}
+.brand{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}.brand .ic{color:#b5ccf2}
+.me{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.2}.me b{display:block}.me span{color:#c3d0ea;font-size:12px}
+.av{width:34px;height:34px;border-radius:50%;background:#2a4a8f;display:grid;place-items:center;font-weight:700;font-size:13px;border:2px solid #5d7fc4}
+.shell{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 59px)}
+.side{background:#fff;border-right:1px solid var(--line);padding:14px 12px}
+.side .eyebrow{padding:12px 10px 6px}
+.side li>a,.side li>.off{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-weight:500;color:#23324f;min-height:40px}
+.side li>a:hover{background:#eef3fc}.side a[aria-current]{background:var(--pri);color:#fff}
+.side .off{color:#4a5873;cursor:not-allowed}.side .off span{display:flex;flex-direction:column;line-height:1.2}.side .off small{font-size:11.5px;font-weight:600}
+main{padding:14px 24px 24px;min-width:0}
+/* control de estado del artboard */
+.vista{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border:1.5px dashed #8a96ab;border-radius:8px;padding:6px 12px;margin-bottom:10px;background:#f6f8fc;font-size:12.5px}
+.vista legend{padding:0}.vista .t{font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-size:11.5px}
+.vista label{display:inline-flex;align-items:center;gap:6px;min-height:30px;cursor:pointer;font-weight:600}
+.vista input{accent-color:var(--pri);width:16px;height:16px}
+/* cabecera de ficha y pestañas */
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.ph h1{font-size:24px;letter-spacing:-.3px;line-height:1.15}.ph-sub{color:var(--muted);margin-top:2px;max-width:80ch}
+.fi-marcas{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fi-tabs{display:flex;flex-wrap:wrap;gap:2px;padding:0 10px;background:#f1f4fa;border-bottom:1px solid var(--line);border-radius:var(--r) var(--r) 0 0}
+.fi-tab{min-height:40px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:transparent;font-weight:600;color:var(--muted);cursor:pointer}
+.fi-tab:hover{color:var(--pri)}.fi-tab[aria-selected=true]{color:var(--navy);border-bottom-color:var(--pri);background:var(--surface)}
+.fi-panel{padding:14px 16px 16px}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid transparent;white-space:nowrap}
+.b-red{background:var(--red-t);color:var(--red);border-color:var(--red-b)}.b-amb{background:var(--amb-t);color:var(--amb);border-color:var(--amb-b)}
+.b-grn{background:var(--grn-t);color:var(--grn);border-color:var(--grn-b)}.b-gry{background:#eceff5;color:#38465f;border-color:var(--line)}
+.b-blu{background:#e6effd;color:#0a4aa6;border-color:#b5ccf2}
+/* botones y campos */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 13px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--pri);color:var(--pri)}.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover:not(:disabled){background:#084298;color:#fff}
+.btn.dng{border-color:var(--red-b);color:var(--red);background:#fff}.btn.dng:hover:not(:disabled){background:var(--red-t);border-color:var(--red);color:var(--red)}
+.btn.sm{min-height:30px;padding:0 10px;font-size:12.5px}
+input[type=search],select{height:36px;border:1.5px solid #6d7b94;border-radius:8px;padding:0 10px;background:#fff;min-width:0;width:100%}
+input[type=search]{padding-left:34px}
+.sin{position:relative}.sin>.ic{position:absolute;left:10px;top:10px;color:var(--muted);pointer-events:none}
+input::placeholder{color:#4a5873}
+.chk{display:inline-flex;align-items:center;gap:7px;min-height:32px;font-weight:600;cursor:pointer}.chk input{width:17px;height:17px;accent-color:var(--pri)}
+/* aviso de solo lectura */
+.aviso{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--amb-b);background:var(--amb-t);color:#8a4b00;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px}
+.aviso.blu{border-color:#b5ccf2;background:#e6effd;color:#0a4aa6}
+.aviso b{font-weight:700}
+.vcomo{background:#0a1f44;color:#fff;display:flex;gap:10px;align-items:center;padding:7px 24px;font-size:13px;border-bottom:3px solid #d99100}
+.vcomo .badge{background:#fff;color:#0a1f44}
+/* iconos de empresa */
+.eic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:7px;flex:none;border:1px solid var(--line);background:#f1f4fa;color:#38465f}
+.eic.propia{background:var(--amb-t);border-color:var(--amb-b);color:var(--amb)}
+.eic.org{background:var(--navy);border-color:var(--navy);color:#fff}
+.eic.ute{background:#e6effd;border-color:#b5ccf2;color:#0a4aa6}
+.emp-n{font-weight:700}.emp-f{font-size:12.5px;color:var(--muted)}
+.nemo{font-weight:700;color:var(--navy)}
+/* mensajes */
+.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);background:var(--navy);color:#fff;padding:8px 10px 8px 16px;border-radius:8px;box-shadow:0 8px 24px rgba(15,27,51,.3);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;display:flex;gap:12px;align-items:center;z-index:60;max-width:760px}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast.err{background:var(--red)}
+.toast button{background:#fff;color:var(--navy);border:0;border-radius:6px;min-height:30px;padding:0 12px;font-weight:700;cursor:pointer}
+.toast button:focus-visible{outline-color:#fff}
+dialog{border:1px solid var(--line);border-radius:12px;padding:0;max-width:480px;width:calc(100% - 32px);box-shadow:0 20px 50px rgba(15,27,51,.35);color:var(--ink)}
+dialog::backdrop{background:rgba(15,27,51,.5)}
+dialog form{padding:18px 20px}dialog h2{font-size:18px;margin-bottom:8px}dialog p{margin-bottom:8px}
+dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.hint{font-size:12.5px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar h2{font-size:16px}.bar .sp{flex:1}
+.pw{position:relative}
+.pop{position:absolute;right:0;top:42px;width:430px;background:#fff;border:1px solid #6d7b94;border-radius:10px;box-shadow:0 12px 32px rgba(15,27,51,.28);padding:12px;display:flex;flex-direction:column;gap:8px;z-index:20}
+.pop.compact{opacity:.25;pointer-events:none}
+.srow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.res{border:1px solid var(--line);border-radius:8px;max-height:260px;overflow:auto}
+.res li{border-bottom:1px solid #e5e9f1}.res li:last-child{border:0}
+.res button{display:flex;align-items:center;gap:9px;width:100%;min-height:46px;padding:6px 10px;background:#fff;border:0;text-align:left;cursor:grab}
+.res button:hover{background:#eaf1fd}.res button:focus-visible{outline-offset:-3px}
+.res .txt{display:flex;flex-direction:column;line-height:1.25;min-width:0}.res .txt span:last-child{font-size:12px;color:var(--muted)}
+.res .en{margin-left:auto}.res .vacio{padding:16px;text-align:center;color:var(--muted)}
+.pop .pie{border-top:1px solid var(--line);padding-top:8px}
+.plc{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#0a4aa6;color:#fff;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-weight:600}
+.plc .live{flex:1;min-width:260px;font-weight:700}
+.plc .btn{min-height:30px}
+.plc :focus-visible{outline-color:#fff}
+.tree2{border:1px solid var(--line);border-radius:8px;padding:10px 12px 12px;background:#fff;min-height:420px}
+.org{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--navy);padding:4px 0 8px}
+.tree2 ul{margin-left:30px;border-left:2px solid var(--line)}.tree2 .root>ul,.tree2>ul{margin-left:0;border:0}
+.tree2 .root{margin-left:14px;padding-left:12px;border-left:2px solid var(--line)}
+.node{display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 8px;border:2px solid transparent;border-radius:8px;position:relative}
+.node:hover{background:#eaf1fd}
+.node .txt{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.node .tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.node .acts{margin-left:auto;display:flex;gap:6px}
+.grip{color:#6d7b94;cursor:grab;display:inline-grid;place-items:center;width:22px;height:30px}
+.node.mov{background:#fff3dc;border-color:var(--amb-b)}
+.node.over{border-color:var(--pri);background:#e6effd}
+.tree2 li{padding:3px 0 3px 12px}
+.slot{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;margin:3px 0;padding:0 12px;border:2px dashed #0a58ca;background:#eaf1fd;color:#0a4aa6;border-radius:8px;font-weight:700;font-size:13px;text-align:left;cursor:pointer}
+.slot:hover:not([aria-disabled=true]),.slot.over{background:#e6effd;border-style:solid;border-color:var(--pri)}
+.slot[aria-disabled=true]{border-color:#6d7b94;color:#4a5873;background:#f1f4fa;border-style:dotted;cursor:not-allowed;font-weight:600}
+.slot small{font-weight:600;color:inherit;opacity:.9;margin-left:auto}
+.ute{border:2px solid #b5ccf2;border-left:6px solid #0a58ca;border-radius:8px;background:#f6f8fc;margin:2px 0 6px;padding:4px 8px 6px}
+.ute>.uh{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#0a4aa6;padding:2px 4px}
+.ute>ul>li{padding-left:4px}
+.plain>li{padding-left:0}
+.ro .node{min-height:36px}
+.tree2:not(.placing) li:has(>.slot){display:none}
+.tree2:not(.placing) ul:not(:has(>li:not(:has(>.slot)))){display:none}
+
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-org" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6M9 10h.01M12 10h.01M15 10h.01"/></symbol>
+<symbol id="i-emp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V10l6 3V10l6 3V6h3l3 1v14zM7 17h2M12 17h2M17 17h2"/></symbol>
+<symbol id="i-grp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.3c1.8.8 3 2.8 3 5.7"/></symbol>
+<symbol id="i-ute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-grip" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></symbol>
+</defs></svg>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="top"><div class="brand"><svg class="ic lg" aria-hidden="true" focusable="false"><use href="#i-file"/></svg>Expedientes</div><span class="sp"></span>
+<div class="me"><div><b id="yo-n">Carla Cervera</b><span id="yo-r">Tramitadora</span></div><div class="av" aria-hidden="true" id="yo-i">CC</div></div></header>
+<div class="vcomo" id="vcomo" role="status" hidden><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-eye"/></svg><span><b>Ver como Carla Cervera</b> · Marta Iglesias (administración) consulta con la identidad de la tramitadora. Solo lectura: no se puede modificar nada.</span><span class="badge">Solo lectura</span></div>
+<div class="shell"><nav class="side" aria-label="Menú principal de Expedientes"><ul>
+<li><a href="#tareas"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-inbox"/></svg><span>Tareas</span></a></li></ul>
+<p class="eyebrow">Expedientes</p><ul>
+<li><a href="#exp" aria-current="page"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span>Búsqueda de expedientes</span></a></li>
+<li><span class="off" aria-disabled="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-org"/></svg><span>Entidades<small>Próximamente</small></span></span></li></ul></nav>
+<main id="main">
+<fieldset class="vista"><legend class="t">Estado del artboard</legend>
+<label><input type="radio" name="modo" value="edicion" checked> Edición (futuro)</label>
+<label><input type="radio" name="modo" value="mvp"> Solo lectura (MVP actual)</label>
+<label><input type="radio" name="modo" value="vcomo"> «Ver como» (solo lectura)</label>
+<span class="hint">Datos sintéticos. Los cambios solo viven en esta página.</span></fieldset>
+<header class="ph"><div><p class="eyebrow">Expediente</p><h1 class="num">AM-2026-0187</h1><p class="ph-sub">Suministro y mantenimiento de sistemas de comunicaciones tácticas para unidades de apoyo logístico</p></div>
+<div class="fi-marcas"><span class="badge b-grn"><span class="sr">Estado: </span>Adjudicada</span><span class="badge b-gry"><span class="sr">Tipo: </span>Basado</span></div></header>
+<section class="card fi"><div class="fi-tabs" role="tablist" aria-label="Datos del expediente">
+<button class="fi-tab" role="tab" aria-selected="false" tabindex="-1" data-otra>General</button>
+<button class="fi-tab" role="tab" aria-selected="false" tabindex="-1" data-otra>Fechas</button>
+<button class="fi-tab" role="tab" aria-selected="false" tabindex="-1" data-otra>Entidades</button>
+<button class="fi-tab" role="tab" aria-selected="true" id="tab-emp" aria-controls="panel-emp">Empresas</button>
+<button class="fi-tab" role="tab" aria-selected="false" tabindex="-1" data-otra>Hitos</button>
+<button class="fi-tab" role="tab" aria-selected="false" tabindex="-1" data-otra>Modificados</button></div>
+<div class="fi-panel" role="tabpanel" id="panel-emp" aria-labelledby="tab-emp">
+<div id="ro-aviso"></div>
+<div class="bar"><h2 id="h2">Empresas del expediente <span class="badge b-gry num" id="cnt"></span></h2><span class="sp"></span>
+<button class="btn" type="button" id="undo" disabled>Deshacer</button>
+<div class="pw"><button class="btn pri" type="button" id="abrir" aria-haspopup="dialog" aria-expanded="false" aria-controls="pop" data-fk="add"><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>Añadir empresa</button>
+<div class="pop" id="pop" role="dialog" aria-label="Buscar empresa para añadir" hidden>
+<div class="sin"><label class="sr" for="q">Buscar empresa por nombre, CIF o nemotécnico</label><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><input type="search" id="q" placeholder="Nombre, CIF o nemotécnico" autocomplete="off"></div>
+<div class="srow"><label class="chk"><input type="checkbox" id="propias"> Nuestras empresas</label><button class="btn sm" type="button" id="limpiar">Limpiar</button></div>
+<ul class="res" id="res" aria-label="Resultados"></ul>
+<p class="hint" id="cnt2" aria-live="polite"></p>
+<div class="srow pie"><button class="btn sm" type="button" id="nuevo"><svg class="ic sm" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>Nuevo suministrador</button><button class="btn sm" type="button" id="cerrar">Cerrar</button></div>
+<p class="hint">Elija una empresa y marque dónde colocarla, o arrástrela directamente al árbol.</p></div></div></div>
+<div class="plc" id="plc" role="status" hidden></div>
+<div id="tree" class="tree2"></div>
+
+</div></section>
+</main></div>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-t"></span><button type="button" id="toast-u" hidden>Deshacer</button></div>
+<dialog id="dlg" aria-labelledby="dlg-t"><form method="dialog"><h2 id="dlg-t">¿Quitar del expediente?</h2><p id="dlg-p"></p><div class="acts"><button class="btn" value="no" id="dlg-no">Cancelar</button><button class="btn dng" value="si" id="dlg-si">Quitar del expediente</button></div></form></dialog>
+<script>
+/* Modelo sintético: misma forma que tbexpedientessuministradores (idpadre nulo = contratista principal). */
+var CAT=[
+{id:1,nombre:'Ingeniería Naval Atlántica, S.A.',nemo:'INA',cif:'A99100012',propia:true},
+{id:2,nombre:'Comunicaciones Tácticas del Duero, S.L.',nemo:'CTD',cif:'B99100023',propia:false},
+{id:3,nombre:'Sistemas Aeroespaciales del Guadarrama, S.A.',nemo:'SAG',cif:'A99100034',propia:true},
+{id:4,nombre:'Mecanizados de Precisión Levante, S.L.',nemo:'MPL',cif:'B99100045',propia:false},
+{id:5,nombre:'Electrónica de Defensa Cantábrica, S.A.',nemo:'EDC',cif:'A99100056',propia:false},
+{id:6,nombre:'Logística y Transportes Meseta, S.L.',nemo:'LTM',cif:'B99100067',propia:false},
+{id:7,nombre:'Simulación y Entrenamiento Ibérica, S.A.',nemo:'SEI',cif:'A99100078',propia:true},
+{id:8,nombre:'Cables y Conectores Alcarreños, S.L.',nemo:'CCA',cif:'B99100089',propia:false},
+{id:9,nombre:'Software Crítico del Ebro, S.L.',nemo:'SCE',cif:'B99100090',propia:false},
+{id:10,nombre:'Astilleros Menorquines, S.A.',nemo:'AMN',cif:'A99100101',propia:false},
+{id:11,nombre:'Óptica y Sensores del Turia, S.L.',nemo:'OST',cif:'B99100112',propia:false},
+{id:12,nombre:'Baterías y Energía del Tormes, S.A.',nemo:'BET',cif:'A99100123',propia:false},
+{id:13,nombre:'Talleres Aeronáuticos Manchegos, S.L.',nemo:'TAM',cif:'B99100134',propia:false},
+{id:14,nombre:'Ciberseguridad Operativa de las Cíes, S.L.',nemo:'COC',cif:'B99100145',propia:false}];
+var ORGANO='Mando de Apoyo Logístico del Ejército de Tierra';
+var M={modo:'edicion',nid:10,hist:[],sel:null,drag:null,
+rows:[{id:1,emp:1,padre:null},{id:2,emp:2,padre:null},{id:3,emp:4,padre:1},{id:4,emp:8,padre:3},{id:5,emp:6,padre:2}]};
+function $(s,r){return (r||document).querySelector(s)}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function ICON(n,c){return '<svg class="ic '+(c||'')+'" aria-hidden="true" focusable="false"><use href="#i-'+n+'"/></svg>'}
+function E(id){return CAT.filter(function(e){return e.id===id})[0]}
+function R(id){return M.rows.filter(function(r){return r.id===id})[0]}
+function nm(e){return e.nemo||e.nombre}
+function kids(pid){return M.rows.filter(function(r){return r.padre===pid})}
+function editable(){return M.modo==='edicion'}
+function descIds(id){var out=[],q=[id];while(q.length){var x=q.pop();kids(x).forEach(function(k){out.push(k.id);q.push(k.id)})}return out}
+function principales(){return kids(null)}
+function socios(r){if(r.padre!==null)return[];var p=principales();return p.length<2?[]:p.filter(function(x){return x.id!==r.id}).map(function(x){return nm(E(x.emp))})}
+function onExp(empId){return M.rows.filter(function(r){return r.emp===empId}).length}
+function roleText(empId,padre){
+ var n=nm(E(empId));
+ if(padre===null){var p=principales().filter(function(x){return x.emp!==empId});
+  return p.length?'contratista principal; formará una UTE con '+p.map(function(x){return nm(E(x.emp))}).join(' y '):'contratista principal'}
+ return 'suministrador de '+nm(E(R(padre).emp))}
+function check(empId,padre,mov){
+ var e=E(empId),n=nm(e);
+ if(padre!==null&&!R(padre))return{ok:false,msg:'El destino ya no existe.'};
+ if(mov){var cur=R(mov);
+  if(padre===mov||(padre!==null&&descIds(mov).indexOf(padre)>=0))return{ok:false,msg:'«'+n+'» no puede colgar de sí misma ni de uno de sus suministradores.'};
+  if(cur.padre===padre)return{ok:false,msg:'«'+n+'» ya está en esa posición.'}}
+ var dup=M.rows.filter(function(r){return r.emp===empId&&r.padre===padre&&r.id!==mov});
+ if(dup.length)return{ok:false,msg:padre===null?'«'+n+'» ya figura como contratista principal.':'«'+n+'» ya figura como suministrador de «'+nm(E(R(padre).emp))+'».'};
+ return{ok:true}}
+function commit(label,fn){var before=JSON.stringify(M.rows);fn();M.hist.push({label:label,before:before,nid:M.nid})}
+function addEmp(empId,padre,focus){
+ var c=check(empId,padre);if(!c.ok){say(c.msg,true);return false}
+ var role=roleText(empId,padre),n=nm(E(empId)),id=M.nid++;
+ commit('añadir «'+n+'»',function(){M.rows.push({id:id,emp:empId,padre:padre})});
+ M.focusKey=focus||('row-'+id);redraw();say('«'+n+'» añadida como '+role+'.',false,true);return true}
+function moveRow(rowId,padre){
+ var r=R(rowId),c=check(r.emp,padre,rowId);if(!c.ok){say(c.msg,true);return false}
+ var role=roleText(r.emp,padre),n=nm(E(r.emp));
+ commit('mover «'+n+'»',function(){r.padre=padre});
+ M.focusKey='row-'+rowId;redraw();say('«'+n+'» pasa a ser '+role+'.',false,true);return true}
+function askRemove(rowId){
+ var r=R(rowId),n=nm(E(r.emp));
+ if(kids(rowId).length){say('«'+n+'» tiene suministradores. Quítelos o muévalos antes de quitarla del expediente.',true);return}
+ $('#dlg-p').innerHTML='Se quitará <b>'+esc(E(r.emp).nombre)+'</b> de este expediente como '+esc(roleText(r.emp,r.padre).split(';')[0])+'. La empresa sigue en el catálogo y podrá deshacer la acción.';
+ var d=$('#dlg');d.returnValue='';
+ d.onclose=function(){if(d.returnValue==='si'){
+  var rest=M.rows.filter(function(x){return x.id!==rowId});M.focusKey=r.padre!==null?"row-"+r.padre:(rest.length?"row-"+rest[0].id:"add");commit("quitar «"+n+"»",function(){M.rows=rest});redraw();say('«'+n+'» quitada del expediente.',false,true)}else{var b=$('[data-fk="row-'+rowId+'"]');if(b)b.focus()}};
+ d.showModal();$('#dlg-no').focus()}
+function doUndo(){var h=M.hist.pop();if(!h)return;M.rows=JSON.parse(h.before);M.nid=h.nid;M.focusKey=null;redraw();say('Deshecho: '+h.label+'.',false,false)}
+var tt;
+function say(msg,err,undo){
+ $('#live').textContent='';setTimeout(function(){$('#live').textContent=msg},30);
+ var t=$('#toast');$('#toast-t').textContent=msg;t.className='toast on'+(err?' err':'');$('#toast-u').hidden=!undo;
+ clearTimeout(tt);tt=setTimeout(function(){t.className='toast'},undo?9000:6000)}
+function redraw(){
+ var a=document.activeElement,k=a&&a.getAttribute&&a.getAttribute('data-fk');
+ render();
+ var want=M.focusKey||k;M.focusKey=null;
+ if(want){var el=$('[data-fk="'+want+'"]');if(el)el.focus()}}
+function filtrar(q,propias){q=(q||'').toLowerCase();return CAT.filter(function(e){
+ return(!propias||e.propia)&&(!q||(e.nombre+' '+e.cif+' '+e.nemo).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return a.nombre.localeCompare(b.nombre,'es')})}
+function eicon(e){return '<span class="eic'+(e.propia?' propia':'')+'">'+ICON(e.propia?'grp':'emp','sm')+'</span>'}
+$('#toast-u').addEventListener('click',function(){doUndo()});
+$$('input[name=modo]').forEach(function(i){i.addEventListener('change',function(){M.modo=i.value;$('#vcomo').hidden=i.value!=='vcomo';M.sel=null;redraw()})});
+$$('[data-otra]').forEach(function(b){b.addEventListener('click',function(){say('Esta pestaña no forma parte del diseño; se muestra solo Empresas.',false,false)})});
+document.addEventListener('keydown',function(ev){if((ev.ctrlKey||ev.metaKey)&&ev.key==='z'&&editable()&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){ev.preventDefault();doUndo()}});
+
+function lcf(s){return s.charAt(0).toLowerCase()+s.slice(1)}
+var P={q:'',propias:false,open:false,place:null};
+var IDLE='Para añadir una empresa pulse «Añadir empresa», elíjala y marque su posición con ＋ o arrástrela al árbol. En cada empresa puede usar «Mover» y «Quitar».';
+function empOf(pl){return pl.kind==='emp'?pl.id:R(pl.id).emp}
+function chk(pl,pad){return pl.kind==='emp'?check(pl.id,pad):check(R(pl.id).emp,pad,pl.id)}
+function phrase(pl,pad){var e=empOf(pl);return (pl.kind==='emp'?'Se añadirá «':'Se moverá «')+nm(E(e))+'» como '+roleText(e,pad)+'.'}
+function slotHtml(pad){
+ var k=pad===null?'root':pad,pl=P.place,c=pl?chk(pl,pad):{ok:true},who=pad===null?'':nm(E(R(pad).emp));
+ var role=pad===null?'Contratista principal':'Suministrador de '+who;
+ var extra=pad===null&&principales().length?'formará UTE con '+principales().filter(function(x){return !pl||pl.kind!=='emp'||x.emp!==pl.id}).map(function(x){return nm(E(x.emp))}).join(' y '):'';
+ return '<button type="button" class="slot" data-pad="'+k+'" data-fk="slot-'+k+'" data-role="'+esc(role)+'" data-extra="'+esc(extra)+'"'+(c.ok?'':' aria-disabled="true"')+(pl&&c.ok?' data-say="'+esc(phrase(pl,pad))+'"':'')+'>'+ICON('plus','sm')+'<span class="st">'+(c.ok?'Colocar aquí como '+esc(lcf(role)):'No disponible: '+esc(c.msg))+'</span>'+(c.ok&&extra?'<small>'+esc(extra)+'</small>':'')+'</button>'}
+function node(r){
+ var e=E(r.emp),ed=editable(),ks=kids(r.id),s=socios(r),mv=P.place&&P.place.kind==='row'&&P.place.id===r.id;
+ var n='<li><div class="node'+(mv?' mov':'')+'" data-row="'+r.id+'"'+(ed?' draggable="true"':'')+'>'+(ed?'<span class="grip" aria-hidden="true">'+ICON('grip','sm')+'</span>':'')+
+ '<span class="eic'+(e.propia?' propia':'')+'">'+ICON(e.propia?'grp':'emp','sm')+'</span><span class="txt"><span><span class="nemo">'+esc(nm(e))+'</span> · '+esc(e.nombre)+'</span><span class="tags"><span class="badge '+(r.padre===null?'b-grn':'b-gry')+'">'+(r.padre===null?'Contratista principal':'Suministrador')+'</span>'+(e.propia?'<span class="badge b-amb">Empresa del grupo</span>':'')+'<span class="emp-f num">'+e.cif+'</span></span></span>';
+ if(ed)n+='<span class="acts"><button class="btn sm" type="button" data-mov="'+r.id+'" data-fk="row-'+r.id+'" aria-label="Mover '+esc(nm(e))+'">Mover</button><button class="btn sm dng" type="button" data-del="'+r.id+'" aria-label="Quitar '+esc(nm(e))+' del expediente">'+ICON('trash','sm')+'Quitar</button></span>';
+ n+='</div>';
+ if(ks.length||ed)n+='<ul aria-label="Suministradores de '+esc(nm(e))+'">'+ks.map(node).join('')+(ed?'<li>'+slotHtml(r.id)+'</li>':'')+'</ul>';
+ return n+'</li>'}
+function treeHtml(){
+ var ed=editable(),pr=principales(),ute=pr.length>=2;
+ var list=pr.map(node).join('')+(ed?'<li>'+slotHtml(null)+'</li>':'');
+ var body=ute?'<div class="ute" role="group" aria-label="Unión temporal de empresas: '+esc(pr.map(function(r){return nm(E(r.emp))}).join(', '))+'"><div class="uh">'+ICON('ute','sm')+'UTE · '+esc(pr.map(function(r){return nm(E(r.emp))}).join(' + '))+'</div><ul>'+list+'</ul></div>':'<ul class="plain">'+list+'</ul>';
+ return '<div class="org" id="org" data-row="root"><span class="eic org">'+ICON('org','sm')+'</span>Órgano de Contratación ('+esc(ORGANO)+')</div><div class="root">'+(pr.length?body:'<p class="muted">Este expediente aún no tiene empresas.</p><ul>'+(ed?'<li>'+slotHtml(null)+'</li>':'')+'</ul>')+'</div>'}
+function render(){
+ var ed=editable(),t=$('#tree');
+ t.innerHTML=treeHtml();t.className='tree2'+(ed?'':' ro')+(P.place?' placing':'');
+ $('#cnt').textContent=M.rows.length+' empresas';
+ $('#abrir').hidden=!ed;$('#undo').hidden=!ed;$('#pop').hidden=!(ed&&P.open);$('#plc').hidden=!ed;
+ $('#abrir').setAttribute('aria-expanded',ed&&P.open);
+ var h=M.hist[M.hist.length-1];$('#undo').disabled=!h;$('#undo').innerHTML=ICON('undo','sm')+'Deshacer'+(h?'<span class="sr">: '+esc(h.label)+'</span>':'');
+ $('#ro-aviso').innerHTML=ed?'':(M.modo==='vcomo'?'<div class="aviso blu" role="note">'+ICON('lock','sm')+'<span><b>Solo lectura en «Ver como».</b> Consulta las empresas con la identidad de Carla Cervera; no se puede añadir, mover ni quitar nada aunque su perfil lo permitiera.</span></div>':'<div class="aviso" role="note">'+ICON('lock','sm')+'<span><b>Solo lectura.</b> Las empresas del expediente se consultan aquí; para modificarlas utilice, por ahora, la aplicación de Access.</span></div>');
+ plc();if(ed&&P.open)drawRes()}
+function plc(txt){
+ var b=$('#plc'),pl=P.place;
+ if(!pl){b.className='plc idle';b.style.cssText='background:#f1f4fa;color:#0f1b33;border:1px solid #d5dbe6';b.innerHTML='<span class="live">'+IDLE+'</span>';return}
+ b.className='plc';b.style.cssText='';var e=empOf(pl);
+ b.innerHTML='<span class="live" id="plcl">'+esc(txt||((pl.kind==='emp'?'Añadir «':'Mover «')+nm(E(e))+' · '+E(e).nombre+'». Marque su posición con ＋ o arrástrela al árbol.'))+'</span><button class="btn sm" type="button" id="plcx">Cancelar (Esc)</button>';
+ $('#plcx').onclick=cancelPlace}
+function cancelPlace(){var k=P.place&&P.place.kind==='row'?'row-'+P.place.id:'add';P.place=null;M.focusKey=k;redraw()}
+function drawRes(){
+ var l=filtrar(P.q,P.propias);
+ $('#res').innerHTML=l.length?l.map(function(e){return '<li><button type="button" draggable="true" data-emp="'+e.id+'" data-fk="emp-'+e.id+'">'+eicon(e)+'<span class="txt"><span><span class="nemo">'+esc(nm(e))+'</span> · '+esc(e.nombre)+'</span><span class="num">'+e.cif+(e.propia?' · Empresa del grupo':'')+'</span></span>'+(onExp(e.id)?'<span class="badge b-gry en">En el expediente</span>':'')+'</button></li>'}).join(''):'<li class="vacio">Ninguna empresa coincide con la búsqueda.</li>';
+ $('#cnt2').textContent=l.length+' empresas en el catálogo'}
+function openPop(v){P.open=v;render();if(v){$('#q').focus()}else $('#abrir').focus()}
+$('#abrir').onclick=function(){openPop(!P.open)};$('#cerrar').onclick=function(){openPop(false)};
+$('#q').oninput=function(){P.q=this.value;drawRes()};$('#propias').onchange=function(){P.propias=this.checked;drawRes()};
+$('#limpiar').onclick=function(){P.q='';$('#q').value='';P.propias=false;$('#propias').checked=false;drawRes();$('#q').focus()};
+$('#nuevo').onclick=function(){say('«Nuevo suministrador» abriría el alta de empresa en el catálogo (fuera del alcance de este diseño).',false,false)};
+$('#undo').onclick=doUndo;
+$('#res').onclick=function(ev){var b=ev.target.closest('button[data-emp]');if(!b)return;P.place={kind:'emp',id:+b.dataset.emp};P.open=false;M.focusKey='slot-root';redraw();say('«'+nm(E(P.place.id))+'» elegida. Marque su posición en el árbol.',false,false)};
+$('#tree').onclick=function(ev){
+ var s=ev.target.closest('.slot'),m=ev.target.closest('[data-mov]'),d=ev.target.closest('[data-del]');
+ if(s&&P.place){if(s.getAttribute('aria-disabled')==='true'){say(s.querySelector('.st').textContent.replace('No disponible: ',''),true);return}
+  var pad=s.dataset.pad==='root'?null:+s.dataset.pad,pl=P.place;P.place=null;var ok=pl.kind==='emp'?addEmp(pl.id,pad):moveRow(pl.id,pad);if(!ok){P.place=pl;redraw()}}
+ else if(s){say('Primero elija una empresa con «Añadir empresa», o pulse «Mover» en una empresa del árbol.',false,false)}
+ else if(m){P.place={kind:'row',id:+m.dataset.mov};P.open=false;M.focusKey='slot-root';redraw();say('Elija la nueva posición de «'+nm(E(R(P.place.id).emp))+'».',false,false)}
+ else if(d){M.focusKey=null;askRemove(+d.dataset.del)}};
+$('#tree').addEventListener('focusin',function(ev){var s=ev.target.closest&&ev.target.closest('.slot');if(s&&P.place)say2(s)});
+$('#tree').addEventListener('mouseover',function(ev){var s=ev.target.closest('.slot');if(s&&P.place)say2(s)});
+function say2(s){var l=$('#plcl');if(!l)return;l.textContent=s.getAttribute('aria-disabled')==='true'?s.querySelector('.st').textContent:s.dataset.say}
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&!$('#dlg').open){if(P.place){ev.preventDefault();cancelPlace()}else if(P.open){openPop(false)}}});
+/* arrastrar y soltar */
+function markSlots(pl){P.place=P.place||null;var save=P.place;P.place=pl;
+ $$('#tree .slot').forEach(function(s){var pad=s.dataset.pad==='root'?null:+s.dataset.pad,c=chk(pl,pad),e=empOf(pl);
+  s.setAttribute('aria-disabled',c.ok?'false':'true');if(c.ok)s.removeAttribute('aria-disabled');
+  s.querySelector('.st').textContent=c.ok?'Soltar aquí como '+lcf(s.dataset.role):'No permitido: '+c.msg;
+  var sm=s.querySelector('small');if(sm)sm.hidden=!c.ok;s.dataset.say=c.ok?phrase(pl,pad):''});
+ P.place=save}
+document.addEventListener('dragstart',function(ev){
+ var b=ev.target.closest&&ev.target.closest('button[data-emp]'),n=ev.target.closest&&ev.target.closest('.node[draggable]');
+ if(b)M.drag={kind:'emp',id:+b.dataset.emp};else if(n)M.drag={kind:'row',id:+n.dataset.row};else return;
+ ev.dataTransfer.effectAllowed=M.drag.kind==='emp'?'copy':'move';ev.dataTransfer.setData('text/plain',M.drag.kind+':'+M.drag.id);
+ markSlots(M.drag);$('#tree').classList.add('placing');
+ var l=$('#plc');l.className='plc';l.style.cssText='';l.innerHTML='<span class="live" id="plcl">Suelte sobre una posición ＋ para colocar «'+esc(nm(E(empOf(M.drag))))+'». Esc cancela.</span>';
+ if(b)setTimeout(function(){$('#pop').classList.add('compact')},0)});
+document.addEventListener('dragend',function(){M.drag=null;$('#pop').classList.remove('compact');$$('.over').forEach(function(x){x.classList.remove('over')});P.place=null;redraw()});
+function tgt(ev){var s=ev.target.closest('.slot'),n=ev.target.closest('.node'),o=ev.target.closest('#org');
+ if(s)return{el:s,pad:s.dataset.pad==='root'?null:+s.dataset.pad};
+ if(n)return{el:n,pad:+n.dataset.row};if(o)return{el:o,pad:null};
+ if(ev.target.closest('#tree'))return{el:null,pad:null};return null}
+$('#tree').addEventListener('dragover',function(ev){
+ if(!M.drag)return;var t=tgt(ev);if(!t)return;var c=chk(M.drag,t.pad);
+ $$('.over').forEach(function(x){if(x!==t.el)x.classList.remove('over')});if(t.el)t.el.classList.add('over');
+ var l=$('#plcl');if(l)l.textContent=c.ok?phrase(M.drag,t.pad):c.msg;
+ if(c.ok){ev.preventDefault();ev.dataTransfer.dropEffect=M.drag.kind==='emp'?'copy':'move'}});
+$('#tree').addEventListener('drop',function(ev){
+ if(!M.drag)return;ev.preventDefault();var t=tgt(ev),d=M.drag;M.drag=null;$('#pop').classList.remove('compact');if(!t)return;P.place=null;
+ if(d.kind==='emp')addEmp(d.id,t.pad);else moveRow(d.id,t.pad)});
+render();
+
+</script></body></html>
