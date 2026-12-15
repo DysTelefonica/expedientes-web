@@ -258,6 +258,20 @@ describe("puerto de dependencias externas", () => {
     expect(res.statusCode, res.body).toBe(200);
   });
 
+  it("si el adaptador no puede leer otra aplicación, la baja falla y no se borra nada", async () => {
+    await app.close();
+    app = await arrancar({
+      async de() {
+        throw new Error("otra aplicación no responde");
+      },
+    });
+    cookie = await sesionDe(app, TRAMITADORA);
+    const antes = await foto();
+    const res = await eliminar(INDIVIDUAL);
+    expect(res.statusCode).toBe(500);
+    expect(await foto()).toEqual(antes);
+  });
+
   it("se consulta con el id y los códigos CodExp y CodS4H del expediente (vacíos si faltan)", async () => {
     await app.close();
     const { puerto, consultas } = adaptador();
@@ -339,6 +353,33 @@ describe("puerto de dependencias externas", () => {
 });
 
 describe("permisos", () => {
+  it("«Actuar como» sobre un sujeto Técnico, aun confirmando, da 403 y no cambia nada", async () => {
+    const headers = await sesionDe(app, MARTA);
+    const { id } = await bd.db
+      .selectFrom("expedientes.usuarios")
+      .select("id")
+      .where("email", "=", CONSULTA)
+      .executeTakeFirstOrThrow();
+    const inicio = await app.inject({
+      method: "POST",
+      url: "/api/suplantacion",
+      headers,
+      payload: { sujetoId: id, motivo: "Probar permisos del sujeto", minutos: 30 },
+    });
+    expect(inicio.statusCode).toBe(201);
+    const actuar = await app.inject({
+      method: "POST",
+      url: "/api/suplantacion/actuar",
+      headers,
+      payload: { motivo: "Probar eliminar como técnico" },
+    });
+    expect(actuar.statusCode).toBe(200);
+    const antes = await foto();
+    const res = await eliminar(INDIVIDUAL, { ...headers, "x-confirmar-actuar": "1" });
+    expect(res.statusCode).toBe(403);
+    expect(await foto()).toEqual(antes);
+  });
+
   it("un perfil Consulta (permiso Técnico) recibe 403 y no cambia nada", async () => {
     const antes = await foto();
     const res = await eliminar(INDIVIDUAL, await sesionDe(app, CONSULTA));

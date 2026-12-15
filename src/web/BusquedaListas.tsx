@@ -506,6 +506,7 @@ function Acciones({
         <ConfirmarEliminar
           alConfirmar={() => void eliminar(confirmando)}
           alCancelar={() => setConfirmando(null)}
+          ocupado={ocupado}
         />
       )}
     </>
@@ -516,9 +517,12 @@ function Acciones({
 function ConfirmarEliminar({
   alConfirmar,
   alCancelar,
+  ocupado,
 }: {
   alConfirmar: () => void;
   alCancelar: () => void;
+  /** Mientras se borra, «Sí» no reenvía la petición (un doble clic daría un 404 falso). */
+  ocupado: boolean;
 }) {
   // El diálogo se abre en el efecto de `Dialogo` (hijo), que corre antes que este: «No» toma el foco después.
   const no = useRef<HTMLButtonElement>(null);
@@ -529,7 +533,7 @@ function ConfirmarEliminar({
         <button type="button" className="btn" onClick={alCancelar} ref={no}>
           No
         </button>
-        <button type="button" className="btn pri dng" onClick={alConfirmar}>
+        <button type="button" className="btn pri dng" onClick={alConfirmar} disabled={ocupado}>
           Sí
         </button>
       </div>
