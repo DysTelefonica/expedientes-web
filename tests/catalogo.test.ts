@@ -281,6 +281,58 @@ describe("suplantación", () => {
     expect((await leer(headers)).statusCode).toBe(200);
   });
 
+  it("«Ver como» lee las respuestas y el «He terminado» de la persona vista", async () => {
+    const carla = await sesionDe(app, TRAMITADORA);
+    await guardar(carla, "EXP-008", { decision: "queda", comentario: "La uso a diario" });
+    await guardar(carla, "EXP-014", { decision: null, comentario: "Dudo" });
+    await terminar(carla, { terminado: true });
+    // Una respuesta de la propia Marta no debe verse mientras mira como Carla.
+    await guardar(await sesionDe(app, MARTA), "EXP-016", { decision: "depreca", comentario: "" });
+
+    const res = await leer(await martaComoTramitadora());
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      terminado: true,
+      respuestas: {
+        "EXP-008": { decision: "queda", comentario: "La uso a diario" },
+        "EXP-014": { decision: null, comentario: "Dudo" },
+      },
+    });
+    expect(Object.keys(res.json().respuestas)).toEqual(["EXP-008", "EXP-014"]);
+  });
+
+  it.each([
+    ["resultados", "/api/catalogo/resultados"],
+    ["la exportación", "/api/catalogo/resultados.xlsx"],
+  ])("«Ver como» una tramitadora no da acceso a %s (403)", async (_caso, url) => {
+    const res = await leer(await martaComoTramitadora(), url);
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toEqual(SOLO_ADMIN);
+  });
+
+  it("«Actuar como» guarda «He terminado» como el sujeto y exige la confirmación", async () => {
+    const headers = await martaComoTramitadora();
+    const escalar = await app.inject({
+      method: "POST",
+      url: "/api/suplantacion/actuar",
+      headers,
+      payload: { motivo: MOTIVO_ACTUAR },
+    });
+    expect(escalar.statusCode).toBe(200);
+
+    const sin = await terminar(headers, { terminado: true });
+    expect(sin.statusCode).toBe(428);
+    expect(await nada()).toEqual({ respuestas: [], cierres: [] });
+
+    const res = await terminar({ ...headers, "x-confirmar-actuar": "1" }, { terminado: true });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ terminado: true });
+    expect(await cierres()).toMatchObject([
+      { usuario_id: await idDe(TRAMITADORA), version: VERSION },
+    ]);
+    expect((await leer(headers)).json().terminado).toBe(true);
+  });
+
   it("«Actuar como» guarda como el sujeto y audita ambas identidades", async () => {
     const headers = await martaComoTramitadora();
     const escalar = await app.inject({
