@@ -4,7 +4,6 @@ import {
   type Ambito,
   registrarEnlaceE2E,
   registrarExpEntidades,
-  registrarTipoParaLista,
 } from "../src/server/conentidades.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -35,7 +34,7 @@ const ESPERADO = {
   cadenacontratistas: "ALFA",
   cadenasubcontratistas: "Beta Sistemas|GAMA",
   cadenacomerciales: "Com Dos|Com Uno",
-  cadenajps: "Eva Técnica|Juan JP",
+  cadenajps: "Juan JP",
   cadenaracs: "RAC1|RAC2|RAC3|RAC4",
   cadenacorreoracs: "rac1@x.test;rac4@x.test",
   cadenahitos: "Entrega;05/03/2026|Revisión;06/04/2026 9:05:07|;",
@@ -106,7 +105,7 @@ beforeAll(async () => {
     VALUES (1, 'RAC1', 'rac1@x.test'), (2, 'RAC2', 'sin-arroba'), (3, 'RAC3', NULL),
            (4, 'RAC4', 'rac4@x.test')`);
   await q(sql`INSERT INTO expedientes_legacy.tblugaresejecucion (idlugarejecucion, lugarejecucion)
-    VALUES (1, 'Madrid'), (2, 'Cádiz')`);
+    VALUES (1, 'Madrid'), (2, 'Cádiz'), (11, 'L1'), (12, 'L2')`);
   await q(sql`INSERT INTO expedientes_legacy.tbsuministradores
       (idsuministrador, nombre, cif, nemotecnico, consorciopropio)
     VALUES (1, 'Alfa', 'B1', 'ALFA', 'No'), (2, 'Beta Sistemas', 'B2', NULL, 'No'),
@@ -336,6 +335,75 @@ describe("registrarExpEntidades: reglas de las cadenas", () => {
     expect(await cadena("cadenacomerciales", "Comerciales")).toBe("Z||B");
   });
 
+  it("los responsables que no son JP no entran en CadenaJPs: solo los JP, en el orden del legacy", async () => {
+    // Eva (No) se insertó antes que Juan (Sí): el legacy devolvería «Eva Técnica|Juan JP».
+    expect(await cadena("cadenajps", "Responsables")).toBe("Juan JP");
+  });
+
+  it("con varios JP, el orden y el separador son los del legacy ('|', por vínculo)", async () => {
+    await sql`UPDATE expedientes_legacy.tbexpedientesresponsables SET esjefeproyecto = 'Sí'
+      WHERE idexpediente = ${EXP} AND idusuario = 9104`.execute(bd.db);
+    expect(await cadena("cadenajps", "Responsables")).toBe("Eva Técnica|Juan JP");
+  });
+
+  it("un vínculo repetido (lugar 12, 11, 12) se cuenta una vez, en su primera posición (Dictionary del legacy)", async () => {
+    await sql`DELETE FROM expedientes_legacy.tbexpedienteslugaresejecucion
+      WHERE idexpediente = ${EXP}`.execute(bd.db);
+    await sql`INSERT INTO expedientes_legacy.tbexpedienteslugaresejecucion (idexpediente, idlugarejecucion)
+      VALUES (${EXP}, 12), (${EXP}, 11), (${EXP}, 12)`.execute(bd.db);
+    expect(await cadena("cadenalugares", "Lugares")).toBe("L2|L1");
+  });
+
+  it("PECAL «n/a» en minúsculas: se guarda la cadena y el indicador es «No»", async () => {
+    await sql`DELETE FROM expedientes_legacy.tbexpedientespecal WHERE idexpediente = ${EXP}`.execute(
+      bd.db,
+    );
+    await sql`UPDATE expedientes_legacy.tbpecal SET pecal = 'n/a' WHERE idpecal = 3`.execute(bd.db);
+    await sql`INSERT INTO expedientes_legacy.tbexpedientespecal (idexpediente, idpecal)
+      VALUES (${EXP}, 3)`.execute(bd.db);
+    try {
+      await ejecutar([EXP], "PECAL");
+      expect(await fila(EXP)).toMatchObject({ cadenapecal: "n/a", pecal: "No" });
+    } finally {
+      await sql`UPDATE expedientes_legacy.tbpecal SET pecal = 'N/A' WHERE idpecal = 3`.execute(
+        bd.db,
+      );
+    }
+  });
+
+  it("hitos: la hora se escribe como H:mm:ss de VBA (0:00:05 a las cero horas, 14:30:00 por la tarde)", async () => {
+    await sql`DELETE FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = ${EXP}`.execute(
+      bd.db,
+    );
+    await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito)
+      VALUES (${EXP}, 'a', '2026-01-02 00:00:05'), (${EXP}, 'b', '2026-12-31 14:30:00')`.execute(
+      bd.db,
+    );
+    expect(await cadena("cadenahitos", "Hitos")).toBe("a;02/01/2026 0:00:05|b;31/12/2026 14:30:00");
+  });
+
+  it("suministradores: nemotécnico vacío o NULL cae al nombre, ordena por nemotécnico y nombre y descarta los vacíos del principio", async () => {
+    await sql`INSERT INTO expedientes_legacy.tbsuministradores
+        (idsuministrador, nombre, cif, nemotecnico, consorciopropio)
+      VALUES (11, 'zeta', 'B11', '', 'No'), (12, '', 'B12', NULL, 'No'), (13, 'alfa', 'B13', NULL, 'No')`.execute(
+      bd.db,
+    );
+    await sql`DELETE FROM expedientes_legacy.tbexpedientessuministradores
+      WHERE idexpediente = ${EXP}`.execute(bd.db);
+    await sql`INSERT INTO expedientes_legacy.tbexpedientessuministradores
+        (idexpedientesuministrador, idexpediente, idsuministrador, idpadre, contratistaprincipal, subcontratista)
+      VALUES (4, ${EXP}, 11, NULL, 'Sí', 'No'), (5, ${EXP}, 12, NULL, 'Sí', 'No'),
+             (6, ${EXP}, 13, NULL, 'Sí', 'No')`.execute(bd.db);
+    try {
+      expect(await cadena("cadenacontratistas", "Suministradores")).toBe("alfa|zeta");
+    } finally {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientessuministradores
+        WHERE idexpedientesuministrador IN (4, 5, 6)`.execute(bd.db);
+      await sql`DELETE FROM expedientes_legacy.tbsuministradores
+        WHERE idsuministrador IN (11, 12, 13)`.execute(bd.db);
+    }
+  });
+
   it("E2E: sin enlace vivo es «No» y conserva el ordinal residual; con baja no cuenta", async () => {
     await sql`UPDATE expedientes_legacy.tbe2eenlaces SET fechabaja = '2026-02-01 00:00:00'
       WHERE idexpediente = ${EXP}`.execute(bd.db);
@@ -344,7 +412,7 @@ describe("registrarExpEntidades: reglas de las cadenas", () => {
   });
 });
 
-describe("registrarEnlaceE2E y registrarTipoParaLista: fila que falta", () => {
+describe("registrarEnlaceE2E: fila que falta", () => {
   it("registrarEnlaceE2E crea la fila entera (ámbito Todo), no solo las columnas E2E", async () => {
     await bd.db.transaction().execute((trx) => registrarEnlaceE2E(trx, [EXP]));
     expect(await fila(EXP)).toEqual({
@@ -360,22 +428,5 @@ describe("registrarEnlaceE2E y registrarTipoParaLista: fila que falta", () => {
     const antes = await filaCentinela(EXP);
     await bd.db.transaction().execute((trx) => registrarEnlaceE2E(trx, [EXP]));
     expect(await fila(EXP)).toEqual({ ...antes, ...pick(COLUMNAS.E2E) });
-  });
-
-  it("registrarTipoParaLista crea la fila entera si falta", async () => {
-    await bd.db.transaction().execute((trx) => registrarTipoParaLista(trx, EXP));
-    expect(await fila(EXP)).toEqual({
-      idexpediente: EXP,
-      ...ESPERADO,
-      estado: null,
-      cadenasuministradores: null,
-      cadenajuridicas: null,
-    });
-  });
-
-  it("registrarTipoParaLista con fila solo cambia TipoParaLista", async () => {
-    const antes = await filaCentinela(EXP);
-    await bd.db.transaction().execute((trx) => registrarTipoParaLista(trx, EXP));
-    expect(await fila(EXP)).toEqual({ ...antes, tipoparalista: "C" });
   });
 });

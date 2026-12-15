@@ -64,7 +64,13 @@ const catalogo = (tabla: string, id: string, columna: string, idExp: Expr): Expr
 const persona = (idUsuario: Expr): Expr =>
   sql`(SELECT nullif(u.nombre, '') FROM expedientes.usuarios u WHERE u.id = ${idUsuario})`;
 
-/** Cadena de un catálogo N:M (getExpedienteX): nombres en el orden del vínculo, unidos con '|'. */
+/*
+ * Cadena de un catálogo N:M (getExpedientePECALES, getExpedienteComerciales, getExpedienteRACS,
+ * getExpedienteLugaresEjecucion; constructor.bas): nombres en el orden del vínculo, unidos con '|'.
+ * Esos cargadores guardan cada objeto en un Dictionary por el id del catálogo y saltan los repetidos
+ * (`If Not .Exists(...)`, p. ej. :4869), así que un vínculo duplicado cuenta una vez, en su primera
+ * posición.
+ */
 const cadenaDeVinculo = (
   vinculo: string,
   idVinculo: string,
@@ -75,10 +81,13 @@ const cadenaDeVinculo = (
   separador = "|",
 ): Expr =>
   unir(
-    sql`SELECT coalesce(c.${sql.id(valor)}, '') AS v, x.${sql.id(idVinculo)} AS ord
-        FROM ${sql.table(`${L}.${vinculo}`)} x
-        JOIN ${sql.table(`${L}.${tablaCatalogo}`)} c ON c.${sql.id(idCatalogo)} = x.${sql.id(idCatalogo)}
-        WHERE x.idexpediente = e.idexpediente AND ${filtro}`,
+    sql`SELECT d.v, d.ord FROM (
+          SELECT DISTINCT ON (x.${sql.id(idCatalogo)})
+                 coalesce(c.${sql.id(valor)}, '') AS v, x.${sql.id(idVinculo)} AS ord
+          FROM ${sql.table(`${L}.${vinculo}`)} x
+          JOIN ${sql.table(`${L}.${tablaCatalogo}`)} c ON c.${sql.id(idCatalogo)} = x.${sql.id(idCatalogo)}
+          WHERE x.idexpediente = e.idexpediente AND ${filtro}
+          ORDER BY x.${sql.id(idCatalogo)}, x.${sql.id(idVinculo)}) d`,
     separador,
   );
 
@@ -118,19 +127,20 @@ const cadenaHitos = unir(
 );
 
 /**
- * CadenaJPs de la caché (FUNCIONES UTILES.bas:3307-3313): vacía con AGEDYS genérico «Sí»; si no, la
- * CadenaResponsables de Expediente.cls:995-1030, que da "" cuando ningún responsable tiene
- * EsJefeProyecto distinto de «No» y, si lo hay, une a todos los que tienen persona.
+ * CadenaJPs de la caché (FUNCIONES UTILES.bas:3307-3313): vacía con AGEDYS genérico «Sí»; si no, los
+ * responsables que son JP (EsJefeProyecto distinto de «No», como ResponsablesJP, Expediente.cls
+ * :2819-2850, así que un valor vacío cuenta como JP), con persona, en el orden del vínculo y
+ * unidos con '|'. DEFECTO DEL LEGACY corregido (docs/defectos-legacy.md): el legacy vuelca
+ * CadenaResponsables (:995-1030), que, si hay algún JP, recorre todos los responsables y mete
+ * también a los que no lo son; CadenaJPs (:961-993) sí recorre solo los JP.
  */
 const cadenaJPs = sql`CASE
   WHEN lower(coalesce(e.agedysgenerico, '')) = ${SI} THEN NULL
-  WHEN EXISTS (SELECT 1 FROM ${sql.table(`${L}.tbexpedientesresponsables`)} j
-               WHERE j.idexpediente = e.idexpediente AND lower(coalesce(j.esjefeproyecto, '')) <> 'no')
-  THEN ${unir(
+  ELSE ${unir(
     sql`SELECT u.nombre AS v, r.idexpedienteresponsable AS ord
         FROM ${sql.table(`${L}.tbexpedientesresponsables`)} r
         JOIN expedientes.usuarios u ON u.id = r.idusuario
-        WHERE r.idexpediente = e.idexpediente`,
+        WHERE r.idexpediente = e.idexpediente AND lower(coalesce(r.esjefeproyecto, '')) <> 'no'`,
   )} END`;
 
 /** Las expresiones de cada columna de la caché, sobre `e` = tbexpedientes. */
@@ -244,21 +254,20 @@ export async function registrarExpEntidades(
   ids: number[],
   ambito: Ambito = "Todo",
 ): Promise<void> {
-  await escribir(trx, ids, COLUMNAS[ambito], COLUMNAS.Todo);
+  await escribir(trx, ids, COLUMNAS[ambito]);
 }
 
 async function escribir(
   trx: Transaction<Database>,
   ids: number[],
   columnas: readonly Columna[],
-  columnasAlta: readonly Columna[],
 ): Promise<void> {
   const lista = [...new Set(ids)];
   // Primero el alta (ON CONFLICT DO NOTHING no pisa la fila de otra transacción) y luego el resto.
   const { rows: altas } = await sql<{ id: number }>`
     INSERT INTO ${sql.table(`${L}.tbexpedientesconentidades`)}
-      (idexpediente, ${sql.join(columnasAlta.map((c) => sql.id(c)))})
-    SELECT e.idexpediente, ${sql.join(columnasAlta.map((c) => EXPRESIONES[c]))}
+      (idexpediente, ${sql.join(COLUMNAS.Todo.map((c) => sql.id(c)))})
+    SELECT e.idexpediente, ${sql.join(COLUMNAS.Todo.map((c) => EXPRESIONES[c]))}
     FROM ${sql.table(`${L}.tbexpedientes`)} e
     WHERE e.idexpediente = ANY(${lista}::int[])
     ON CONFLICT (idexpediente) DO NOTHING
@@ -273,19 +282,6 @@ async function escribir(
     WHERE c.idexpediente = e.idexpediente AND e.idexpediente = ANY(${existentes}::int[])`.execute(
     trx,
   );
-}
-
-/*
- * Caché tras un cambio de tipo. El legacy llama a RegistrarExpEntidades (ExpedienteOperaciones.cls
- * :629-686), que recalcula la fila entera; de todas sus columnas, la única que depende del tipo es
- * TipoParaLista (Expediente.cls:685-711), así que con fila solo se recalcula esa. Sin fila, se crea
- * entera, como el AddNew del legacy (cls:57-64).
- */
-export async function registrarTipoParaLista(
-  trx: Transaction<Database>,
-  idExpediente: number,
-): Promise<void> {
-  await escribir(trx, [idExpediente], ["tipoparalista"], COLUMNAS.Todo);
 }
 
 /*

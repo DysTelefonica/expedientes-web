@@ -564,21 +564,34 @@ describe("TbExpedientesConEntidades", () => {
         WHERE idexpediente = ${id}`.execute(bd.db)
     ).rows[0] as Record<string, unknown> | undefined;
 
-  it("solo cambia TipoParaLista: AM, C o vacío (NULL) para lote y basado; el resto de la fila no se toca", async () => {
+  it("recalcula la fila entera con el ámbito Todo (RegistrarExpEntidades, ExpedienteOperaciones.cls:2060): TipoParaLista AM, C o vacío; las columnas que el legacy no escribe no se tocan", async () => {
     await sql`INSERT INTO expedientes_legacy.tbexpedientesconentidades
       (idexpediente, ejercito, cadenacontratistas, cadenasubcontratistas, cadenajps, cadenahitos,
-       cadenapecal, pecal, tipoparalista)
-      VALUES (${IND}, 'Tierra', 'ALFA', 'BETA', 'Juan', 'h;2026', 'P1', 'Sí', 'C')`.execute(bd.db);
+       cadenapecal, pecal, tipoparalista, estado, cadenasuministradores, cadenajuridicas)
+      VALUES (${IND}, 'Tierra', 'ALFA', 'BETA', 'Juan', 'h;2026', 'P1', 'Sí', 'C', 'Vigente',
+              'S1', 'J1')`.execute(bd.db);
     const previa = await entidades(IND);
+    // IND no tiene datos hijos: Todo vacía los bloques y deja pecal y enlazadoe2e en «No».
+    const recalculada = {
+      ...previa,
+      ejercito: null,
+      cadenacontratistas: null,
+      cadenasubcontratistas: null,
+      cadenajps: null,
+      cadenahitos: null,
+      cadenapecal: null,
+      pecal: "No",
+      enlazadoe2e: "No",
+    };
 
     expect((await cambiar(IND, { tipo: "acuerdo-marco" })).statusCode).toBe(200);
-    expect(await entidades(IND)).toEqual({ ...previa, tipoparalista: "AM" });
+    expect(await entidades(IND)).toEqual({ ...recalculada, tipoparalista: "AM" });
 
     expect((await cambiar(IND, { tipo: "lote", idpadre: AM_DESTINO })).statusCode).toBe(200);
-    expect(await entidades(IND)).toEqual({ ...previa, tipoparalista: null });
+    expect(await entidades(IND)).toEqual({ ...recalculada, tipoparalista: null });
 
     expect((await cambiar(IND, { tipo: "independiente" })).statusCode).toBe(200);
-    expect(await entidades(IND)).toEqual({ ...previa, tipoparalista: "C" });
+    expect(await entidades(IND)).toEqual({ ...recalculada, tipoparalista: "C" });
   });
 
   it("si el expediente no tiene fila, se crea con su TipoParaLista, como el AddNew del legacy", async () => {

@@ -137,6 +137,39 @@ describe("POST /api/expedientes/:id/suministradores: colocar", () => {
     expect(e.principal).toBe("No");
   });
 
+  it("sin fila en la caché, colocar una empresa la crea entera (ámbito Todo), no solo las cadenas", async () => {
+    expect((await poner(EXP, { idsuministrador: ALFA, idpadre: null })).statusCode).toBe(201);
+    const { rows } = await sql`SELECT * FROM expedientes_legacy.tbexpedientesconentidades
+      WHERE idexpediente = ${EXP}`.execute(bd.db);
+    expect(rows).toEqual([
+      {
+        idexpediente: EXP,
+        clasificacion: null,
+        organocontratacion: null,
+        oficinaprograma: null,
+        ejercito: null,
+        estado: null,
+        responsablecalidad: null,
+        responsableseguridad: null,
+        cadenapecal: null,
+        pecal: "No",
+        cadenacontratistas: "ALFA",
+        cadenasubcontratistas: null,
+        cadenasuministradores: null,
+        cadenacomerciales: null,
+        cadenajps: null,
+        cadenaracs: null,
+        cadenacorreoracs: null,
+        cadenahitos: null,
+        tipoparalista: null,
+        cadenalugares: null,
+        cadenajuridicas: null,
+        enlazadoe2e: "No",
+        ordinale2e: null,
+      },
+    ]);
+  });
+
   it("bajo un contratista principal: subcontratista", async () => {
     const alfa = await rel(ALFA, null);
     const res = await poner(EXP, { idsuministrador: BETA, idpadre: alfa });

@@ -23,7 +23,8 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  *    EliminarRelacion (:239-281), AsignarRolPorTipo (:421-429) y RecalcularFlagContratistaPrincipal
  *    (:284-311); ExpedienteSuministradorRepositorio.bas: InsertarRelacion (:37-83),
  *    ActualizarPadreRelacion (:222-254), ExisteSuministradorBajoPadre (:361-408).
- *  - Cadenas: ámbito Suministradores de ExpedienteEntidadOperaciones.cls (:90-98), en conentidades.ts.
+ *  - Caché: ExpedienteSuministradorServicio.cls :130, :213 y :265 llaman a RegistrarExpEntidades, cuya
+ *    fachada recalcula siempre Todo (ExpedienteOperaciones.cls:655-656); en conentidades.ts.
  *
  * Pendiente de la convivencia con el legacy (S5, no se replica en el MVP): la actualización de
  * TbNoConformidades.JuridicaExp (ActualizarNCsContratistas, que el legacy ejecuta cuando cambia
@@ -72,8 +73,8 @@ function cuelgaDe(relaciones: Relacion[], desde: number, rel: number): boolean {
 /**
  * Lo que el legacy hace tras cada alta, movimiento o borrado, en la misma transacción:
  * TbExpedientes.ContratistaPrincipal (RecalcularFlagContratistaPrincipal) y las dos cadenas de
- * TbExpedientesConEntidades, con el ámbito Suministradores de RegistrarExpEntidades (conentidades.ts):
- * vacías = NULL y, si la fila no existe, se crea entera, como el AddNew del legacy.
+ * TbExpedientesConEntidades, recalculando la fila entera con RegistrarExpEntidades (ámbito Todo,
+ * conentidades.ts), como la fachada del legacy; si la fila no existe, se crea entera.
  */
 async function sincronizar(trx: Trx, id: number): Promise<void> {
   const { rows } = await sql<{ n: string }>`
@@ -86,7 +87,7 @@ async function sincronizar(trx: Trx, id: number): Promise<void> {
     SET contratistaprincipal = ${Number(rows[0]?.n) > 0 ? "Sí" : "No"}
     WHERE idexpediente = ${id}`.execute(trx);
 
-  await registrarExpEntidades(trx, [id], "Suministradores");
+  await registrarExpEntidades(trx, [id]);
 }
 
 const identidadDe = (request: FastifyRequest) => {
