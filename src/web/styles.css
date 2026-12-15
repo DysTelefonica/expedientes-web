@@ -2426,3 +2426,22 @@ fieldset.ct-op legend {
     max-height: none;
   }
 }
+tr.flag th[scope="row"] {
+  box-shadow: inset 4px 0 0 #b45f06;
+}
+.tbl tbody tr:last-child th[scope="row"] {
+  border-bottom: 0;
+}
+@media (max-width: 820px) {
+  .tbl th[scope="row"] {
+    grid-column: 1 / -1;
+    border-bottom: 0;
+    padding: 2px 0;
+  }
+  .tbl td.ct-com {
+    grid-column: 1 / -1;
+  }
+  .tbl td.ct-com:empty {
+    display: none;
+  }
+}

@@ -93,10 +93,10 @@ function Resultados() {
                 {datos.personas.map((p) => (
                   <tr key={p.id}>
                     <th scope="row">{p.nombre}</th>
-                    <td className="num">
+                    <td className="num" data-l="Respondidas">
                       {p.respondidas} de {datos.totalFunciones}
                     </td>
-                    <td>
+                    <td data-l="Estado">
                       {p.terminado ? (
                         <span className="badge b-grn">
                           <Icon nombre="check" /> Ha terminado
@@ -162,11 +162,19 @@ function Resultados() {
                       <span className="ct-id">{funcion.id}</span> {funcion.nombre}
                       {hayDiscrepancia(resultado) && <span className="badge b-amb">Discrepan</span>}
                     </th>
-                    <td className="num">{resultado.queda}</td>
-                    <td className="num">{resultado.depreca}</td>
-                    <td className="num">{resultado.nose}</td>
-                    <td className="num">{resultado.sinRespuesta}</td>
-                    <td>
+                    <td className="num" data-l="Se queda">
+                      {resultado.queda}
+                    </td>
+                    <td className="num" data-l="Se depreca">
+                      {resultado.depreca}
+                    </td>
+                    <td className="num" data-l="No lo sé">
+                      {resultado.nose}
+                    </td>
+                    <td className="num" data-l="Sin respuesta">
+                      {resultado.sinRespuesta}
+                    </td>
+                    <td className="ct-com" data-l="Comentarios">
                       {resultado.comentarios.length > 0 && (
                         <ul className="ct-coms">
                           {resultado.comentarios.map((c) => (
