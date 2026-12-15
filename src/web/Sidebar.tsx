@@ -9,7 +9,6 @@ import { Icon, type NombreIcono } from "./Icon";
 // El MVP es de solo lectura: lo que escribe o abre otro formulario llegará más adelante.
 const PROXIMAMENTE: { nombre: string; icono: NombreIcono; nota: string }[] = [
   { nombre: "Alta AM/Lote/Exp", icono: "edit", nota: "Próximamente · MVP de solo lectura" },
-  { nombre: "Entidades", icono: "org", nota: "Próximamente" },
   { nombre: "Gestión batch E2E", icono: "batch", nota: "Próximamente · MVP de solo lectura" },
   { nombre: "Abrir como técnico", icono: "shield", nota: "Próximamente" },
 ];
@@ -26,6 +25,7 @@ export function Sidebar({ me }: { me: Me }) {
   const enTareas = pathname === "/" || pathname === "/bandeja";
   const enCuestionario = pathname === "/catalogo";
   const enResultados = pathname === "/catalogo/resultados";
+  const enEntidades = pathname === "/entidades" || pathname.startsWith("/entidades/");
   const enBusqueda = pathname === "/expedientes" || pathname.startsWith("/expedientes/");
 
   return (
@@ -50,6 +50,12 @@ export function Sidebar({ me }: { me: Me }) {
           <Link className="sl" to="/expedientes" aria-current={enBusqueda ? "page" : undefined}>
             <Icon nombre="search" />
             <span>Búsqueda de expedientes</span>
+          </Link>
+        </li>
+        <li>
+          <Link className="sl" to="/entidades" aria-current={enEntidades ? "page" : undefined}>
+            <Icon nombre="org" />
+            <span>Entidades</span>
           </Link>
         </li>
         {PROXIMAMENTE.map(({ nombre, icono, nota }) => (
