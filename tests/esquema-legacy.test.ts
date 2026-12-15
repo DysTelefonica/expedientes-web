@@ -174,6 +174,72 @@ describe("forma legacy", () => {
     await bd?.cerrar();
   });
 
+  it("borrar un expediente arrastra sus 10 hijas y deja hitos y modificados (sin FK, como el ensayo)", async () => {
+    const q = async (t: string) =>
+      (await sql.raw(t).execute(bd.db)).rows as Record<string, unknown>[];
+    const insertar = async (tabla: string, valores: Record<string, string>) => {
+      const obligatorias = await q(
+        `SELECT column_name c, data_type d FROM information_schema.columns
+         WHERE table_schema = 'expedientes_legacy' AND table_name = '${tabla}'
+           AND is_nullable = 'NO' AND column_default IS NULL AND is_identity = 'NO'`,
+      );
+      const todas: Record<string, string> = {};
+      for (const r of obligatorias) {
+        const tipo = String(r.d);
+        todas[String(r.c)] = /int|numeric|double|real/.test(tipo)
+          ? "1"
+          : /time|date/.test(tipo)
+            ? "now()"
+            : "'x'";
+      }
+      Object.assign(todas, valores);
+      await q(
+        `INSERT INTO expedientes_legacy.${tabla} (${Object.keys(todas).join(",")}) VALUES (${Object.values(todas).join(",")})`,
+      );
+    };
+    const hijas = [
+      "tbexpedientesanualidades",
+      "tbexpedientescomerciales",
+      "tbexpedientesconentidades",
+      "tbexpedientescpvs",
+      "tbexpedientesjuridicas",
+      "tbexpedienteslugaresejecucion",
+      "tbexpedientespecal",
+      "tbexpedientesracs",
+      "tbexpedientesresponsables",
+      "tbexpedientessuministradores",
+    ];
+    const [s] = await q(
+      "INSERT INTO expedientes_legacy.tbsuministradores (cif) VALUES ('B00000000') RETURNING idsuministrador AS id",
+    );
+    const [e] = await q(
+      "INSERT INTO expedientes_legacy.tbexpedientes DEFAULT VALUES RETURNING idexpediente AS id",
+    );
+    const id = String(e?.id);
+    for (const h of hijas) {
+      await insertar(h, {
+        ...(h === "tbexpedientessuministradores" ? { idsuministrador: String(s?.id) } : {}),
+        idexpediente: id,
+      });
+    }
+    await insertar("tbexpedienteshitos", { idexpediente: id });
+    await insertar("tbexpedientesmodificados", { idexpediente: id });
+    await q(`DELETE FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${id}`);
+    for (const h of hijas) {
+      const [f] = await q(
+        `SELECT count(*)::int n FROM expedientes_legacy.${h} WHERE idexpediente = ${id}`,
+      );
+      expect(f?.n, h).toBe(0);
+    }
+    for (const h of ["tbexpedienteshitos", "tbexpedientesmodificados"]) {
+      const [f] = await q(
+        `SELECT count(*)::int n FROM expedientes_legacy.${h} WHERE idexpediente = ${id}`,
+      );
+      expect(f?.n, h).toBe(1);
+    }
+    await insertar("tbexpedientesmodificados", { idexpediente: "999998" });
+  });
+
   it("down() se niega fuera de tests sin ALLOW_LEGACY_DOWN y no borra nada", async () => {
     const entorno = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";

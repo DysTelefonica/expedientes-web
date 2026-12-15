@@ -68,7 +68,7 @@ Las claves foráneas de la réplica están alineadas con las de a2w_expedientes 
 
 `tests/contrato-legacy.test.ts` migra una base vacía, lee la forma de `expedientes_legacy` y la compara con la referencia `tests/fixtures/esquema-legacy.json` (tablas, columnas con tipo, nulabilidad, valor por defecto e identidad, claves primarias y claves foráneas con su definición). Falla ante:
 
-- una tabla o columna eliminada o renombrada, o con tipo, nulabilidad, valor por defecto, identidad clave primaria o claves foráneas distintos;
+- una tabla o columna eliminada o renombrada, o con tipo, nulabilidad, valor por defecto, identidad, clave primaria o claves foráneas distintos;
 - una columna nueva `NOT NULL` sin valor por defecto;
 - una columna nueva con un tipo que Access no lee por ODBC.
 
