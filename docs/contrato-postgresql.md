@@ -29,7 +29,7 @@ El esquema `expedientes_legacy` de este repositorio refleja el backend de Expedi
 
 ### Permitido
 
-- Una columna nueva, nula o con valor por defecto y de un tipo seguro para ODBC, en una tabla legacy, cuando la funcionalidad nueva pertenezca a esa entidad: el legacy la ignora.
+- Una columna nueva **nula** y de un tipo seguro para ODBC, en una tabla legacy, cuando la funcionalidad nueva pertenezca a esa entidad: el legacy la ignora. Una columna `NOT NULL` con valor por defecto solo con el visto bueno de SANEAMIENTO, tras comprobar que las altas del front de Access por ODBC la dejan tomar ese valor.
 - Datos solo de la web (sesiones, auditoría, preferencias, cuestionarios, entidades nuevas) en el esquema `expedientes`, solo con migraciones aditivas.
 - Índices que no cambien el comportamiento.
 

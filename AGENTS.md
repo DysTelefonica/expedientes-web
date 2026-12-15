@@ -39,4 +39,5 @@ Expedientes web: versión web de solo lectura de la aplicación de expedientes (
 - CI en verde y squash con auto-merge. Cada merge a `main` publica la imagen.
 - Issue solo para trabajo planificado. Un retoque pequeño no planificado va como PR directo, y su título indica de dónde viene la petición.
 - Nada de datos reales, nombres de máquina, detalles de infraestructura ni secretos en el repo.
-- Las reglas de nombres de PostgreSQL llegarán con el primer esquema de datos.
+- Nombres en PostgreSQL: en `expedientes_legacy`, los de Access en minúsculas; en `expedientes`, `snake_case` en castellano (`catalogo_respuestas`, `bloqueado_hasta`).
+- Idiomas: documentación y textos de la aplicación en castellano peninsular formal; código, identificadores y commits en inglés.

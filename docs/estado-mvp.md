@@ -1,6 +1,6 @@
 # Estado del MVP
 
-Qué existe en Expedientes web, y por qué, para quien llegue nuevo. El MVP es de **solo lectura** sobre una réplica sintética del backend legacy; la web solo escribe en el esquema `expedientes` (véase [contrato-postgresql.md](contrato-postgresql.md)). Las rutas y las normas de trabajo están en [README.md](../README.md) y [AGENTS.md](../AGENTS.md); el seguimiento de cada tarea, en `odd/tasks/`.
+Qué existe en Expedientes web, y por qué, para quien llegue nuevo. El MVP es de **solo lectura** sobre una réplica sintética del backend legacy; la web solo escribe en el esquema `expedientes` (véase [contrato-postgresql.md](contrato-postgresql.md)). Las rutas y las normas de trabajo están en [README.md](../README.md) y [AGENTS.md](../AGENTS.md); el trabajo pendiente, en los issues de GitHub.
 
 ## Pantallas
 
@@ -46,10 +46,10 @@ Detalle completo en `deploy/pruebas/README.md`.
 
 ## Trabajo abierto
 
-Está en los issues de GitHub (por título):
+Está en los issues de GitHub, en este orden de prioridad:
 
-- «Recoger el feedback de las tramitadoras sobre el MVP»
-- «Analizar los resultados del catálogo de funciones»
-- «Gestor de entidades en solo lectura»
-- «Búsqueda técnica (Abrir como técnico / Búsqueda Simplificada)»
-- «Sustituir el acceso provisional por la identidad de la Lanzadera»
+- #17 «Recoger el feedback de las tramitadoras sobre el MVP»
+- #18 «Analizar los resultados del catálogo de funciones» (una tramitadora lo está respondiendo)
+- #19 «Gestor de entidades en solo lectura»
+- #20 «Búsqueda técnica (Abrir como técnico / Búsqueda Simplificada)»
+- #21 «Sustituir el acceso provisional por la identidad de la Lanzadera»
