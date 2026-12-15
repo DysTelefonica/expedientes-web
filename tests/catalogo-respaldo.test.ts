@@ -296,13 +296,19 @@ describe("respaldo del catálogo", { timeout: 120_000 }, () => {
       const imp = ejecutar(destino.url, "importar", fichero);
       expect(imp.status).toBe(0);
       expect(imp.stdout.trim()).toBe(
-        "respaldo: importadas 3 respuestas y 1 cierres; conservadas más recientes: 0 respuestas y 0 cierres",
+        "respaldo: importadas 3 respuestas y 1 cierres; conservadas (más recientes o iguales): 0 respuestas y 0 cierres",
       );
       expect(await recuento(destino)).toEqual({ respuestas: 3, cierres: 1 });
 
       const comp = ejecutar(destino.url, "comprobar", fichero);
       expect(comp.status).toBe(0);
       expect(comp.stdout.trim()).toBe("respaldo: comprobadas 3 respuestas y 1 cierres");
+
+      // Error inesperado (base inalcanzable): solo clase y código, nunca el mensaje del error.
+      const inalcanzable = ejecutar("postgres://u:p@127.0.0.1:1/x", "importar", fichero);
+      expect(inalcanzable.status).toBe(1);
+      expect(inalcanzable.stderr).toContain("ECONNREFUSED");
+      expect(inalcanzable.stderr).not.toMatch(/connect ECONNREFUSED|127\.0\.0\.1/);
 
       await writeFile(fichero, "{roto");
       const compMal = ejecutar(destino.url, "comprobar", fichero);

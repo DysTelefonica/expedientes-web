@@ -20,11 +20,11 @@ if ((orden !== "exportar" && orden !== "importar" && orden !== "comprobar") || !
   process.exit(2);
 }
 
-/** Clase, código y mensaje del error, sin datos de filas (el mensaje de pg no incluye `detail`). */
+/** Solo clase y código (SQLSTATE, errno): el mensaje de PostgreSQL puede incluir valores de las filas. */
 function describir(error: unknown): string {
   if (!(error instanceof Error)) return "error desconocido";
   const codigo = (error as { code?: unknown }).code;
-  return `${error.name}${typeof codigo === "string" ? ` [${codigo}]` : ""}: ${error.message}`;
+  return `${error.name}${typeof codigo === "string" ? ` [${codigo}]` : ""}`;
 }
 
 let db: Kysely<Database> | undefined;
@@ -54,7 +54,7 @@ try {
       const respaldo = leerRespaldo(await readFile(fichero, "utf8"));
       const n = await importarCatalogo(db, respaldo);
       console.log(
-        `respaldo: importadas ${n.respuestas} respuestas y ${n.cierres} cierres; conservadas más recientes: ${n.conservadasRespuestas} respuestas y ${n.conservadasCierres} cierres`,
+        `respaldo: importadas ${n.respuestas} respuestas y ${n.cierres} cierres; conservadas (más recientes o iguales): ${n.conservadasRespuestas} respuestas y ${n.conservadasCierres} cierres`,
       );
     }
   }

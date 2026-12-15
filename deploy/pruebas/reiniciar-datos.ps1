@@ -1,10 +1,11 @@
 # Reinicia los datos del despliegue de pruebas conservando las respuestas del catalogo
 # (expedientes.catalogo_respuestas y expedientes.catalogo_cierres), que son datos reales:
-#   1. toma el cerrojo de actualizar.ps1 (la tarea programada no puede reiniciar la app) y para la app;
+#   1. toma el cerrojo de actualizar.ps1 y lo mantiene hasta acabar la importacion (la tarea
+#      programada no puede reiniciar la app ni sembrar mientras tanto) y para la app;
 #   2. exporta el catalogo a respaldos\catalogo-AAAAMMDD-HHMMSS.json (junto a este script) con un
 #      contenedor de un solo uso, y lo comprueba con el esquema real; si algo falla, vuelve a
 #      arrancar la app y se detiene SIN borrar nada;
-#   3. docker compose down -v y .\actualizar.ps1 (levanta, migra y siembra);
+#   3. docker compose down -v y .\actualizar.ps1 -CerrojoTomado (levanta, migra y siembra);
 #   4. importa el respaldo sin pisar datos mas recientes y muestra los recuentos.
 # Con -SoloImportar <fichero> solo hace el paso 4 (para reintentarlo). Los respaldos no se borran.
 # Windows PowerShell 5.1. Codigos de salida: 0 = correcto; 1 = error.
@@ -113,13 +114,11 @@ try {
     }
     Write-Host ('Respaldo guardado en {0}' -f $Respaldo)
 
-    # 3. Reinicio. Se suelta el cerrojo para que actualizar.ps1 pueda tomarlo.
-    $Cerrojo.Dispose()
-    $Cerrojo = $null
+    # 3. Reinicio, siempre con el cerrojo tomado (hasta el final de la importacion).
     Write-Host 'Borrando los datos y volviendo a sembrar ...'
     $Destruido = $true
     InvocarDocker @('compose', 'down', '-v') | Out-Null
-    & (Join-Path $Carpeta 'actualizar.ps1')
+    & (Join-Path $Carpeta 'actualizar.ps1') -CerrojoTomado
     if ($LASTEXITCODE -ne 0) { throw 'actualizar.ps1 ha fallado (mira logs\actualizar-AAAAMMDD.log).' }
 
     # La siembra ya ha terminado si hay usuarios; si otra ejecucion de la tarea programada
