@@ -17,7 +17,7 @@ import {
   progreso,
   progresoPorArea,
 } from "./catalogo-filtros";
-import { serializarGuardados } from "./guardado-serie";
+import { serializarGuardados, vaciarEsperas } from "./guardado-serie";
 import { Icon } from "./Icon";
 
 const DECISIONES: Decision[] = ["queda", "depreca", "nose"];
@@ -143,17 +143,23 @@ function Cuestionario({ datos, me }: { datos: DatosCatalogo; me: Me }) {
 
   // Un PUT en vuelo por función: así una respuesta lenta no pisa a otra posterior.
   const guardarEnSerie = useRef(
-    serializarGuardados<{ respuesta: Respuesta; actuando: boolean }>(async (id, v) => {
-      await guardarRespuesta(id, v.respuesta, v.actuando);
-    }),
+    serializarGuardados<{ respuesta: Respuesta; actuando: boolean; keepalive: boolean }>(
+      async (id, v) => {
+        await guardarRespuesta(id, v.respuesta, v.actuando, v.keepalive);
+      },
+    ),
   );
 
-  const enviar = async (id: string) => {
+  const enviar = async (id: string, keepalive = false) => {
     clearTimeout(esperas.current.get(id));
     esperas.current.delete(id);
     setGuardados((g) => ({ ...g, [id]: "guardando" }));
     try {
-      await guardarEnSerie.current(id, { respuesta: ultimas.current[id] ?? VACIA, actuando });
+      await guardarEnSerie.current(id, {
+        respuesta: ultimas.current[id] ?? VACIA,
+        actuando,
+        keepalive,
+      });
       setGuardados((g) => ({ ...g, [id]: "guardado" }));
     } catch (error) {
       setGuardados((g) => ({ ...g, [id]: { error: mensajeDe(error) } }));
@@ -162,11 +168,20 @@ function Cuestionario({ datos, me }: { datos: DatosCatalogo; me: Me }) {
   const enviarRef = useRef(enviar);
   enviarRef.current = enviar;
 
-  // Al salir de la página se guardan los comentarios que aún esperaban su turno.
+  // Al salir de la página (otra ruta, cerrar o recargar la pestaña) se guardan los comentarios
+  // que aún esperaban su turno; al cerrar, con `keepalive` para que el envío no se corte.
   useEffect(() => {
     const pendientes = esperas.current;
+    const vaciar = () => vaciarEsperas(pendientes, (id) => void enviarRef.current(id, true));
+    const alOcultar = () => {
+      if (document.visibilityState === "hidden") vaciar();
+    };
+    window.addEventListener("pagehide", vaciar);
+    document.addEventListener("visibilitychange", alOcultar);
     return () => {
-      for (const id of [...pendientes.keys()]) void enviarRef.current(id);
+      window.removeEventListener("pagehide", vaciar);
+      document.removeEventListener("visibilitychange", alOcultar);
+      vaciarEsperas(pendientes, (id) => void enviarRef.current(id));
     };
   }, []);
 

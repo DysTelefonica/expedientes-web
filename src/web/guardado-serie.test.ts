@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { serializarGuardados } from "./guardado-serie";
+import { serializarGuardados, vaciarEsperas } from "./guardado-serie";
 
 /** Servidor simulado: cada PUT tarda lo que diga su cola y el último en llegar gana. */
 function servidor(retardos: number[]) {
@@ -57,5 +57,42 @@ describe("serializarGuardados", () => {
       throw new Error("red");
     });
     await expect(fallar("A", "x")).rejects.toThrow("red");
+  });
+});
+
+describe("vaciarEsperas", () => {
+  it("envía ya cada guardado que esperaba su turno, una sola vez, y deja de esperar", () => {
+    const esperas = new Map<string, number>([
+      ["EXP-8", 1],
+      ["EXP-14", 2],
+    ]);
+    const enviados: string[] = [];
+    vaciarEsperas(esperas, (id) => {
+      enviados.push(id);
+      esperas.delete(id); // como hace el envío real al cancelar su temporizador
+    });
+    expect(enviados).toEqual(["EXP-8", "EXP-14"]);
+    expect(esperas.size).toBe(0);
+    vaciarEsperas(esperas, (id) => enviados.push(id));
+    expect(enviados).toHaveLength(2);
+  });
+
+  it("sin guardados pendientes no envía nada", () => {
+    const enviados: string[] = [];
+    vaciarEsperas(new Map(), (id) => enviados.push(id));
+    expect(enviados).toEqual([]);
+  });
+
+  it("el envío del vaciado respeta el orden por función: no adelanta a uno en vuelo", async () => {
+    const { estado, guardar } = servidor([30, 0]);
+    const enviar = serializarGuardados(guardar);
+    const enVuelo = enviar("EXP-8", "decision");
+    const esperas = new Map([["EXP-8", 1]]);
+    vaciarEsperas(esperas, (id) => void enviar(id, "decision+comentario"));
+    await enVuelo;
+    await new Promise((r) => setTimeout(r, 60));
+    expect(estado.llamadas).toEqual(["decision", "decision+comentario"]);
+    expect(estado.maxEnVuelo).toBe(1);
+    expect(estado.final).toBe("decision+comentario");
   });
 });

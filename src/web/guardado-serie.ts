@@ -1,3 +1,8 @@
+/** Envía ya cada guardado que esperaba su turno (`enviar` cancela su propia espera). */
+export function vaciarEsperas(esperas: Map<string, unknown>, enviar: (clave: string) => void) {
+  for (const clave of [...esperas.keys()]) enviar(clave);
+}
+
 /**
  * Serializa los guardados por clave: solo uno en vuelo por clave y, mientras
  * tanto, solo el último valor pedido queda pendiente. Así el servidor termina
