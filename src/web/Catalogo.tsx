@@ -17,6 +17,7 @@ import {
   progreso,
   progresoPorArea,
 } from "./catalogo-filtros";
+import { serializarGuardados } from "./guardado-serie";
 import { Icon } from "./Icon";
 
 const DECISIONES: Decision[] = ["queda", "depreca", "nose"];
@@ -140,12 +141,19 @@ function Cuestionario({ datos, me }: { datos: DatosCatalogo; me: Me }) {
   const ultimas = useRef(respuestas);
   const esperas = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
+  // Un PUT en vuelo por función: así una respuesta lenta no pisa a otra posterior.
+  const guardarEnSerie = useRef(
+    serializarGuardados<{ respuesta: Respuesta; actuando: boolean }>(async (id, v) => {
+      await guardarRespuesta(id, v.respuesta, v.actuando);
+    }),
+  );
+
   const enviar = async (id: string) => {
     clearTimeout(esperas.current.get(id));
     esperas.current.delete(id);
     setGuardados((g) => ({ ...g, [id]: "guardando" }));
     try {
-      await guardarRespuesta(id, ultimas.current[id] ?? VACIA, actuando);
+      await guardarEnSerie.current(id, { respuesta: ultimas.current[id] ?? VACIA, actuando });
       setGuardados((g) => ({ ...g, [id]: "guardado" }));
     } catch (error) {
       setGuardados((g) => ({ ...g, [id]: { error: mensajeDe(error) } }));
