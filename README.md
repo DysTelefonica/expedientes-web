@@ -32,7 +32,7 @@ Las listas son **globales**, no por persona: el legacy no filtra por usuario (`P
 
 ## Ficha
 
-`/expedientes/:id` muestra el expediente en solo lectura con las pestañas General, Fechas, Entidades, Suministradores (árbol por `idpadre`; varios contratistas principales forman una UTE), Hitos y Modificados (`GET /api/expedientes/:id`: 404 si no existe, 400 si el id no es numérico). La pestaña va en la dirección (`?pestana=hitos`) y «Volver a la bandeja» recupera la consulta con la que se llegó.
+`/expedientes/:id` muestra el expediente en solo lectura con las pestañas General, Fechas, Entidades, Suministradores (árbol por `idpadre` bajo el órgano de contratación: las raíces con `contratistaprincipal` = «Sí» son contratistas principales y, si son dos o más, se agrupan como UTE con la etiqueta «UTE con: …»; una raíz sin ese rol se muestra como «Participación Telefónica» y no cuenta para la UTE; el nombre es el nemotécnico si existe y las empresas propias, `consorciopropio` = «Sí», se distinguen; solo lectura, sin alta, movimiento ni baja), Hitos y Modificados (`GET /api/expedientes/:id`: 404 si no existe, 400 si el id no es numérico). La pestaña va en la dirección (`?pestana=hitos`) y «Volver a la bandeja» recupera la consulta con la que se llegó.
 
 ## Entidades
 
