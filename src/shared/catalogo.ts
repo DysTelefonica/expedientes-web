@@ -29,6 +29,21 @@ export const funcionSchema = z.object({
 });
 export type Funcion = z.infer<typeof funcionSchema>;
 
+export const MOTIVOS_EXCLUSION = [
+  "Propio de Access",
+  "Navegación",
+  "Manejo de pantalla",
+  "Repetida",
+] as const;
+
+/** Una función del legacy que no se pregunta, con la razón: así se puede revisar o restaurar. */
+export const funcionExcluidaSchema = z.object({
+  id: z.string(),
+  nombre: z.string(),
+  motivo: z.enum(MOTIVOS_EXCLUSION),
+});
+export type FuncionExcluida = z.infer<typeof funcionExcluidaSchema>;
+
 /** El fichero del catálogo: el contenido de `expedientes.json` del blueprint, reducido. */
 export const datosCatalogoSchema = z.object({
   app: z.string(),
@@ -37,8 +52,12 @@ export const datosCatalogoSchema = z.object({
   fecha: z.string(),
   fuente: z.string(),
   origen: z.string(),
+  /** La regla con la que se eligieron las funciones del cuestionario. */
+  criterio: z.string(),
   areas: z.array(areaSchema),
   funciones: z.array(funcionSchema),
+  /** No se envía a la interfaz: solo deja trazable lo que se sacó del catálogo original. */
+  excluidas: z.array(funcionExcluidaSchema),
 });
 export type DatosCatalogo = z.infer<typeof datosCatalogoSchema>;
 

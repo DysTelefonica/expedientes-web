@@ -11,6 +11,12 @@ const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 const MOTIVO = "Incidencia: no ve el expediente de su responsable";
 const MOTIVO_ACTUAR = "Reproducir el error con su perfil exacto";
 
+/** Las funciones del catálogo 2026-011 que se sacan del cuestionario (S8). */
+const EXCLUIDAS = [
+  ...[1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15, 30, 31, 32, 38, 39, 40, 41, 43, 46, 48, 62],
+  ...[63, 64, 73, 75, 76, 90, 95, 97, 109, 110, 114, 122, 129, 131, 163, 180, 184, 185],
+].map((n) => `EXP-${String(n).padStart(3, "0")}`);
+
 let bd: BdTemporal;
 let app: FastifyInstance;
 
@@ -81,22 +87,31 @@ const leer = (headers: Cabeceras | undefined, url = "/api/catalogo") =>
   app.inject({ method: "GET", url, ...(headers && { headers }) });
 
 describe("GET /api/catalogo", () => {
-  it("devuelve el cuestionario de la versión 2026-011 con sus 17 áreas y 185 funciones, sin respuestas", async () => {
+  it("devuelve el cuestionario de la versión 2026-011 con sus 17 áreas y 143 funciones, sin respuestas", async () => {
     const res = await leer(await sesionDe(app, TRAMITADORA));
     expect(res.statusCode).toBe(200);
     const cuerpo = res.json();
     expect(cuerpo).toMatchObject({ version: VERSION, respuestas: {}, terminado: false });
     expect(cuerpo.areas).toHaveLength(17);
-    expect(cuerpo.funciones).toHaveLength(185);
-    expect(cuerpo.funciones[0]).toEqual({
-      id: "EXP-001",
+    expect(cuerpo.funciones).toHaveLength(143);
+    expect(cuerpo.areas[0]).toEqual({ id: "a1", nombre: "Avisos del menú principal" });
+    expect(cuerpo.funciones[0]).toMatchObject({
+      id: "EXP-008",
       area: "a1",
-      nombre: "Pantalla de arranque",
-      descripcion: expect.stringContaining("EXPEDIENTES · Control y Gestión de los Expedientes"),
-      donde: "Al abrir la aplicación",
-      quien: "Todos los usuarios",
-      uso: "normal",
+      nombre: "Menú principal: aviso de tareas pendientes",
     });
+    // Todas las áreas servidas tienen funciones y no se envía nada de lo excluido.
+    const conFunciones = new Set(cuerpo.funciones.map((f: { area: string }) => f.area));
+    expect(cuerpo.areas.every((a: { id: string }) => conFunciones.has(a.id))).toBe(true);
+    expect(cuerpo).not.toHaveProperty("excluidas");
+  });
+
+  it("no sirve ninguna de las funciones excluidas por no ser funcionalidad real", async () => {
+    const cuerpo = (await leer(await sesionDe(app, TRAMITADORA))).json();
+    const servidas = new Set(cuerpo.funciones.map((f: { id: string }) => f.id));
+    expect(EXCLUIDAS).toHaveLength(42);
+    for (const id of EXCLUIDAS) expect(servidas.has(id)).toBe(false);
+    expect(servidas.size + EXCLUIDAS.length).toBe(185);
   });
 
   it("responde 401 sin sesión", async () => {
@@ -108,7 +123,7 @@ describe("GET /api/catalogo", () => {
 describe("PUT /api/catalogo/respuestas/:funcionId", () => {
   it("guarda la respuesta de quien la hace con la versión del catálogo", async () => {
     const headers = await sesionDe(app, TRAMITADORA);
-    const res = await guardar(headers, "EXP-001", {
+    const res = await guardar(headers, "EXP-008", {
       decision: "queda",
       comentario: "La uso a diario",
     });
@@ -117,7 +132,7 @@ describe("PUT /api/catalogo/respuestas/:funcionId", () => {
     expect(await respuestas()).toEqual([
       {
         usuario_id: await idDe(TRAMITADORA),
-        funcion_id: "EXP-001",
+        funcion_id: "EXP-008",
         decision: "queda",
         comentario: "La uso a diario",
         version: VERSION,
@@ -125,14 +140,14 @@ describe("PUT /api/catalogo/respuestas/:funcionId", () => {
     ]);
     const catalogo = (await leer(headers)).json();
     expect(catalogo.respuestas).toEqual({
-      "EXP-001": { decision: "queda", comentario: "La uso a diario" },
+      "EXP-008": { decision: "queda", comentario: "La uso a diario" },
     });
   });
 
   it("cambia la respuesta sin duplicarla", async () => {
     const headers = await sesionDe(app, TRAMITADORA);
-    await guardar(headers, "EXP-001", { decision: "queda", comentario: "" });
-    const res = await guardar(headers, "EXP-001", { decision: "depreca", comentario: "Ya no" });
+    await guardar(headers, "EXP-008", { decision: "queda", comentario: "" });
+    const res = await guardar(headers, "EXP-008", { decision: "depreca", comentario: "Ya no" });
     expect(res.statusCode).toBe(200);
     const filas = await respuestas();
     expect(filas).toHaveLength(1);
@@ -141,8 +156,8 @@ describe("PUT /api/catalogo/respuestas/:funcionId", () => {
 
   it("sin decisión ni comentario borra la respuesta", async () => {
     const headers = await sesionDe(app, TRAMITADORA);
-    await guardar(headers, "EXP-001", { decision: "nose", comentario: "" });
-    const res = await guardar(headers, "EXP-001", { decision: null, comentario: "" });
+    await guardar(headers, "EXP-008", { decision: "nose", comentario: "" });
+    const res = await guardar(headers, "EXP-008", { decision: null, comentario: "" });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ decision: null, comentario: "" });
     expect(await respuestas()).toEqual([]);
@@ -151,17 +166,17 @@ describe("PUT /api/catalogo/respuestas/:funcionId", () => {
 
   it("conserva un comentario sin decisión y recorta los espacios", async () => {
     const headers = await sesionDe(app, TRAMITADORA);
-    const res = await guardar(headers, "EXP-002", { decision: null, comentario: "  Dudo  " });
+    const res = await guardar(headers, "EXP-014", { decision: null, comentario: "  Dudo  " });
     expect(res.json()).toEqual({ decision: null, comentario: "Dudo" });
     expect(await respuestas()).toMatchObject([{ decision: null, comentario: "Dudo" }]);
   });
 
   it("guarda cada respuesta con quien la hace, sin mezclar personas", async () => {
-    await guardar(await sesionDe(app, TRAMITADORA), "EXP-001", {
+    await guardar(await sesionDe(app, TRAMITADORA), "EXP-008", {
       decision: "queda",
       comentario: "",
     });
-    await guardar(await sesionDe(app, CONSULTA), "EXP-001", {
+    await guardar(await sesionDe(app, CONSULTA), "EXP-008", {
       decision: "depreca",
       comentario: "",
     });
@@ -172,15 +187,16 @@ describe("PUT /api/catalogo/respuestas/:funcionId", () => {
 
   it.each([
     ["una función que no existe", "EXP-999", { decision: "queda", comentario: "" }],
+    ["una función excluida del cuestionario", "EXP-001", { decision: "queda", comentario: "" }],
     ["un id con otra forma", "cualquiera", { decision: "queda", comentario: "" }],
-    ["una decisión inválida", "EXP-001", { decision: "quizá", comentario: "" }],
-    ["sin decisión", "EXP-001", { comentario: "x" }],
+    ["una decisión inválida", "EXP-008", { decision: "quizá", comentario: "" }],
+    ["sin decisión", "EXP-008", { comentario: "x" }],
     [
       "un comentario demasiado largo",
-      "EXP-001",
+      "EXP-008",
       { decision: "queda", comentario: "x".repeat(2001) },
     ],
-    ["un comentario que no es texto", "EXP-001", { decision: "queda", comentario: 3 }],
+    ["un comentario que no es texto", "EXP-008", { decision: "queda", comentario: 3 }],
   ])("responde 400 con %s y no guarda nada", async (_caso, funcion, payload) => {
     const res = await guardar(await sesionDe(app, TRAMITADORA), funcion, payload);
     expect(res.statusCode).toBe(400);
@@ -189,7 +205,7 @@ describe("PUT /api/catalogo/respuestas/:funcionId", () => {
   });
 
   it("responde 401 sin sesión y no guarda nada", async () => {
-    const res = await guardar(undefined, "EXP-001", { decision: "queda", comentario: "" });
+    const res = await guardar(undefined, "EXP-008", { decision: "queda", comentario: "" });
     expect(res.statusCode).toBe(401);
     expect(await nada()).toEqual({ respuestas: [], cierres: [] });
   });
@@ -219,7 +235,7 @@ describe("PUT /api/catalogo/terminado", () => {
   it("terminar no impide cambiar respuestas", async () => {
     const headers = await sesionDe(app, TRAMITADORA);
     await terminar(headers, { terminado: true });
-    const res = await guardar(headers, "EXP-001", { decision: "queda", comentario: "" });
+    const res = await guardar(headers, "EXP-008", { decision: "queda", comentario: "" });
     expect(res.statusCode).toBe(200);
   });
 
@@ -254,7 +270,7 @@ describe("suplantación", () => {
 
   it("«Ver como» rechaza guardar respuestas y «He terminado», y no guarda nada", async () => {
     const headers = await martaComoTramitadora();
-    const a = await guardar(headers, "EXP-001", { decision: "queda", comentario: "" });
+    const a = await guardar(headers, "EXP-008", { decision: "queda", comentario: "" });
     expect(a.statusCode).toBe(403);
     expect(a.json()).toEqual(SOLO_LECTURA);
     const b = await terminar(headers, { terminado: true });
@@ -275,12 +291,12 @@ describe("suplantación", () => {
     });
     expect(escalar.statusCode).toBe(200);
 
-    const sinConfirmar = await guardar(headers, "EXP-001", { decision: "queda", comentario: "" });
+    const sinConfirmar = await guardar(headers, "EXP-008", { decision: "queda", comentario: "" });
     expect(sinConfirmar.statusCode).toBe(428);
     expect(await nada()).toEqual({ respuestas: [], cierres: [] });
 
     const confirmado = { ...headers, "x-confirmar-actuar": "1" };
-    const res = await guardar(confirmado, "EXP-001", { decision: "depreca", comentario: "" });
+    const res = await guardar(confirmado, "EXP-008", { decision: "depreca", comentario: "" });
     expect(res.statusCode).toBe(200);
     const sujeto = await idDe(TRAMITADORA);
     expect(await respuestas()).toMatchObject([{ usuario_id: sujeto, decision: "depreca" }]);
@@ -292,7 +308,7 @@ describe("suplantación", () => {
       .orderBy("id")
       .execute();
     const marta = await idDe(MARTA);
-    const ruta = "/api/catalogo/respuestas/EXP-001";
+    const ruta = "/api/catalogo/respuestas/EXP-008";
     // El intento sin confirmar y el guardado confirmado, ambos con actor y sujeto.
     expect(auditoria).toEqual([
       { actor_id: marta, sujeto_id: sujeto, metodo: "PUT", ruta, resultado: 428 },
@@ -301,14 +317,14 @@ describe("suplantación", () => {
   });
 });
 
-/** Respuestas de prueba: dos personas discrepan en EXP-001; una comenta EXP-002. */
+/** Respuestas de prueba: dos personas discrepan en EXP-008; una comenta EXP-014. */
 async function sembrarRespuestas() {
   const carla = await sesionDe(app, TRAMITADORA);
   const pelayo = await sesionDe(app, CONSULTA);
-  await guardar(carla, "EXP-001", { decision: "queda", comentario: "La uso a diario" });
-  await guardar(pelayo, "EXP-001", { decision: "depreca", comentario: "" });
-  await guardar(carla, "EXP-002", { decision: "nose", comentario: "No sé" });
-  await guardar(pelayo, "EXP-003", { decision: null, comentario: "Solo comento" });
+  await guardar(carla, "EXP-008", { decision: "queda", comentario: "La uso a diario" });
+  await guardar(pelayo, "EXP-008", { decision: "depreca", comentario: "" });
+  await guardar(carla, "EXP-014", { decision: "nose", comentario: "No sé" });
+  await guardar(pelayo, "EXP-016", { decision: null, comentario: "Solo comento" });
   await terminar(carla, { terminado: true });
   return { carla, pelayo };
 }
@@ -330,12 +346,12 @@ describe("GET /api/catalogo/resultados", () => {
     expect(res.statusCode).toBe(200);
     const r = res.json();
     expect(r.version).toBe(VERSION);
-    expect(r.totalFunciones).toBe(185);
-    expect(r.funciones).toHaveLength(185);
+    expect(r.totalFunciones).toBe(143);
+    expect(r.funciones).toHaveLength(143);
 
     const f = (id: string) => r.funciones.find((x: { id: string }) => x.id === id);
-    expect(f("EXP-001")).toEqual({
-      id: "EXP-001",
+    expect(f("EXP-008")).toEqual({
+      id: "EXP-008",
       queda: 1,
       depreca: 1,
       nose: 0,
@@ -344,16 +360,16 @@ describe("GET /api/catalogo/resultados", () => {
         { persona: await nombreDe(TRAMITADORA), decision: "queda", texto: "La uso a diario" },
       ],
     });
-    expect(f("EXP-002")).toMatchObject({ queda: 0, depreca: 0, nose: 1 });
+    expect(f("EXP-014")).toMatchObject({ queda: 0, depreca: 0, nose: 1 });
     // Un comentario sin decisión cuenta como sin respuesta pero se muestra.
-    expect(f("EXP-003")).toMatchObject({
+    expect(f("EXP-016")).toMatchObject({
       queda: 0,
       depreca: 0,
       nose: 0,
       sinRespuesta: r.personas.length,
       comentarios: [{ decision: null, texto: "Solo comento" }],
     });
-    expect(f("EXP-004")).toMatchObject({ sinRespuesta: r.personas.length, comentarios: [] });
+    expect(f("EXP-017")).toMatchObject({ sinRespuesta: r.personas.length, comentarios: [] });
 
     const persona = (id: number) => r.personas.find((p: { id: number }) => p.id === id);
     expect(persona(await idDe(TRAMITADORA))).toEqual({
@@ -416,9 +432,9 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
     expect(filas.slice(1).map(texto)).toEqual([
       [
         carla,
-        "EXP-001",
-        "Arranque y menú principal",
-        "Pantalla de arranque",
+        "EXP-008",
+        "Avisos del menú principal",
+        "Menú principal: aviso de tareas pendientes",
         "Se queda",
         "La uso a diario",
         "Sí",
@@ -426,9 +442,9 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
       ],
       [
         carla,
-        "EXP-002",
-        "Arranque y menú principal",
-        "Aviso del origen de los datos (modo prueba)",
+        "EXP-014",
+        "Búsqueda de expedientes (completa)",
+        "Búsqueda por palabra clave",
         "No lo sé",
         "No sé",
         "Sí",
@@ -436,9 +452,9 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
       ],
       [
         pelayo,
-        "EXP-001",
-        "Arranque y menú principal",
-        "Pantalla de arranque",
+        "EXP-008",
+        "Avisos del menú principal",
+        "Menú principal: aviso de tareas pendientes",
         "Se depreca",
         null,
         "No",
@@ -446,9 +462,9 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
       ],
       [
         pelayo,
-        "EXP-003",
-        "Arranque y menú principal",
-        "Menú principal: Búsqueda de Expedientes",
+        "EXP-016",
+        "Búsqueda de expedientes (completa)",
+        "Filtro por Estado",
         null,
         "Solo comento",
         "No",

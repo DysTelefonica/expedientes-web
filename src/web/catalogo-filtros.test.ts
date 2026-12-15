@@ -20,19 +20,19 @@ const f = (id: string, area: string, nombre: string, extra: Partial<Funcion> = {
   ...extra,
 });
 const FUNCIONES = [
-  f("EXP-001", "a1", "Pantalla de arranque"),
-  f("EXP-002", "a1", "Aviso del origen de los datos"),
-  f("EXP-003", "a2", "Búsqueda completa", { descripcion: "Muestra el diálogo de ayuda" }),
-  f("EXP-004", "a2", "Exportar a Excel"),
+  f("EXP-008", "a1", "Aviso de tareas pendientes"),
+  f("EXP-014", "a1", "Búsqueda por palabra clave"),
+  f("EXP-016", "a2", "Búsqueda completa", { descripcion: "Muestra el diálogo de ayuda" }),
+  f("EXP-017", "a2", "Exportar a Excel"),
 ];
 const r = (decision: Respuesta["decision"], comentario = ""): Respuesta => ({
   decision,
   comentario,
 });
 const RESPUESTAS: Record<string, Respuesta> = {
-  "EXP-001": r("queda"),
-  "EXP-002": r("depreca", "Ya no"),
-  "EXP-003": r(null, "Solo comento"),
+  "EXP-008": r("queda"),
+  "EXP-014": r("depreca", "Ya no"),
+  "EXP-016": r(null, "Solo comento"),
 };
 const ids = (fs: Funcion[]) => fs.map((x) => x.id);
 const TODAS = { estado: "todas", area: "", texto: "" } as const;
@@ -40,27 +40,27 @@ const TODAS = { estado: "todas", area: "", texto: "" } as const;
 describe("filtrarFunciones", () => {
   it("«Todas» no filtra", () => {
     expect(ids(filtrarFunciones(FUNCIONES, RESPUESTAS, TODAS))).toEqual([
-      "EXP-001",
-      "EXP-002",
-      "EXP-003",
-      "EXP-004",
+      "EXP-008",
+      "EXP-014",
+      "EXP-016",
+      "EXP-017",
     ]);
   });
 
   it("pendientes y respondidas se deciden por la decisión: un comentario solo no responde", () => {
     expect(ids(filtrarFunciones(FUNCIONES, RESPUESTAS, { ...TODAS, estado: "pend" }))).toEqual([
-      "EXP-003",
-      "EXP-004",
+      "EXP-016",
+      "EXP-017",
     ]);
     expect(ids(filtrarFunciones(FUNCIONES, RESPUESTAS, { ...TODAS, estado: "resp" }))).toEqual([
-      "EXP-001",
-      "EXP-002",
+      "EXP-008",
+      "EXP-014",
     ]);
   });
 
   it.each([
-    ["queda", ["EXP-001"]],
-    ["depreca", ["EXP-002"]],
+    ["queda", ["EXP-008"]],
+    ["depreca", ["EXP-014"]],
     ["nose", []],
   ] as const)("filtra por decisión %s", (estado, esperado) => {
     expect(ids(filtrarFunciones(FUNCIONES, RESPUESTAS, { ...TODAS, estado }))).toEqual(esperado);
@@ -68,25 +68,25 @@ describe("filtrarFunciones", () => {
 
   it("filtra por área", () => {
     expect(ids(filtrarFunciones(FUNCIONES, RESPUESTAS, { ...TODAS, area: "a2" }))).toEqual([
-      "EXP-003",
-      "EXP-004",
+      "EXP-016",
+      "EXP-017",
     ]);
   });
 
   it("busca sin distinguir mayúsculas ni tildes en código, nombre, descripción y lugar", () => {
     const buscar = (texto: string) =>
       ids(filtrarFunciones(FUNCIONES, RESPUESTAS, { ...TODAS, texto }));
-    expect(buscar("exp-004")).toEqual(["EXP-004"]);
-    expect(buscar("BUSQUEDA")).toEqual(["EXP-001", "EXP-002", "EXP-003", "EXP-004"]);
-    expect(buscar("dialogo")).toEqual(["EXP-003"]);
-    expect(buscar("  excel ")).toEqual(["EXP-004"]);
+    expect(buscar("exp-017")).toEqual(["EXP-017"]);
+    expect(buscar("BUSQUEDA")).toEqual(["EXP-008", "EXP-014", "EXP-016", "EXP-017"]);
+    expect(buscar("dialogo")).toEqual(["EXP-016"]);
+    expect(buscar("  excel ")).toEqual(["EXP-017"]);
     expect(buscar("inexistente")).toEqual([]);
   });
 
   it("combina estado, área y texto", () => {
     expect(
       ids(filtrarFunciones(FUNCIONES, RESPUESTAS, { estado: "pend", area: "a2", texto: "excel" })),
-    ).toEqual(["EXP-004"]);
+    ).toEqual(["EXP-017"]);
   });
 });
 
@@ -129,10 +129,10 @@ const res = (id: string, queda: number, depreca: number, nose = 0): ResultadoFun
   comentarios: [],
 });
 const RESULTADOS = [
-  res("EXP-001", 2, 1),
-  res("EXP-002", 3, 0),
-  res("EXP-003", 0, 2, 1),
-  res("EXP-004", 1, 1),
+  res("EXP-008", 2, 1),
+  res("EXP-014", 3, 0),
+  res("EXP-016", 0, 2, 1),
+  res("EXP-017", 1, 1),
 ];
 
 describe("resultados", () => {
@@ -147,9 +147,9 @@ describe("resultados", () => {
       filtrarResultados(FUNCIONES, RESULTADOS, { area, soloDiscrepancias }).map(
         (x) => x.funcion.id,
       );
-    expect(filas("", false)).toEqual(["EXP-001", "EXP-002", "EXP-003", "EXP-004"]);
-    expect(filas("a2", false)).toEqual(["EXP-003", "EXP-004"]);
-    expect(filas("", true)).toEqual(["EXP-001", "EXP-004"]);
-    expect(filas("a2", true)).toEqual(["EXP-004"]);
+    expect(filas("", false)).toEqual(["EXP-008", "EXP-014", "EXP-016", "EXP-017"]);
+    expect(filas("a2", false)).toEqual(["EXP-016", "EXP-017"]);
+    expect(filas("", true)).toEqual(["EXP-008", "EXP-017"]);
+    expect(filas("a2", true)).toEqual(["EXP-017"]);
   });
 });
