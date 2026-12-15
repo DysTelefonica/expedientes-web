@@ -12,7 +12,7 @@ La convivencia es el enfoque que se está estudiando; la alternativa es un únic
 
 El esquema `expedientes_legacy` de este repositorio refleja el backend de Expedientes tras el saneamiento (migración `src/server/migrations/0002_expedientes_legacy.ts`). Su forma está certificada por el ensayo de cada aplicación (D1). Es **territorio compartido**: el legacy sigue escribiendo en él.
 
-La migración `0007_replica_ultimocambio_e2e.ts` completa la réplica con `TbUltimoCambio`, `TbE2EEnlaces` y `TbE2ECola`, que ya existen en el backend de Expedientes: SANEAMIENTO autorizó crearlas, con el DDL generado por `erd_to_ddl.py` de access2web-blueprint (scripts/pg-ensayo) desde el ERD del backend.
+La migración `0007_replica_ultimocambio_e2e.ts` completa la réplica con `TbUltimoCambio`, `TbE2EEnlaces` y `TbE2ECola`, que ya existen en el backend de Expedientes: SANEAMIENTO autorizó crearlas, con el DDL de a2w_expedientes (ensayo certificado), `pg_dump -s` del 2026-12-15, copiado literalmente.
 
 ### Nunca en `expedientes_legacy`
 
