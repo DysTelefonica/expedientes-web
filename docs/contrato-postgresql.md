@@ -58,11 +58,15 @@ El MVP puede escribir en tablas legacy de su base sintética, con estas condicio
 
 Primera función compartida: colocar, mover y quitar empresas de un expediente (`tbexpedientessuministradores`, con `tbexpedientes.contratistaprincipal` y las cadenas `cadenacontratistas` y `cadenasubcontratistas` de `tbexpedientesconentidades` en la misma transacción).
 
+## Claves foráneas
+
+Las claves foráneas de la réplica están alineadas con las de a2w_expedientes (ensayo certificado): nombres `fk_tb…`, `ON UPDATE CASCADE` y `ON DELETE CASCADE`; por tanto, borrar una empresa del catálogo (`tbsuministradores`) borra sus relaciones en los expedientes (`tbexpedientessuministradores`), como en el legacy. `tbexpedienteshitos` y `tbexpedientesmodificados` no tienen clave foránea.
+
 ## Vigilancia en CI
 
-`tests/contrato-legacy.test.ts` migra una base vacía, lee la forma de `expedientes_legacy` y la compara con la referencia `tests/fixtures/esquema-legacy.json` (tablas, columnas con tipo, nulabilidad, valor por defecto e identidad, y claves primarias). Falla ante:
+`tests/contrato-legacy.test.ts` migra una base vacía, lee la forma de `expedientes_legacy` y la compara con la referencia `tests/fixtures/esquema-legacy.json` (tablas, columnas con tipo, nulabilidad, valor por defecto e identidad, claves primarias y claves foráneas con su definición). Falla ante:
 
-- una tabla o columna eliminada o renombrada, o con tipo, nulabilidad, valor por defecto, identidad o clave primaria distintos;
+- una tabla o columna eliminada o renombrada, o con tipo, nulabilidad, valor por defecto, identidad clave primaria o claves foráneas distintos;
 - una columna nueva `NOT NULL` sin valor por defecto;
 - una columna nueva con un tipo que Access no lee por ODBC.
 
