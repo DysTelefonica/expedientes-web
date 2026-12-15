@@ -1,0 +1,27 @@
+{
+  "title": "Ficha del expediente · pestaña Empresas",
+  "brief": "Pestaña Empresas de la ficha de expediente: un pequeño buscador de empresas y arrastrar al cuadro de la izquierda; según dónde se suelte, la empresa es contratista principal (varias forman una UTE) o suministrador bajo otra. Cada artboard muestra la edición (futura) y el estado de solo lectura del MVP y de «Ver como», con alternativa de teclado, deshacer y confirmación al quitar.",
+  "artboards": [
+    {
+      "file": "01-dos-paneles-fiel.html",
+      "title": "Dos paneles fieles al legacy",
+      "tradeoff": "Idéntico al formulario que Martina ya conoce (árbol a la izquierda, catálogo a la derecha); el alternativo de teclado vive en un panel aparte y cuesta más descubrirlo.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-arbol-con-zonas-de-rol.html",
+      "title": "Árbol con zonas de rol y buscador emergente",
+      "tradeoff": "El árbol ocupa todo el ancho y cada posición posible dice su rol («Colocar aquí como suministrador de X»), así que el teclado y el ratón usan el mismo mecanismo; hay que abrir el buscador y las posiciones alargan la página.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-tablero-por-roles.html",
+      "title": "Tablero por roles con buscador superior",
+      "tradeoff": "Los roles son contenedores visibles (UTE, pozos de suministradores) y el menú «Añadir…» sustituye al arrastre; se aleja de la forma del legacy y ocupa más alto.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}

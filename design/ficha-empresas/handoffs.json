@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "02-arbol-con-zonas-de-rol.html",
+  "handoffs": {
+    "02-arbol-con-zonas-de-rol.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-15T11:36:49.062Z",
+      "startedAt": "2026-12-15T11:37:04.631Z",
+      "implementedAt": null,
+      "note": "Solo el estado de solo lectura: la edición escribe en una tabla legacy y espera la certificación de SANEAMIENTO."
+    }
+  }
+}
