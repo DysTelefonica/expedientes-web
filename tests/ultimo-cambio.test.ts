@@ -204,9 +204,8 @@ describe("registrar el último cambio tras escribir las empresas", () => {
   it("las escrituras rechazadas no registran nada", async () => {
     await poner(EXP, ALFA);
     await sql`DELETE FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
-    await sql`UPDATE expedientes_legacy.tbexpedientes SET fechacreacion = NULL, idusuariocreacion = NULL`.execute(
-      bd.db,
-    );
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET fechacreacion = NULL, idusuariocreacion = NULL
+      WHERE idexpediente IN (${EXP}, ${OTRO})`.execute(bd.db);
     const consulta = await sesionDe(app, CONSULTA);
     const alfa = await relDe(EXP, ALFA);
     const resultados = [
