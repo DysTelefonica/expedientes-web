@@ -65,7 +65,8 @@ export type Contexto = {
  * - AM: Lotes y Basados pasan a ser sus hijos directos (todos, coincidan o no con los criterios).
  * - Lote: Basados pasa a ser sus hijos. Si su AM no es el pulsado, AM queda solo con su AM padre
  *   (el legacy compara por error contra la columna Tipo y estrecha siempre; aquí solo cuando hace falta).
- * - Basado: Lotes queda con su lote padre y AM con su AM padre, solo si es padre directo.
+ * - Basado: Lotes queda con su lote padre y AM con su AM (el padre directo o, si cuelga de un lote,
+ *   el AM del lote; el legacy deja AM vacía en ese caso, `ExpedienteCompleto.cls:239`: defecto).
  */
 export function pulsar(
   e: Estado,
@@ -102,11 +103,14 @@ export function pulsar(
       ultimo: n.id,
     };
   }
+  const abuelo =
+    padre?.tipo === "L" && padre.padre !== null ? conocidos.get(padre.padre) : undefined;
+  const am = padre?.tipo === "AM" ? padre : abuelo?.tipo === "AM" ? abuelo : undefined;
   const titulos = { ...e.titulos, lo: `Lotes del CB: ${n.codigo}` };
-  if (padre?.tipo === "AM") titulos.am = `Acuerdo Marco del CB: ${n.codigo}`;
+  if (am) titulos.am = `Acuerdo Marco del CB: ${n.codigo}`;
   return {
     ...e,
-    am: padre?.tipo === "AM" ? [padre] : [],
+    am: am ? [am] : [],
     lo: padre?.tipo === "L" ? [padre] : [],
     titulos,
     loCalculado: true,

@@ -162,13 +162,13 @@ describe("pulsar un basado", () => {
     expect(e.sel).toEqual({ am: null, lo: null, ba: 112 });
   });
 
-  it("de un lote: Lotes queda solo con su lote; el AM del legacy (ExpedientePadreAM) es solo el padre directo", () => {
+  it("de un lote: Lotes queda solo con su lote y AM con el AM del lote (el legacy la deja vacía: defecto)", () => {
     const e = pulsa(ESTADO_INICIAL, "ba", 111);
     const v = ver(e);
     expect(ids(v.lo)).toEqual([11]);
     expect(v.loCalculado).toBe(true);
-    expect(ids(v.am)).toEqual([]);
-    expect(v.titulos.am).toBe("Acuerdos Marco y los Expedientes individuales");
+    expect(ids(v.am)).toEqual([1]);
+    expect(v.titulos.am).toBe("Acuerdo Marco del CB: EXP-111");
     expect(v.titulos.lo).toBe("Lotes del CB: EXP-111");
   });
 
