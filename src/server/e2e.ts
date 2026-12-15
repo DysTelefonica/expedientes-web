@@ -134,8 +134,12 @@ async function familiaDe(trx: Trx, id: number): Promise<number[]> {
 }
 
 /** 23505 = unique_violation: el índice único de TbExpedientes.OrdinalE2E (o el de la cola). */
+/** Solo el choque en el índice único del ordinal E2E de `tbexpedientes`; otra violación sigue siendo un error. */
 const esChoqueUnico = (error: unknown) =>
-  typeof error === "object" && error !== null && (error as { code?: unknown }).code === "23505";
+  typeof error === "object" &&
+  error !== null &&
+  (error as { code?: unknown }).code === "23505" &&
+  (error as { constraint?: unknown }).constraint === "tbexpedientes_unico";
 
 export function registrarE2E(
   app: FastifyInstance,
