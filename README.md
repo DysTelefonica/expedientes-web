@@ -34,5 +34,9 @@ Las listas son **globales**, no por persona: el legacy no filtra por usuario (`P
 
 `/expedientes/:id` muestra el expediente en solo lectura con las pestañas General, Fechas, Entidades, Suministradores (árbol por `idpadre`; varios contratistas principales forman una UTE), Hitos y Modificados (`GET /api/expedientes/:id`: 404 si no existe, 400 si el id no es numérico). La pestaña va en la dirección (`?pestana=hitos`) y «Volver a la bandeja» recupera la consulta con la que se llegó.
 
+## Catálogo de funciones
+
+`/catalogo` es el cuestionario con el que cada persona decide qué funciones del legacy se quedan, se deprecan o no sabe (143 funciones de las 185 del catálogo 2026-011: solo funcionalidad real, las 42 excluidas constan con su motivo en `excluidas`, en `src/server/catalogo/expedientes.json`): guarda cada respuesta al momento (`PUT /api/catalogo/respuestas/:id`) y permite «He terminado»; las personas administradoras ven los recuentos, comentarios y progreso en `/catalogo/resultados` y los exportan a Excel (`GET /api/catalogo/resultados.xlsx`). En «Ver como» no se puede responder.
+
 Para desarrollar: Node 24 y pnpm (`corepack enable`), luego `pnpm install` y `pnpm dev` (necesita `DATABASE_URL` y `SESSION_SECRET`; migraciones con `pnpm db:migrate`, datos con `ALLOW_DEV_SEED=1 pnpm db:seed`).
 Las normas de trabajo están en [AGENTS.md](AGENTS.md).
