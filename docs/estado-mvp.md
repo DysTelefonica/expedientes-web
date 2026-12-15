@@ -7,7 +7,7 @@ Qué existe en Expedientes web, y por qué, para quien llegue nuevo. El MVP es d
 - **Panel** (`/`): las seis listas de «Mis tareas» del legacy y los hitos, fines de contrato y garantías de los próximos 30 días. Son globales, no por persona, porque el legacy no filtra por usuario.
 - **Bandeja** (`/bandeja`): lista paginada con orden, búsqueda y filtros en el servidor; todo el estado va en la dirección, de modo que las tarjetas del panel enlazan a ella.
 - **Ficha** (`/expedientes/:id`): el expediente en solo lectura con las pestañas General, Fechas, Entidades, Suministradores, Hitos y Modificados.
-- **Búsqueda** (`/expedientes`): los criterios del legacy y un árbol AM ▸ Lote ▸ Basado construido sobre `idexpedientepadre` (el resultado incluye los ancestros de cada coincidencia). Se abre con los valores por defecto del legacy, Ámbito = DEFENSA y Post-AGEDO = No, que pone el cliente y no el servidor (`src/web/busqueda-criterios.ts`).
+- **Búsqueda** (`/expedientes`): los criterios del legacy y un árbol AM ▸ Lote ▸ Basado construido sobre `idexpedientepadre` (el resultado incluye los ancestros de cada coincidencia). Se abre con los valores por defecto del legacy, Ámbito = DEFENSA y Post-AGEDO = Sólo, que pone el cliente y no el servidor (`src/web/busqueda-criterios.ts`).
 - **Entidades** (`/entidades/:clave`): los diez catálogos del gestor de entidades del legacy (`Form0BDGestorEntidades`), en solo lectura, con el filtro «contiene» sobre el nombre (y el CIF en Empresas). Como en el legacy, solo para las personas administradoras.
 - **Catálogo de funciones** (`/catalogo`) y sus **resultados** (`/catalogo/resultados`): cada persona decide qué funciones del legacy se quedan, se deprecan o no sabe; guarda cada respuesta al momento y puede marcar «He terminado». Las personas administradoras ven recuentos, comentarios y progreso. El cuestionario sale de `src/server/catalogo/expedientes.json`.
 - **Personas** (`/admin/personas`): solo para administradores; «Ver como» (solo lectura) y «Actuar como» (con motivo y confirmación), ambos auditados.
@@ -41,7 +41,7 @@ Detalle completo en `deploy/pruebas/README.md`.
 - El menú principal tras la pantalla de inicio (`Form0BDOpciones`) es el modelo de la barra lateral: Tareas, Búsqueda de expedientes, Alta AM/Lote/Exp, Entidades, Gestión batch E2E y Abrir como técnico.
 - El gestor de entidades (`Form0BDGestorEntidades`) abre un formulario `*Gestion` por catálogo, todos con el mismo patrón: un filtro de texto (`InStr`, «contiene») y una lista; Empresas muestra además el CIF. Alta, edición y baja quedan fuera del MVP.
 - Hitos, modificados, anualidades, garantías y el órgano de un expediente son datos de cada expediente (pestañas de la ficha), no secciones del menú.
-- `FormExpedientesGestion` tiene 14 criterios en 3 bandas, que se aplican al cambiar, sin botón Buscar. Sus valores por defecto son Ámbito = DEFENSA y Post-AGEDO = No.
+- `FormExpedientesGestion` tiene 14 criterios en 3 bandas, que se aplican al cambiar, sin botón Buscar. Sus valores por defecto son Ámbito = DEFENSA y Post-AGEDO = Sólo.
 - El legacy muestra AM más expedientes individuales, Lotes y Basados en tres listas que se acotan por selección; la web los muestra como un árbol sobre `idexpedientepadre`.
 - El menú de técnicos ofrece Búsqueda Simplificada (`FormExpedientesGestionTecnica`: 5 criterios, una lista) y Búsqueda Completa.
 - El catálogo de funciones 2026-011 conserva 143 funciones reales; las 42 que son solo de interfaz o de Access se excluyen, con su motivo en `src/server/catalogo/expedientes.json`.
