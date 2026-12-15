@@ -7,8 +7,11 @@ import { Icon, type NombreIcono } from "./Icon";
 // El menú principal del legacy tras el splash (Form0BDOpciones). Hitos, modificados, anualidades,
 // garantías y órganos son datos de cada expediente (pestañas de la ficha), no secciones del menú.
 // El MVP es de solo lectura: lo que escribe o abre otro formulario llegará más adelante.
-const PROXIMAMENTE: { nombre: string; icono: NombreIcono; nota: string }[] = [
+// Las entradas van en el orden del legacy; las que tienen `ruta` ya existen en la web.
+const MENU: { nombre: string; icono: NombreIcono; nota?: string; ruta?: string; admin?: true }[] = [
   { nombre: "Alta AM/Lote/Exp", icono: "edit", nota: "Próximamente · MVP de solo lectura" },
+  // Como en el legacy, el gestor de entidades solo se habilita a las personas administradoras.
+  { nombre: "Entidades", icono: "org", ruta: "/entidades", admin: true },
   { nombre: "Gestión batch E2E", icono: "batch", nota: "Próximamente · MVP de solo lectura" },
   { nombre: "Abrir como técnico", icono: "shield", nota: "Próximamente" },
 ];
@@ -25,7 +28,6 @@ export function Sidebar({ me }: { me: Me }) {
   const enTareas = pathname === "/" || pathname === "/bandeja";
   const enCuestionario = pathname === "/catalogo";
   const enResultados = pathname === "/catalogo/resultados";
-  const enEntidades = pathname === "/entidades" || pathname.startsWith("/entidades/");
   const enBusqueda = pathname === "/expedientes" || pathname.startsWith("/expedientes/");
 
   return (
@@ -52,23 +54,33 @@ export function Sidebar({ me }: { me: Me }) {
             <span>Búsqueda de expedientes</span>
           </Link>
         </li>
-        <li>
-          <Link className="sl" to="/entidades" aria-current={enEntidades ? "page" : undefined}>
-            <Icon nombre="org" />
-            <span>Entidades</span>
-          </Link>
-        </li>
-        {PROXIMAMENTE.map(({ nombre, icono, nota }) => (
-          <li key={nombre}>
-            <span className="sl off" aria-disabled="true">
-              <Icon nombre={icono} />
-              <span className="sl-t">
-                {nombre}
-                <small>{nota}</small>
-              </span>
-            </span>
-          </li>
-        ))}
+        {MENU.map(({ nombre, icono, nota, ruta, admin }) => {
+          const permitida = !admin || me.esAdmin;
+          return (
+            <li key={nombre}>
+              {ruta && permitida ? (
+                <Link
+                  className="sl"
+                  to={ruta}
+                  aria-current={
+                    pathname === ruta || pathname.startsWith(`${ruta}/`) ? "page" : undefined
+                  }
+                >
+                  <Icon nombre={icono} />
+                  <span>{nombre}</span>
+                </Link>
+              ) : (
+                <span className="sl off" aria-disabled="true">
+                  <Icon nombre={icono} />
+                  <span className="sl-t">
+                    {nombre}
+                    <small>{permitida ? nota : "Solo personas administradoras"}</small>
+                  </span>
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ul>
       <p className="eyebrow sd-tit">Migración</p>
       <ul>

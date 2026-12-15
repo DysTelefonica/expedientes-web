@@ -3,7 +3,7 @@ import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sembrar } from "../src/server/seed-datos.js";
 import { CLAVES_ENTIDAD, type ListaEntidad, listaEntidadSchema } from "../src/shared/entidades.js";
-import { crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
+import { crearApp, limpiarEstado, MARTA, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 let bd: BdTemporal;
@@ -28,7 +28,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await limpiarEstado(bd.db);
   app = await crearApp(bd);
-  cookie = await sesionDe(app, TRAMITADORA);
+  cookie = await sesionDe(app, MARTA);
 });
 afterEach(async () => {
   await app.close();
@@ -44,6 +44,16 @@ describe("GET /api/entidades/:clave", () => {
   it("sin sesión responde 401", async () => {
     const res = await app.inject({ method: "GET", url: "/api/entidades/comerciales" });
     expect(res.statusCode).toBe(401);
+  });
+
+  it("como en el legacy, solo lo ven las personas administradoras", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/entidades/comerciales",
+      headers: await sesionDe(app, TRAMITADORA),
+    });
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toEqual({ error: "Solo las personas administradoras pueden hacer esto." });
   });
 
   it.each(CLAVES_ENTIDAD)("lista el catálogo %s sembrado", async (clave) => {

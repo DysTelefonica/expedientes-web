@@ -8,6 +8,7 @@ import {
   type ListaEntidad,
 } from "../shared/entidades.js";
 import { contiene } from "./busqueda.js";
+import { exigirAdmin } from "./catalogo.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta, plegar } from "./expedientes.js";
 
@@ -33,9 +34,13 @@ const TABLAS: Record<ClaveEntidad, { tabla: string; id: string; nombre: string }
   },
 };
 
-/** Gestor de entidades (legacy `Form0BDGestorEntidades`): consulta y búsqueda en solo lectura. */
+/**
+ * Gestor de entidades (legacy `Form0BDGestorEntidades`): consulta y búsqueda en solo lectura.
+ * Como en el legacy, solo para las personas administradoras.
+ */
 export function registrarEntidades(app: FastifyInstance, db: Kysely<Database>) {
   app.get<{ Params: { clave: string } }>("/api/entidades/:clave", async (request, reply) => {
+    if (!exigirAdmin(request, reply)) return reply;
     const clave = claveEntidadSchema.safeParse(request.params.clave);
     if (!clave.success) return reply.code(404).send({ error: "Catálogo desconocido." });
     const consulta = consultaEntidadSchema.safeParse(request.query);

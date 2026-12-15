@@ -5,6 +5,7 @@ import type { Me } from "../shared/auth";
 import { CLAVES_ENTIDAD, claveEntidadSchema, NOMBRE_ENTIDAD } from "../shared/entidades";
 import { fetchEntidad } from "./api";
 import { Icon } from "./Icon";
+import { SinAcceso } from "./SinAcceso";
 
 const n = (x: number) => x.toLocaleString("es-ES");
 const texto = (valor: string | null | undefined) =>
@@ -12,7 +13,8 @@ const texto = (valor: string | null | undefined) =>
 
 /**
  * Gestor de entidades (legacy `Form0BDGestorEntidades`): los catálogos a la izquierda y la lista
- * del elegido a la derecha, con el filtro del legacy (contiene, con Intro o «Buscar»). Solo lectura.
+ * del elegido a la derecha, con el filtro del legacy (contiene, con Intro o «Buscar»). Solo lectura
+ * y, como en el legacy, solo para las personas administradoras.
  */
 export function Entidades({ me }: { me: Me }) {
   const { clave: claveUrl } = useParams();
@@ -26,10 +28,11 @@ export function Entidades({ me }: { me: Me }) {
   const lista = useQuery({
     queryKey: ["entidades", me.usuario.id, claveUrl, q],
     queryFn: () => fetchEntidad(clave.data ?? "comerciales", q),
-    enabled: clave.success,
+    enabled: me.esAdmin && clave.success,
     placeholderData: keepPreviousData,
   });
 
+  if (!me.esAdmin) return <SinAcceso />;
   if (!claveUrl) return <Navigate to={`/entidades/${CLAVES_ENTIDAD[0]}`} replace />;
 
   const buscar = (e: FormEvent) => {
