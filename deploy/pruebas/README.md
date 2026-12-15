@@ -44,19 +44,27 @@ Abre `https://<subdominio>/api/healthz` en el navegador: devuelve `{"status":"ok
 
 ## Reiniciar los datos
 
-No hay copias de seguridad: los datos son sintéticos y se resiembran.
-
 ```powershell
-docker compose down -v   # para todo y borra el volumen de PostgreSQL
-.\actualizar.ps1         # levanta, migra y, al estar la BD vacía, vuelve a sembrar
+.\reiniciar-datos.ps1
 ```
 
-Es también la forma de aplicar un cambio en `.env` de las contraseñas o los correos de la siembra, o datos sintéticos nuevos de una versión: la tarea programada no resiembra una BD que ya tiene usuarios.
+Borra la base de datos y la vuelve a sembrar, **conservando las respuestas del catálogo de funciones** (`expedientes.catalogo_respuestas` y `expedientes.catalogo_cierres`), que son lo único real que hay en pruebas. El script:
 
-(La tarea programada también lo haría sola en la siguiente vuelta.)
+1. Exporta el catálogo a `respaldos\catalogo-AAAAMMDD-HHMMSS.json`, junto al script. Si el respaldo falla o no es válido, se detiene antes de borrar nada.
+2. Ejecuta `docker compose down -v` y `.\actualizar.ps1` (levanta, migra y siembra).
+3. Importa el respaldo, identificando a cada persona por su correo (los ids pueden cambiar al resembrar), en una sola transacción y sin duplicar si se repite. Si algún correo del respaldo no existe en la base nueva (por ejemplo, tras cambiar `SEED_TRAMITADORA_EMAIL` o `SEED_ADMIN_EMAIL`), la importación se niega y no escribe nada.
+4. Muestra los recuentos de respuestas y cierres restaurados.
+
+Los respaldos no se borran nunca; contienen datos de personas reales, así que `respaldos\` no se versiona ni se comparte. Si la importación falla, el script indica la ruta del respaldo; tras corregir la causa se reintenta solo ese paso:
+
+```powershell
+.\reiniciar-datos.ps1 -SoloImportar .\respaldos\catalogo-AAAAMMDD-HHMMSS.json
+```
+
+Es también la forma de aplicar un cambio en `.env` de las contraseñas o los correos de la siembra, o datos sintéticos nuevos de una versión: la tarea programada no resiembra una BD que ya tiene usuarios. (La tarea programada también resembraría sola una BD vacía en su siguiente vuelta, pero sin restaurar el catálogo: no uses `docker compose down -v` a mano.)
 
 ## Notas de seguridad
 
 - PostgreSQL y la app no publican puertos; solo se llega por NPM.
-- `.env` y `logs\` no se versionan; los registros no incluyen secretos (se enmascaran los valores de `.env`).
+- `.env`, `logs\` y `respaldos\` no se versionan; los registros no incluyen secretos (se enmascaran los valores de `.env`).
 - Los usuarios sembrados son una lista cerrada con las contraseñas de `SEED_PASSWORD` (tramitadoras) y `SEED_ADMIN_PASSWORD` (administradores); la contraseña pública de desarrollo no se usa aquí.
