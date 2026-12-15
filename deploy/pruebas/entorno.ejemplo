@@ -21,6 +21,12 @@ SEED_PASSWORD=sustituir-por-un-secreto-generado
 # Administradores (los 2 usuarios con «Ver como»):
 SEED_ADMIN_PASSWORD=sustituir-por-otro-secreto-generado
 
+# Opcional: correos de acceso de la tramitadora y de la administradora de demostracion.
+# Sin ellos se usan carla.cervera@ejemplo.test y marta.iglesias@ejemplo.test. Se aplican al
+# sembrar (primera instalacion o resiembra manual, ver README).
+SEED_TRAMITADORA_EMAIL=
+SEED_ADMIN_EMAIL=
+
 # Obligatorio detrás de Nginx Proxy Manager: sin él todas las peticiones llegan con la IP del
 # proxy (el límite de intentos por IP bloquearía a todos) y la cookie no saldría con Secure.
 TRUST_PROXY=1

@@ -160,11 +160,20 @@ try {
         # valor los hereda, asi que ni viajan por la linea de ordenes ni quedan en el contenedor app.
         $env:SEED_PASSWORD = $pwTramitadoras
         $env:SEED_ADMIN_PASSWORD = $pwAdmins
+        $argsSiembra = @('compose', 'exec', '-T', '-e', 'ALLOW_DEV_SEED=1', '-e', 'SEED_REQUIRE_PASSWORD=1', '-e', 'SEED_PASSWORD',
+            '-e', 'SEED_ADMIN_PASSWORD')
+        # Correos opcionales de la tramitadora y la administradora de demostracion.
+        foreach ($nombre in 'SEED_TRAMITADORA_EMAIL', 'SEED_ADMIN_EMAIL') {
+            $valor = LeerEnv $nombre
+            if ($valor) {
+                Set-Item -Path "Env:\$nombre" -Value $valor
+                $argsSiembra += @('-e', $nombre)
+            }
+        }
         try {
-            InvocarDocker @('compose', 'exec', '-T', '-e', 'ALLOW_DEV_SEED=1', '-e', 'SEED_REQUIRE_PASSWORD=1', '-e', 'SEED_PASSWORD',
-                '-e', 'SEED_ADMIN_PASSWORD', 'app', 'node', 'dist/server/seed.js') | Out-Null
+            InvocarDocker ($argsSiembra + @('app', 'node', 'dist/server/seed.js')) | Out-Null
         } finally {
-            Remove-Item Env:\SEED_PASSWORD, Env:\SEED_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+            Remove-Item Env:\SEED_PASSWORD, Env:\SEED_ADMIN_PASSWORD, Env:\SEED_TRAMITADORA_EMAIL, Env:\SEED_ADMIN_EMAIL -ErrorAction SilentlyContinue
         }
         Log 'Siembra terminada.'
     } elseif ($recreado) {

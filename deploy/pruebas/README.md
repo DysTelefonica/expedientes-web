@@ -14,6 +14,7 @@ Despliegue continuo en la máquina de pruebas (Windows 10 con Docker Desktop y N
 2. Crea `.env` copiando `entorno.ejemplo` (en la misma carpeta; no se versiona) y rellénalo. La receta para generar cada secreto está en `entorno.ejemplo`.
    - `SESSION_SECRET`, `POSTGRES_PASSWORD`, `SEED_PASSWORD`, `SEED_ADMIN_PASSWORD`: uno distinto cada uno.
    - `SEED_PASSWORD` es la contraseña de las tramitadoras sintéticas y `SEED_ADMIN_PASSWORD` la de los 2 administradores (≥ 12 caracteres y distintas entre sí). Sin ellas la siembra se niega a ejecutarse. Solo las lee `actualizar.ps1` para la siembra; no se pasan al contenedor de la app.
+   - `SEED_TRAMITADORA_EMAIL` y `SEED_ADMIN_EMAIL` (opcionales): el correo con el que entran la tramitadora y la administradora de demostración (por defecto `carla.cervera@ejemplo.test` y `marta.iglesias@ejemplo.test`). Distintos entre sí y de los demás usuarios sembrados. Se aplican al sembrar: en la primera instalación o al reiniciar los datos.
    - `TRUST_PROXY=1`: **obligatorio detrás de NPM**. Sin él la app ve la IP del proxy en lugar de la del cliente, así que el límite de intentos por IP se aplica a todos a la vez, y la cookie `Secure` de sesión no se emite correctamente porque la app cree que la conexión no es HTTPS. No lo quites.
    - `NPM_NETWORK`: el nombre de la red de NPM. Búscalo con `docker network ls` (el de la red a la que está unido el contenedor de NPM).
 3. Primer arranque, desde esta carpeta:
@@ -49,6 +50,8 @@ No hay copias de seguridad: los datos son sintéticos y se resiembran.
 docker compose down -v   # para todo y borra el volumen de PostgreSQL
 .\actualizar.ps1         # levanta, migra y, al estar la BD vacía, vuelve a sembrar
 ```
+
+Es también la forma de aplicar un cambio en `.env` de las contraseñas o los correos de la siembra, o datos sintéticos nuevos de una versión: la tarea programada no resiembra una BD que ya tiene usuarios.
 
 (La tarea programada también lo haría sola en la siguiente vuelta.)
 
