@@ -32,6 +32,7 @@ Expedientes web: versión web de solo lectura de la aplicación de expedientes (
 ## Coordinación
 
 - Este repositorio pertenece a la migración de Access a web, que lidera la sesión SANEAMIENTO; ella lleva las fichas de certificación de cada aplicación en el blueprint.
+- El plan de referencia (mapa de capacidades del legacy, estado de cada función y fases de lo que queda) es [docs/roadmap.md](docs/roadmap.md): se actualiza en el mismo PR que cambia el estado de una capacidad.
 - A SANEAMIENTO se le consultan solo decisiones: cambios en `expedientes_legacy`, escribir en tablas legacy, certificación, otras aplicaciones, identidad entre aplicaciones (Lanzadera) y reglas del contrato. El comportamiento del legacy se investiga por cuenta propia (véase «Investigar el legacy»).
 - Cómo: con la herramienta de mensajes entre sesiones del orquestador, a la sesión que indique quien te asigna el trabajo (su id no se escribe en el repo).
 - Informa a esa persona en español rioplatense (voseo).
