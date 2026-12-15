@@ -64,6 +64,12 @@ const nodoSchema: z.ZodType<NodoSuministrador> = z.lazy(() =>
   }),
 );
 
+export const suministradoresSchema = z.object({
+  organo: z.string().nullable(),
+  nodos: z.array(nodoSchema),
+});
+export type Suministradores = z.infer<typeof suministradoresSchema>;
+
 export const fichaSchema = z.object({
   id: z.number().int(),
   codigo: z.string(),
@@ -97,7 +103,7 @@ export const fichaSchema = z.object({
       }),
     ),
   }),
-  suministradores: z.object({ organo: z.string().nullable(), nodos: z.array(nodoSchema) }),
+  suministradores: suministradoresSchema,
   hitos: z.array(
     z.object({
       id: z.number().int(),

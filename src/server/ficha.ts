@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { type Kysely, type RawBuilder, sql } from "kysely";
+import { type Kysely, type QueryExecutorProvider, type RawBuilder, sql } from "kysely";
 import {
   type Campo,
   type Ficha,
@@ -114,7 +114,7 @@ const campos = (defs: Definicion[], fila: Record<string, string | number | null>
 
 const esSi = (valor: string | null) => valor?.toLowerCase() === "sí";
 
-type FilaSuministrador = {
+export type FilaSuministrador = {
   id: number;
   suministradorId: number;
   nombre: string;
@@ -126,12 +126,31 @@ type FilaSuministrador = {
   consorciopropio: string | null;
 };
 
+/** Las relaciones de un expediente con su empresa, para pintar el árbol (también dentro de una transacción). */
+export async function filasSuministradores(
+  db: QueryExecutorProvider,
+  id: number,
+): Promise<FilaSuministrador[]> {
+  const { rows } = await sql<FilaSuministrador>`
+    SELECT x.idexpedientesuministrador AS id, x.idsuministrador AS "suministradorId",
+           coalesce(s.nombre, s.nemotecnico, '') AS nombre, s.nemotecnico, s.cif,
+           x.contratistaprincipal AS principal, x.idpadre,
+           nullif(x.descripcon, '') AS descripcion, s.consorciopropio
+    FROM expedientes_legacy.tbexpedientessuministradores x
+    JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
+    WHERE x.idexpediente = ${id} ORDER BY x.idexpedientesuministrador`.execute(db);
+  return rows;
+}
+
 /**
  * Árbol por `idpadre`; las raíces son contratistas principales (varios = UTE) o participaciones.
  * Una fila con un padre inexistente es una raíz; un ciclo en `idpadre` se corta en la fila que lo
  * cierra (que pasa a raíz) y se avisa por `aviso`: cada fila sale una sola vez.
  */
-function arbol(filas: FilaSuministrador[], aviso: (mensaje: string) => void): NodoSuministrador[] {
+export function arbol(
+  filas: FilaSuministrador[],
+  aviso: (mensaje: string) => void,
+): NodoSuministrador[] {
   const nodos = new Map<number, NodoSuministrador>();
   for (const f of filas) {
     nodos.set(f.id, {
@@ -240,14 +259,7 @@ export function registrarFicha(app: FastifyInstance, db: Kysely<Database>): void
                         + coalesce(biexenta, 0))::numeric, 2)::float8 AS presupuesto
           FROM expedientes_legacy.tbexpedientesanualidades
           WHERE idexpediente = ${id} ORDER BY "año", idanualidad`.execute(db),
-        sql<FilaSuministrador>`
-          SELECT x.idexpedientesuministrador AS id, x.idsuministrador AS "suministradorId",
-                 coalesce(s.nombre, s.nemotecnico, '') AS nombre, s.nemotecnico, s.cif,
-                 x.contratistaprincipal AS principal, x.idpadre,
-                 nullif(x.descripcon, '') AS descripcion, s.consorciopropio
-          FROM expedientes_legacy.tbexpedientessuministradores x
-          JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
-          WHERE x.idexpediente = ${id} ORDER BY x.idexpedientesuministrador`.execute(db),
+        filasSuministradores(db, id),
         sql<Ficha["hitos"][number]>`
           SELECT idhitoexpediente AS id, descripcion, ${dia("fechahito")} AS fecha,
                  ${dia("fechagarantiahito")} AS "finGarantia", importe
@@ -288,7 +300,7 @@ export function registrarFicha(app: FastifyInstance, db: Kysely<Database>): void
       },
       suministradores: {
         organo: (general.find((c) => c.clave === "organo")?.valor as string | null) ?? null,
-        nodos: arbol(sums.rows, (m) => request.log.warn({ expediente: id }, m)),
+        nodos: arbol(sums, (m) => request.log.warn({ expediente: id }, m)),
       },
       hitos: hitos.rows,
       modificados: mods.rows,
