@@ -71,7 +71,14 @@ export type Respuesta = z.infer<typeof respuestaSchema>;
 /** Cuerpo de `PUT /api/catalogo/respuestas/:funcionId`: el estado completo de la función. */
 export const guardarRespuestaSchema = z.object({
   decision: decisionSchema.nullable(),
-  comentario: z.string().trim().max(COMENTARIO_MAX).default(""),
+  comentario: z
+    .string()
+    .trim()
+    .max(COMENTARIO_MAX)
+    // Sin caracteres de control (NUL, que Postgres rechaza, escape…), como el motivo de una
+    // suplantación; el comentario es multilínea, así que se permiten tabulador y saltos de línea.
+    .refine((c) => !/[^\P{Cc}\t\n\r]/u.test(c))
+    .default(""),
 });
 export type GuardarRespuesta = z.input<typeof guardarRespuestaSchema>;
 

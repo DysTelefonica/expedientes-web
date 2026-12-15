@@ -197,6 +197,24 @@ describe("PUT /api/catalogo/respuestas/:funcionId", () => {
       { decision: "queda", comentario: "x".repeat(2001) },
     ],
     ["un comentario que no es texto", "EXP-008", { decision: "queda", comentario: 3 }],
+    ["un comentario con un carácter NUL", "EXP-008", { decision: "queda", comentario: "a\u0000b" }],
+    [
+      "un comentario con otro carácter de control",
+      "EXP-008",
+      { decision: null, comentario: "a\u001bb" },
+    ],
+    ["un id en minúsculas", "exp-008", { decision: "queda", comentario: "" }],
+    ["un id sin ceros", "EXP-8", { decision: "queda", comentario: "" }],
+    ["un id con espacios", "EXP-008%20", { decision: "queda", comentario: "" }],
+    [
+      "un id con un intento de inyección",
+      "EXP-008'%20OR%20'1'='1",
+      { decision: "queda", comentario: "" },
+    ],
+    ["un cuerpo que es una lista", "EXP-008", []],
+    ["un cuerpo que es null", "EXP-008", null],
+    ["un cuerpo vacío", "EXP-008", {}],
+    ["una decisión que no es texto", "EXP-008", { decision: 1, comentario: "" }],
   ])("responde 400 con %s y no guarda nada", async (_caso, funcion, payload) => {
     const res = await guardar(await sesionDe(app, TRAMITADORA), funcion, payload);
     expect(res.statusCode).toBe(400);
@@ -204,9 +222,59 @@ describe("PUT /api/catalogo/respuestas/:funcionId", () => {
     expect(await nada()).toEqual({ respuestas: [], cierres: [] });
   });
 
+  it("conserva los saltos de línea de un comentario", async () => {
+    const res = await guardar(await sesionDe(app, TRAMITADORA), "EXP-008", {
+      decision: null,
+      comentario: "uno\r\ndos\n\ttres",
+    });
+    expect(res.statusCode).toBe(200);
+    expect(await respuestas()).toMatchObject([{ comentario: "uno\r\ndos\n\ttres" }]);
+  });
+
   it("responde 401 sin sesión y no guarda nada", async () => {
     const res = await guardar(undefined, "EXP-008", { decision: "queda", comentario: "" });
     expect(res.statusCode).toBe(401);
+    expect(await nada()).toEqual({ respuestas: [], cierres: [] });
+  });
+
+  it.each([
+    ["una cookie que no es de sesión", { cookie: "sid=basura" }],
+    ["una cookie vacía", { cookie: "" }],
+  ])("responde 401 con %s en las tres rutas y no guarda nada", async (_caso, headers) => {
+    const cuerpo = { decision: "queda", comentario: "" };
+    expect((await leer(headers as Cabeceras)).statusCode).toBe(401);
+    expect((await guardar(headers as Cabeceras, "EXP-008", cuerpo)).statusCode).toBe(401);
+    expect((await terminar(headers as Cabeceras, { terminado: true })).statusCode).toBe(401);
+    expect(await nada()).toEqual({ respuestas: [], cierres: [] });
+  });
+
+  it("responde 415 a un cuerpo form-urlencoded y no guarda nada", async () => {
+    const headers = await sesionDe(app, TRAMITADORA);
+    const res = await app.inject({
+      method: "PUT",
+      url: "/api/catalogo/respuestas/EXP-008",
+      headers: { ...headers, "content-type": "application/x-www-form-urlencoded" },
+      payload: "decision=queda&comentario=",
+    });
+    expect(res.statusCode).toBe(415);
+    const cierre = await app.inject({
+      method: "PUT",
+      url: "/api/catalogo/terminado",
+      headers: { ...headers, "content-type": "application/x-www-form-urlencoded" },
+      payload: "terminado=true",
+    });
+    expect(cierre.statusCode).toBe(415);
+    expect(await nada()).toEqual({ respuestas: [], cierres: [] });
+  });
+
+  it("responde 400 a un JSON mal formado y no guarda nada", async () => {
+    const res = await app.inject({
+      method: "PUT",
+      url: "/api/catalogo/respuestas/EXP-008",
+      headers: { ...(await sesionDe(app, TRAMITADORA)), "content-type": "application/json" },
+      payload: '{"decision": "queda",',
+    });
+    expect(res.statusCode).toBe(400);
     expect(await nada()).toEqual({ respuestas: [], cierres: [] });
   });
 });
