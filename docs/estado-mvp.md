@@ -36,6 +36,13 @@ El menú lateral es el principal del legacy (véase «Hallazgos del legacy»); l
 - Permisos de producto: como en el legacy, hay dos, **Tramitador** (el `EsAdministrador` de la aplicación Expedientes: control total del producto) y **Técnico** (solo lectura). Los perfiles guardados no cambian; `src/shared/perfil.ts` los traduce (`permisoDe`, `esTramitador`): Tramitación y Responsable son Tramitador, y Consulta es Técnico. El administrador de plataforma (`es_admin`) es otra cosa: solo «Ver como» / «Actuar como», la gestión de personas y los resultados del catálogo de funciones.
 - Suplantación: solo administradores, nunca sobre otro administrador ni sobre la propia cuenta; «ver» es solo lectura; «actuar» exige motivo y la cabecera `X-Confirmar-Actuar`; se audita con la identidad del sujeto y la del actor. En producción se iniciará solo desde la Lanzadera.
 
+## Observabilidad
+
+- Logging estructurado transversal en `src/server/logging/`, pensado para ingestión en Elasticsearch y análisis en Kibana: emite siempre JSON válido de una sola línea en formato compatible con ECS (`stdout` para `DEBUG`/`INFO`/`WARN`, `stderr` para `ERROR`/`FATAL`), con nivel configurable mediante `LOG_LEVEL` (`INFO` por defecto; `DEBUG` solo por activación explícita), `SERVICE_NAME`, `SERVICE_ENV` y `LOG_SLOW_QUERY_MS` (`200` ms por defecto).
+- Trazabilidad extremo a extremo con `AsyncLocalStorage`: lee `X-Correlation-ID` (o `X-Request-ID`) o genera un UUID v4, lo devuelve en la respuesta y lo propaga en llamadas salientes (`tracedFetch`, `getOutgoingTraceHeaders`) junto a `trace.id`, `span.id` y `request.id`. El plugin Fastify registra `request.start`, `request.end` (con `event.duration_ms`) y `error`; el manejador de Kysely registra errores SQL (`ERROR`), consultas lentas (`WARN`) y trazas normales (`DEBUG`).
+- Auditoría y redacción centralizada: `app.observability.audit(...)`, `measureDependency(...)` y `measureBlock(...)` instrumentan autenticación, suplantación (sujeto y actor), borrado y exportación a Excel. `redact.ts` sustituye contraseñas, tokens, JWT, cabeceras `Authorization`/`Cookie`, credenciales en URLs y PII por `[REDACTED]` y neutraliza separadores Unicode de línea.
+- Guía obligatoria para cualquier capacidad nueva en [.agents/skills/observabilidad-logging/SKILL.md](../.agents/skills/observabilidad-logging/SKILL.md).
+
 ## Despliegue
 
 Detalle completo en `deploy/pruebas/README.md`.
