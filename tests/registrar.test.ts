@@ -1338,5 +1338,6 @@ describe("ContratistaPrincipal: la única columna que Registrar no pasa a NULL (
     await sql`UPDATE expedientes_legacy.tbexpedientes SET contratistaprincipal = NULL
       WHERE idexpediente = ${IND}`.execute(bd.db);
     await rechaza(IND, { titulo: "" }, 409, "El título del expediente es obligatorio");
+    expect((await fila(IND)).contratistaprincipal).toBeNull();
   });
 });
