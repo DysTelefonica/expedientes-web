@@ -49,9 +49,14 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  * tabla. Las listas de tareas de la web son consultas (`tareas.ts`), así que no necesitan nada.
  *
  * Lo que Registrar escribe y esta operación no, porque la cabecera no lo edita y quedaría igual:
- * IDExpedientePadre, EsAM, EsLote, EsBasado, EsExpediente (:112-157, sus valores solo son «Sí»/«No»
- * tras MotivoNoOK) y ContratistaPrincipal (:403-407, se guarda tal como está). AplicaTareaS4H solo se
+ * IDExpedientePadre y EsAM, EsLote, EsBasado, EsExpediente (:112-157, con valor vacío van a NULL, pero
+ * tras MotivoNoOK las banderas son «Sí»/«No» y el padre es el guardado). AplicaTareaS4H solo se
  * escribe si tiene valor (:398-400), como el legacy.
+ *
+ * ContratistaPrincipal es la única columna que Registrar escribe sin «vacío = NULL»: se guarda tal como
+ * llega en el DTO, incluida la cadena vacía (:402-406, comentario del operador 2026-10-16). El DTO la
+ * carga con `Nz(campo, "")` (`constructor.getExpediente`), así que un NULL pasa a '' al guardar y
+ * «Sí»/«No» no cambian (decisión de SANEAMIENTO).
  *
  * Concurrencia: el legacy no tiene control optimista (gana la última escritura); aquí solo se bloquea
  * la fila durante la transacción, sin comparar versiones.
@@ -364,6 +369,7 @@ export function registrarRegistrar(
       ),
       sql`estado = ${dia("estado")}`,
       sql`codigoactividad = ${dia("codigoactividad")}`,
+      sql`contratistaprincipal = coalesce(contratistaprincipal, '')`,
       // Solo se escribe si tiene valor (:398-400).
       ...(dia("aplicatareas4h") === null ? [] : [sql`aplicatareas4h = ${dia("aplicatareas4h")}`]),
     ];

@@ -155,15 +155,15 @@ export const ESTADOS = [
 /** `EnumEstados` (`modules/Variables Globales.bas:200`). */
 export type EstadoCalculado = (typeof ESTADOS)[number];
 
+/** El error de tipos de `GetESTADOCalculado` (`FUNCIONES UTILES.bas:4964`): una regla del legacy, no un fallo. */
+export class ErrorEstadoLegacy extends Error {}
+
 /**
  * `GetESTADOCalculado` (`modules/FUNCIONES UTILES.bas:4878-4966`; el error, `:4964`) con `hoy` (`Date`) como
  * `YYYY-MM-DD`. Usa el `fechafingarantia` de la cabecera, no el recalculado, como el legacy. Si ya
  * pasó la fecha final y no hay fin de garantía, `CDate("")` falla en el legacy (error 13) y aquí
  * se lanza ese mismo error, con el texto que el legacy deja en `p_Error`.
  */
-/** El error de tipos de `GetESTADOCalculado` (`FUNCIONES UTILES.bas:4964`): una regla del legacy, no un fallo. */
-export class ErrorEstadoLegacy extends Error {}
-
 export function estadoCalculado(c: CabeceraExpediente, hoy: string): EstadoCalculado {
   if (igual(c.aplicaestado, "No")) return "NoAPlica"; // :4886-4892 (cualquier otro valor sigue a las fechas)
   if (fechasIrregulares(c) !== null) return "Desconocido"; // :4897-4904

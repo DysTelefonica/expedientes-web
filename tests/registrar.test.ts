@@ -523,7 +523,6 @@ describe("guardar la cabecera", () => {
       "eslote",
       "esbasado",
       "esexpediente",
-      "contratistaprincipal",
       "ordinale2e",
       "hashactual",
       "hashultimaexportacion",
@@ -1238,5 +1237,106 @@ describe("lo que ya existía sigue igual", () => {
     const res = await app.inject({ method: "GET", url: url(IND), headers: cookie });
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json()).toMatchObject({ titulo: "Visible en la ficha", estado: "Perdido" });
+  });
+});
+
+/** Huella de todo lo que Registrar puede tocar (md5 del JSON de las tres tablas). */
+async function huella(): Promise<string> {
+  const { rows } = await sql<{ h: string }>`SELECT md5(
+      coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY idexpediente) FROM expedientes_legacy.tbexpedientes e)::text, '') ||
+      coalesce((SELECT jsonb_agg(to_jsonb(c) ORDER BY idexpediente) FROM expedientes_legacy.tbexpedientesconentidades c)::text, '') ||
+      coalesce((SELECT jsonb_agg(to_jsonb(u) ORDER BY id) FROM expedientes_legacy.tbultimocambio u)::text, '')) AS h`.execute(
+    bd.db,
+  );
+  return (rows[0] as { h: string }).h;
+}
+
+describe("sondas del verificador independiente", () => {
+  async function sinEfecto(
+    id: number,
+    cambios: Record<string, unknown> | null,
+    estado: number,
+    mensaje: string | RegExp,
+  ) {
+    const antes = await huella();
+    const res = await registrar(id, cambios);
+    expect(res.statusCode, res.body).toBe(estado);
+    if (typeof mensaje === "string") expect(res.json().error).toBe(mensaje);
+    else expect(res.json().error).toMatch(mensaje);
+    expect(await huella()).toBe(antes);
+  }
+
+  it("P1: cada validación rechaza con su mensaje literal y no cambia nada", async () => {
+    const casos: [Record<string, unknown>, string][] = [
+      [{ titulo: "" }, "El título del expediente es obligatorio"],
+      [{ aplicaestado: "" }, "APLICAESTADO se ha de rellenar"],
+      [{ agedys: null }, "Se ha de indicar si aplica a AGEDYS"],
+      [{ ambito: "" }, "Se ha de indicar un ámbito (Defensa, Fuera o HPS)"],
+      [{ ordinal: "abc" }, "El ordinal ha de ser un valor numérico"],
+      [{ codexp: "" }, "El código de Expediente es obligatorio (salvo para Lotes)"],
+      [{}, "Ningún cambio que guardar"],
+    ];
+    for (const [cambios, mensaje] of casos) await sinEfecto(IND, cambios, 409, mensaje);
+  });
+
+  it("P2: el ámbito se guarda tal cual y HPS se reconoce sin distinguir mayúsculas", async () => {
+    let res = await registrar(IND, { ambito: "OTRO" });
+    expect(res.statusCode, res.body).toBe(200);
+    expect((await fila(IND)).ambito).toBe("OTRO");
+    res = await registrar(IND, { ambito: "hps", hpsaplica: "No" });
+    expect(res.statusCode, res.body).toBe(200);
+    const f = await fila(IND);
+    expect([f.ambito, f.hpsaplica]).toEqual(["hps", "Sí"]);
+  });
+
+  it("P3: un ordinal escrito sin cero avisa del hermano que lo tiene con dos cifras", async () => {
+    const res = await registrar(LOTE_A, { ...CUERPO_LOTE_A, ordinal: "2" });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().avisos).toEqual(["El número ya ha sido usado para el Expediente : LOTE/B"]);
+    expect((await fila(LOTE_A)).ordinal).toBe("02");
+  });
+
+  it("P4: el título de otro expediente en mayúsculas se rechaza", async () => {
+    await sinEfecto(
+      IND,
+      { titulo: "OTRO TÍTULO" },
+      409,
+      `El Título ya existe en el Expediente ID: ${OTRO}`,
+    );
+  });
+
+  it("P5: una fecha imposible y una clave desconocida dan 400 sin cambiar nada", async () => {
+    await sinEfecto(IND, { fechaoferta: "2026-02-30" }, 400, /^Parámetros no válidos: /);
+    await sinEfecto(IND, { clave_desconocida: 1 }, 400, /^Parámetros no válidos: /);
+  });
+});
+
+describe("ContratistaPrincipal: la única columna que Registrar no pasa a NULL (ExpedienteOperaciones.cls:402-406)", () => {
+  it.each([
+    [null, ""],
+    ["", ""],
+    ["Sí", "Sí"],
+    ["No", "No"],
+  ])("guardado %j → %j", async (antes, despues) => {
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET contratistaprincipal = ${antes}
+      WHERE idexpediente = ${IND}`.execute(bd.db);
+    const res = await registrar(IND, { titulo: "Contratista" });
+    expect(res.statusCode, res.body).toBe(200);
+    expect((await fila(IND)).contratistaprincipal).toBe(despues);
+  });
+
+  it("una columna de texto que sí va a NULL no se vuelve cadena vacía", async () => {
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET contratistaprincipal = NULL, codexplargo = 'X'
+      WHERE idexpediente = ${IND}`.execute(bd.db);
+    expect((await registrar(IND, { codexplargo: "" })).statusCode).toBe(200);
+    const f = await fila(IND);
+    expect(f.codexplargo).toBeNull();
+    expect(f.contratistaprincipal).toBe("");
+  });
+
+  it("un rechazo no convierte el NULL en cadena vacía", async () => {
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET contratistaprincipal = NULL
+      WHERE idexpediente = ${IND}`.execute(bd.db);
+    await rechaza(IND, { titulo: "" }, 409, "El título del expediente es obligatorio");
   });
 });
