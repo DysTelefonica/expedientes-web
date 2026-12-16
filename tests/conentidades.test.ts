@@ -455,3 +455,127 @@ describe("registrarEnlaceE2E: fila que falta", () => {
     expect(await fila(EXP)).toEqual({ ...antes, ...pick(COLUMNAS.E2E) });
   });
 });
+
+/*
+ * Decisión de SANEAMIENTO (2026-12-16): el legacy no recorta nunca; si una Cadena* supera los 255
+ * de su columna, el hijo se guarda y falla la caché (queda desactualizada, con error). La web
+ * guarda el hijo y recorta la caché al último elemento completo que quepa, en la misma transacción
+ * y con un aviso en el log.
+ */
+describe("registrarExpEntidades: Cadena* de más de 255 caracteres", () => {
+  type Aviso = { objeto: object; mensaje: string };
+  const avisos: Aviso[] = [];
+  const log = { warn: (objeto: object, mensaje: string) => avisos.push({ objeto, mensaje }) };
+  beforeEach(() => {
+    avisos.length = 0;
+  });
+
+  /** Un hito de `n` caracteres exactos como elemento de la cadena: «aaa…;» (sin fecha). */
+  const hito = (n: number) => "a".repeat(n - 1);
+  const hitos = async (largos: number[]) => {
+    await sql`DELETE FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = ${EXP}`.execute(
+      bd.db,
+    );
+    for (const n of largos) {
+      await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito)
+        VALUES (${EXP}, ${hito(n)}, NULL)`.execute(bd.db);
+    }
+  };
+  const registrar = (ambito: Ambito) =>
+    bd.db.transaction().execute((trx) => registrarExpEntidades(trx, [EXP], ambito, log));
+  const cadenaHitos = async () => (await fila(EXP))?.cadenahitos as string | null;
+  const nHitos = async () =>
+    Number(
+      (
+        await sql<{ n: string }>`SELECT count(*) AS n FROM expedientes_legacy.tbexpedienteshitos
+          WHERE idexpediente = ${EXP}`.execute(bd.db)
+      ).rows[0]?.n,
+    );
+
+  it("una cadena de justo 255 caracteres no se recorta ni avisa", async () => {
+    await hitos([100, 100, 53]); // 100 + 1 + 100 + 1 + 53
+    await registrar("Hitos");
+    const c = await cadenaHitos();
+    expect(c).toHaveLength(255);
+    expect(c?.split("|").map((e) => e.length)).toEqual([100, 100, 53]);
+    expect(avisos).toEqual([]);
+  });
+
+  it("con un carácter de más se recorta en el último elemento completo, sin separador final", async () => {
+    await hitos([100, 100, 54]); // 256
+    await registrar("Hitos");
+    const c = await cadenaHitos();
+    expect(c).toHaveLength(201);
+    expect(c?.split("|").map((e) => e.length)).toEqual([100, 100]);
+  });
+
+  it("recorta igual al crear la fila (alta con ámbito Todo) que al reescribirla", async () => {
+    await hitos([100, 100, 100]);
+    await registrar("Todo");
+    expect((await cadenaHitos())?.split("|")).toHaveLength(2);
+    await hitos([60, 60, 60, 60, 60]);
+    await registrar("Hitos");
+    expect((await cadenaHitos())?.split("|")).toHaveLength(4); // 4·60 + 3 = 243
+  });
+
+  it("el hijo que no cabe se guarda y las demás columnas de la caché no cambian", async () => {
+    await hitos([100, 100, 100]);
+    expect(await nHitos()).toBe(3);
+    await registrar("Todo");
+    expect(await nHitos()).toBe(3);
+    expect(await fila(EXP)).toMatchObject({
+      cadenacomerciales: ESPERADO.cadenacomerciales,
+      cadenalugares: ESPERADO.cadenalugares,
+    });
+  });
+
+  it("avisa en el log con el expediente, la columna y la longitud que habría tenido", async () => {
+    await hitos([100, 100, 100]); // 302
+    await registrar("Hitos");
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]?.objeto).toEqual({
+      expediente: EXP,
+      columna: "cadenahitos",
+      longitud: 302,
+      maximo: 255,
+    });
+  });
+
+  it("si ni el primer elemento cabe, la columna queda NULL (formato válido) y se avisa", async () => {
+    await hitos([256]); // la descripción admite 255 + «;»
+    await registrar("Hitos");
+    expect(await cadenaHitos()).toBeNull();
+    expect(await nHitos()).toBe(1);
+    expect(avisos[0]?.objeto).toMatchObject({ columna: "cadenahitos", longitud: 256 });
+  });
+
+  it("CadenaCorreoRACs usa el separador ';' y no deja un correo a medias", async () => {
+    const correo = (c: string) => `${c.repeat(90 - "@x.test".length)}@x.test`; // 90 caracteres
+    await sql`INSERT INTO expedientes_legacy.tbracs (idrac, rac, correo)
+      VALUES (21, 'R21', ${correo("u")}), (22, 'R22', ${correo("v")}), (23, 'R23', ${correo("w")})`.execute(
+      bd.db,
+    );
+    try {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientesracs WHERE idexpediente = ${EXP}`.execute(
+        bd.db,
+      );
+      await sql`INSERT INTO expedientes_legacy.tbexpedientesracs (idexpediente, idrac)
+        VALUES (${EXP}, 21), (${EXP}, 22), (${EXP}, 23)`.execute(bd.db);
+      await registrar("RACs");
+      expect((await fila(EXP))?.cadenacorreoracs).toBe(`${correo("u")};${correo("v")}`);
+      expect((await fila(EXP))?.cadenaracs).toBe("R21|R22|R23");
+      expect(avisos).toHaveLength(1);
+      expect(avisos[0]?.objeto).toEqual({
+        expediente: EXP,
+        columna: "cadenacorreoracs",
+        longitud: 272,
+        maximo: 255,
+      });
+    } finally {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientesracs WHERE idexpediente = ${EXP}`.execute(
+        bd.db,
+      );
+      await sql`DELETE FROM expedientes_legacy.tbracs WHERE idrac >= 21`.execute(bd.db);
+    }
+  });
+});

@@ -63,6 +63,8 @@ El MVP puede escribir en tablas legacy de su base sintética, con estas condicio
 
 Primera función compartida: colocar, mover y quitar empresas de un expediente (`tbexpedientessuministradores`, con `tbexpedientes.contratistaprincipal` y las cadenas `cadenacontratistas` y `cadenasubcontratistas` de `tbexpedientesconentidades` en la misma transacción).
 
+Las columnas `Cadena*` de `tbexpedientesconentidades` son `varchar(255)` y el legacy no recorta (da error y deja la caché desactualizada). La web escribe la caché recortada al último elemento completo que quepa en 255, nunca a mitad de un elemento ni de un separador, para que el formato «a;b\|c;d» siga siendo válido para los lectores del Access, y deja un aviso en el log. Limitación: un filtro «contiene» (JP, comercial…) puede no encontrar el elemento recortado; se resuelve en el esquema definitivo, después de la convivencia (decisión de SANEAMIENTO).
+
 ## Claves foráneas
 
 Las claves foráneas de la réplica están alineadas con las de a2w_expedientes (ensayo certificado): nombres `fk_tb…`, `ON UPDATE CASCADE` y `ON DELETE CASCADE`; por tanto, borrar una empresa del catálogo (`tbsuministradores`) borra sus relaciones en los expedientes (`tbexpedientessuministradores`), como en el legacy. `tbexpedienteshitos` y `tbexpedientesmodificados` no tienen clave foránea.
