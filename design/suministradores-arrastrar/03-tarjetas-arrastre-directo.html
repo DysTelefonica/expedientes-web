@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suministradores · 03 Árbol compacto con suelta directa sobre tarjeta (58/42)</title>
+<style>
+:root{
+  --bg:#eef1f6;--surface:#fff;--ink:#0f1b33;--muted:#4a5873;--line:#d5dbe6;
+  --navy:#0a1f44;--pri:#0a58ca;
+  --red:#b42318;--red-t:#fdeceb;--red-b:#f3b9b3;
+  --amb:#8a4b00;--amb-t:#fff3dc;--amb-b:#f0cd8e;
+  --grn:#05603a;--grn-t:#e4f5ec;--grn-b:#a6d9bf;
+  --blu:#0a4aa6;--blu-t:#e6effd;--blu-b:#b5ccf2;
+  --vamb:#d99100;--r:10px;
+  --sh:0 1px 2px rgba(15,27,51,.08),0 4px 14px rgba(15,27,51,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+h1,h2,h3,p{margin:0}
+ul{margin:0;padding:0;list-style:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px;border-radius:6px}
+
+/* Shell */
+.top{background:var(--navy);color:#fff;height:56px;border-bottom:3px solid var(--pri);display:flex;align-items:center;gap:12px;padding:0 24px}
+.top :focus-visible{outline-color:#fff}
+.logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#2f7bf0,#0a58ca);display:grid;place-items:center;font-weight:700;flex:none}
+.brand{display:flex;align-items:baseline;gap:8px;font-weight:700;font-size:15px}
+.brand small{color:#c3d0ea;font-weight:600;font-size:11.5px;letter-spacing:.6px}
+.top-crumb{margin-left:16px;padding-left:16px;border-left:1px solid #2a4a8f;color:#c3d0ea;font-size:13px}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.av{width:34px;height:34px;border-radius:50%;background:#2a4a8f;border:2px solid #5d7fc4;display:grid;place-items:center;font-size:13px;font-weight:700}
+
+.page{max-width:1440px;margin:0 auto;padding:18px 28px 28px}
+
+.fi-cab{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.fi-head-left{display:grid;gap:4px;min-width:0}
+.fi-marcas{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fi-cab h1{font-size:22px;color:var(--navy);line-height:1.25}
+.fi-sub{color:var(--muted);font-size:13px}
+.tipo{display:inline-block;min-width:30px;padding:1px 7px;border:1px solid var(--navy);border-radius:6px;font-size:11.5px;font-weight:700;text-align:center;background:#fff;color:var(--navy)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid transparent}
+.b-grn{background:var(--grn-t);color:var(--grn);border-color:var(--grn-b)}
+.b-blu{background:var(--blu-t);color:var(--blu);border-color:var(--blu-b)}
+.b-amb{background:var(--amb-t);color:var(--amb);border-color:var(--amb-b)}
+.b-red{background:var(--red-t);color:var(--red);border-color:var(--red-b)}
+.b-gry{background:#eceff5;color:#38465f;border-color:var(--line)}
+.ct-id{font:600 12px ui-monospace,SFMono-Regular,Consolas,monospace;background:#e5e9f1;color:var(--ink);border-radius:4px;padding:2px 7px}
+
+.seg{display:inline-flex;gap:6px;align-items:center}
+.seg button{min-height:34px;padding:0 12px;border:1px solid #6d7b94;border-radius:8px;background:#fff;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+.seg button:hover{border-color:var(--pri);color:var(--pri)}
+.seg button[aria-pressed="true"]{background:var(--blu-t);border-color:var(--pri);color:var(--blu)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.fi-tabs{display:flex;flex-wrap:wrap;gap:2px;padding:0 12px;background:#f1f4fa;border-bottom:1px solid var(--line);border-radius:var(--r) var(--r) 0 0}
+.fi-tab{min-height:40px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:transparent;font-weight:600;color:var(--muted);cursor:pointer}
+.fi-tab:hover{color:var(--pri)}
+.fi-tab[aria-selected="true"]{color:var(--navy);border-bottom-color:var(--pri);background:var(--surface)}
+
+.fi-panel{padding:16px 18px 18px}
+.fi-aviso{display:flex;gap:10px;align-items:center;border:1px solid var(--amb-b);background:var(--amb-t);color:var(--amb);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px;font-weight:500}
+.fi-aviso[hidden]{display:none}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:13.5px;cursor:pointer;color:var(--ink);transition:border-color .15s,color .15s,background .15s}
+.btn:hover:not(:disabled){border-color:var(--pri);color:var(--pri);background:#eef3fc}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover:not(:disabled){background:#084298;border-color:#084298;color:#fff}
+.btn.danger{border-color:var(--red-b);color:var(--red);background:#fff}
+.btn.danger:hover:not(:disabled){background:var(--red-t);border-color:var(--red)}
+.btn.mini{min-height:32px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.55;cursor:not-allowed;background:#eceff5;border-color:var(--line);color:#5b6985}
+
+/* Split 58/42 */
+.split{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);gap:16px;align-items:start}
+.split.readonly{grid-template-columns:minmax(0,1fr)}
+
+.pane{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);display:flex;flex-direction:column;min-height:610px}
+.pane-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);background:#f6f8fc;border-radius:var(--r) var(--r) 0 0}
+.pane-hd h2{font-size:15px;color:var(--navy);display:flex;align-items:center;gap:8px}
+.fi-n{padding:1px 8px;border-radius:999px;background:#eceff5;color:#38465f;font-size:12px;font-weight:700}
+.pane-body{padding:12px 14px;flex:1;overflow-y:auto;max-height:510px}
+.pane-ft{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:#f6f8fc;border-radius:0 0 var(--r) var(--r)}
+.pane-ft .sp{margin-left:auto}
+.pane-ft-hint{font-size:12.5px;color:var(--muted)}
+
+/* Live feedback strip */
+.live-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:8px;border:1px solid var(--blu-b);background:var(--blu-t);color:var(--blu);font-size:13px;font-weight:600;margin-bottom:10px}
+.live-strip.err{border-color:var(--red-b);background:var(--red-t);color:var(--red)}
+.live-strip.ok{border-color:var(--grn-b);background:var(--grn-t);color:var(--grn)}
+.live-strip.idle{border-color:var(--line);background:#f6f8fc;color:var(--muted);font-weight:500}
+
+/* Compact direct-drop card tree */
+.root-drop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:8px;border:1.5px solid var(--line);background:#f6f8fc;color:var(--navy);font-weight:700;cursor:pointer;transition:background .15s,border-color .15s}
+.root-drop:hover{border-color:var(--blu-b);background:#eef3fc}
+.root-drop.sel{border-color:var(--pri);background:var(--blu-t)}
+.root-drop.drop-over{border:2px solid var(--pri);background:var(--blu-t);box-shadow:0 0 0 2px var(--blu-b)}
+.root-drop.drop-bad{border:2px solid var(--red);background:var(--red-t);color:var(--red)}
+.root-left{display:flex;align-items:center;gap:10px;min-width:0}
+
+.tree-branch{margin-left:16px;padding-left:14px;border-left:2px solid var(--blu-b);margin-top:8px}
+.tree-branch ul{margin:0;padding:0}
+.tree-branch li{padding:3px 0}
+.tree-branch li>ul{margin-left:22px;padding-left:14px;border-left:2px solid var(--line);margin-top:4px}
+
+.ute-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px;margin-bottom:6px;border-radius:6px;background:var(--blu-t);border:1px solid var(--blu-b);color:var(--blu);font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+
+.node-card{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+.node-card:hover{border-color:var(--blu-b);background:#f6f9fe}
+.node-card.sel{border-color:var(--pri);background:var(--blu-t);box-shadow:inset 4px 0 0 var(--pri)}
+.node-card.mov{background:var(--amb-t);border-color:var(--amb-b);box-shadow:inset 4px 0 0 var(--amb)}
+.node-card.drop-target-ready{border-style:dashed;border-color:var(--blu-b)}
+.node-card.drop-over{border:2px solid var(--pri);background:var(--blu-t);box-shadow:0 4px 12px rgba(15,27,51,.12)}
+.node-card.drop-bad{border:2px solid var(--red);background:var(--red-t)}
+
+.fi-eic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:7px;flex:none;border:1px solid var(--line);background:#f1f4fa;color:#38465f}
+.fi-eic.org{background:var(--navy);border-color:var(--navy);color:#fff}
+.fi-eic.propia{background:var(--amb-t);border-color:var(--amb-b);color:var(--amb)}
+.node-main{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}
+.node-name{font-size:13.5px;color:var(--ink);font-weight:500}
+.node-name.propia{font-weight:700;color:var(--navy)}
+.node-sub{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px}
+.role-cue{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--pri);color:#fff;margin-left:auto}
+.role-cue.bad{background:var(--red)}
+.place-here-btn{margin-left:auto}
+
+/* Wider right panel with filter pills + metadata */
+.cat-filters{padding:12px 14px;border-bottom:1px solid var(--line);display:grid;gap:9px;background:#fff}
+.search-row{display:flex;gap:6px;align-items:center}
+.search-wrap{position:relative;flex:1;min-width:0}
+.search-wrap svg{position:absolute;left:10px;top:11px;color:var(--muted);pointer-events:none}
+.search-wrap input{width:100%;height:38px;padding:0 10px 0 34px;border:1px solid #6d7b94;border-radius:8px;background:#fff}
+.filter-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.pills{display:inline-flex;gap:6px;flex-wrap:wrap}
+.pill{min-height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.pill:hover{border-color:var(--pri);color:var(--pri)}
+.pill[aria-pressed="true"]{background:var(--blu-t);border-color:var(--blu-b);color:var(--blu)}
+.chk{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:var(--pri);cursor:pointer}
+
+.cat-list-hd{display:flex;align-items:center;justify-content:space-between;padding:6px 14px;background:#f1f4fa;border-bottom:2px solid var(--line);font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
+.cat-list{flex:1;overflow-y:auto;max-height:372px}
+.cat-item{display:flex;align-items:center;gap:9px;padding:8px 12px;border-bottom:1px solid #e5e9f1;background:#fff;cursor:grab;transition:background .15s}
+.cat-item:hover{background:#eaf1fd}
+.cat-item.picked{background:var(--blu-t);box-shadow:inset 4px 0 0 var(--pri)}
+.cat-item.dragging{opacity:.5;cursor:grabbing}
+.cat-item .grip{color:#8a96ab;flex:none;display:grid;place-items:center}
+.cat-item .c-info{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}
+.cat-item .c-name{font-size:13px;color:var(--ink);font-weight:500}
+.cat-item .c-name.propia{font-weight:700;color:var(--navy)}
+.cat-item .c-sub{font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px}
+.empty{padding:24px 16px;text-align:center;color:var(--muted);font-size:13px}
+.empty b{display:block;color:var(--ink);margin-bottom:4px}
+
+/* Modals */
+.modal-bg{position:fixed;inset:0;background:rgba(10,31,68,.45);display:grid;place-items:center;z-index:50;padding:16px}
+.modal-bg[hidden]{display:none}
+.modal{width:100%;max-width:460px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px rgba(10,31,68,.4);overflow:hidden}
+.modal-hd{padding:14px 18px;background:#f6f8fc;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.modal-hd h3{font-size:16px;color:var(--navy)}
+.modal-bd{padding:16px 18px;display:grid;gap:10px}
+.modal-ft{padding:12px 18px;background:#f6f8fc;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.fld{display:grid;gap:4px}
+.fld label{font-size:13px;font-weight:600;color:var(--ink)}
+.fld input{height:38px;border:1px solid #6d7b94;border-radius:8px;padding:0 10px;background:#fff}
+.dl-grid{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:13.5px}
+.dl-grid dt{color:var(--muted);font-weight:600}
+.dl-grid dd{margin:0;color:var(--ink)}
+
+@media (max-width:1020px){.split{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="logo" aria-hidden="true">E</span>
+  <span class="brand">Expedientes <small>WEB</small></span>
+  <span class="top-crumb">Búsqueda / Ficha de expediente</span>
+  <div class="top-right">
+    <span style="font-size:13px;color:#c3d0ea">Usuario sintético</span>
+    <span class="av" aria-label="Iniciales del usuario">US</span>
+  </div>
+</header>
+
+<main class="page">
+  <div class="fi-cab">
+    <div class="fi-head-left">
+      <div class="fi-marcas">
+        <span class="tipo" title="Contrato">C</span>
+        <span class="ct-id">EXP-2024-0042</span>
+        <span class="badge b-grn">Ejecución</span>
+        <span class="badge b-gry">ALCOR-24</span>
+      </div>
+      <h1>Suministro e integración de plataforma de comunicaciones tácticas</h1>
+      <p class="fi-sub">Órgano de contratación: Subdirección General de Contratación de Sistemas</p>
+    </div>
+    <div class="seg" role="group" aria-label="Modo de vista previa">
+      <button type="button" id="modeEdit" aria-pressed="true">Tramitador (edición)</button>
+      <button type="button" id="modeRead" aria-pressed="false">Solo lectura · Técnico / Ver como</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <nav class="fi-tabs" role="tablist" aria-label="Secciones del expediente">
+      <button class="fi-tab" role="tab" aria-selected="false" type="button">General</button>
+      <button class="fi-tab" role="tab" aria-selected="false" type="button">Fechas</button>
+      <button class="fi-tab" role="tab" aria-selected="false" type="button">Entidades</button>
+      <button class="fi-tab" role="tab" aria-selected="true" type="button">Suministradores</button>
+      <button class="fi-tab" role="tab" aria-selected="false" type="button">Hitos</button>
+      <button class="fi-tab" role="tab" aria-selected="false" type="button">Modificados</button>
+    </nav>
+
+    <section class="fi-panel" aria-label="Suministradores del expediente">
+      <div class="fi-aviso" id="readBanner" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        <span>Vista en solo lectura (perfil Técnico o modo «Ver como»). No puede arrastrar ni modificar empresas.</span>
+      </div>
+
+      <div class="split" id="splitGrid">
+        <!-- LEFT PANEL: COMPACT DIRECT-DROP CARD TREE -->
+        <section class="pane" aria-labelledby="treeTitle">
+          <div class="pane-hd">
+            <h2 id="treeTitle">Árbol de subcontratas <span class="fi-n" id="treeCount">5</span></h2>
+            <span style="font-size:12px;color:var(--muted)" id="treeHint">Suelte directamente sobre el Órgano o cualquier tarjeta</span>
+          </div>
+          <div class="pane-body">
+            <div class="live-strip idle" id="liveStrip" role="status" aria-live="polite">
+              <span id="liveText">Arrastre una empresa sobre el Órgano (contratista principal) o sobre una tarjeta (suministrador).</span>
+              <button type="button" class="btn mini" id="cancelPlace" hidden>Cancelar</button>
+            </div>
+            <div id="treeRoot" role="tree" aria-label="Árbol de empresas del expediente"></div>
+          </div>
+          <div class="pane-ft">
+            <button type="button" class="btn mini danger" id="btnRemove" disabled>Quitar de expediente</button>
+            <button type="button" class="btn mini" id="btnMove" disabled>Mover</button>
+            <button type="button" class="btn mini" id="btnDetail" disabled>Ver detalle</button>
+            <span class="pane-ft-hint sp" id="selHint">Seleccione una tarjeta del árbol</span>
+          </div>
+        </section>
+
+        <!-- RIGHT PANEL: WIDER SEARCH WITH FILTER PILLS -->
+        <aside class="pane" id="catalogPane" aria-labelledby="catTitle">
+          <div class="pane-hd">
+            <h2 id="catTitle">Buscador de empresas</h2>
+            <span style="font-size:12px;color:var(--muted)" id="catCount">10 empresas</span>
+          </div>
+          <div class="cat-filters">
+            <div class="search-row">
+              <div class="search-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" id="searchInput" placeholder="Razón social, CIF o sector…" aria-label="Buscar por razón social, CIF o sector">
+              </div>
+              <button type="button" class="btn mini" id="btnClear" disabled>Limpiar</button>
+            </div>
+            <div class="filter-bar">
+              <div class="pills" role="group" aria-label="Filtro rápido por tipo de empresa">
+                <button type="button" class="pill" data-filter="all" aria-pressed="true">Todas</button>
+                <button type="button" class="pill" data-filter="own" aria-pressed="false">Nuestras Empresas</button>
+                <button type="button" class="pill" data-filter="ext" aria-pressed="false">Externas</button>
+              </div>
+              <label class="chk"><input type="checkbox" id="chkOwn"> Nuestras Empresas</label>
+            </div>
+          </div>
+          <div class="cat-list-hd">
+            <span>Empresa / Suministrador</span>
+            <span>Arrastrar o colocar</span>
+          </div>
+          <ul class="cat-list" id="catList" aria-label="Catálogo de empresas"></ul>
+          <div class="pane-ft">
+            <span class="pane-ft-hint">¿Empresa no registrada?</span>
+            <button type="button" class="btn mini pri sp" id="btnNewSupplier">Nuevo suministrador</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="modal-bg" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal">
+    <div class="modal-hd"><h3 id="confirmTitle">Quitar empresa del expediente</h3><button type="button" class="btn mini" data-close="confirmModal" aria-label="Cerrar">×</button></div>
+    <div class="modal-bd"><p id="confirmBody"></p></div>
+    <div class="modal-ft"><button type="button" class="btn mini" data-close="confirmModal">Cancelar</button><button type="button" class="btn mini danger" id="confirmYes">Quitar de expediente</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="detailModal" hidden role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+  <div class="modal">
+    <div class="modal-hd"><h3 id="detailTitle">Detalle de la empresa</h3><button type="button" class="btn mini" data-close="detailModal" aria-label="Cerrar">×</button></div>
+    <div class="modal-bd"><dl class="dl-grid" id="detailContent"></dl></div>
+    <div class="modal-ft"><button type="button" class="btn mini pri" data-close="detailModal">Cerrar</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="newModal" hidden role="dialog" aria-modal="true" aria-labelledby="newTitle">
+  <div class="modal">
+    <div class="modal-hd"><h3 id="newTitle">Nuevo suministrador en catálogo</h3><button type="button" class="btn mini" data-close="newModal" aria-label="Cerrar">×</button></div>
+    <form id="newForm">
+      <div class="modal-bd">
+        <p style="font-size:13px;color:var(--muted)">Alta rápida sintética para incorporar una empresa al catálogo y arrastrarla directamente sobre una tarjeta.</p>
+        <div class="fld"><label for="newName">Razón social</label><input id="newName" required placeholder="Ej.: Sistemas Lambda S.L."></div>
+        <div class="fld"><label for="newCif">CIF sintético</label><input id="newCif" required placeholder="Ej.: B99900111"></div>
+        <div class="fld"><label for="newSector">Sector</label><input id="newSector" placeholder="Ej.: Sistemas de navegación"></div>
+        <label class="chk"><input type="checkbox" id="newOwn"> Marcar como empresa propia (Nuestras Empresas)</label>
+      </div>
+      <div class="modal-ft"><button type="button" class="btn mini" data-close="newModal">Cancelar</button><button type="submit" class="btn mini pri">Añadir al catálogo</button></div>
+    </form>
+  </div>
+</div>
+
+<script>
+(() => {
+  const ORGANO = "Subdirección General de Contratación de Sistemas";
+  let catalog = [
+    { id: "c1", name: "Grupo Alfa Sistemas S.A.", cif: "A99900101", own: true, sector: "Integración de sistemas", city: "Madrid" },
+    { id: "c2", name: "Tecnologías Beta S.L.", cif: "B99900102", own: true, sector: "Comunicaciones seguras", city: "Madrid" },
+    { id: "c3", name: "Ingeniería Gamma S.A.", cif: "A99900103", own: false, sector: "Electrónica y sensores", city: "Sevilla" },
+    { id: "c4", name: "Sistemas Delta S.L.", cif: "B99900104", own: false, sector: "Software embarcado", city: "Bilbao" },
+    { id: "c5", name: "Comunicaciones Épsilon S.A.", cif: "A99900105", own: true, sector: "Redes tácticas", city: "Valencia" },
+    { id: "c6", name: "Consultoría Zeta S.L.", cif: "B99900106", own: false, sector: "Aseguramiento de calidad", city: "Zaragoza" },
+    { id: "c7", name: "Aeroespacial Eta S.A.", cif: "A99900107", own: false, sector: "Sistemas satelitales", city: "Tres Cantos" },
+    { id: "c8", name: "Soluciones Theta S.L.", cif: "B99900108", own: false, sector: "Ciberseguridad", city: "Málaga" },
+    { id: "c9", name: "Integración Iota S.A.", cif: "A99900109", own: true, sector: "Mantenimiento de plataformas", city: "Getafe" },
+    { id: "c10", name: "Industrias Kappa S.L.", cif: "B99900110", own: false, sector: "Mecánica de precisión", city: "Vigo" }
+  ];
+
+  let nextNodeId = 10;
+  let nodes = [
+    { nid: "n1", cid: "c1", parent: null },
+    { nid: "n2", cid: "c2", parent: null },
+    { nid: "n3", cid: "c3", parent: "n1" },
+    { nid: "n4", cid: "c4", parent: "n1" },
+    { nid: "n5", cid: "c6", parent: "n3" }
+  ];
+
+  let readOnly = false;
+  let selectedNid = null;
+  let draggingCid = null;
+  let placing = null; // { mode: "add", cid } | { mode: "move", nid }
+  let filterMode = "all"; // "all" | "own" | "ext"
+  let statusState = { kind: "idle", text: "Arrastre una empresa sobre el Órgano (contratista principal) o sobre una tarjeta (suministrador)." };
+  let statusTimer = null;
+
+  const $ = (id) => document.getElementById(id);
+  const byCid = (cid) => catalog.find((c) => c.id === cid);
+  const byNid = (nid) => nodes.find((n) => n.nid === nid);
+  const childrenOf = (pid) => nodes.filter((n) => n.parent === pid);
+
+  const svgOrg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4"/></svg>';
+  const svgOwn = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+  const svgExt = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h6"/></svg>';
+  const svgGrip = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+
+  function setStatus(kind, text, autoReset = false) {
+    clearTimeout(statusTimer);
+    statusState = { kind, text };
+    renderStrip();
+    if (autoReset) {
+      statusTimer = setTimeout(() => {
+        if (!placing && !draggingCid) {
+          statusState = { kind: "idle", text: "Arrastre una empresa sobre el Órgano (contratista principal) o sobre una tarjeta (suministrador)." };
+          renderStrip();
+        }
+      }, 3600);
+    }
+  }
+
+  function renderStrip() {
+    const strip = $("liveStrip");
+    strip.className = "live-strip " + (statusState.kind === "active" ? "" : statusState.kind);
+    $("liveText").textContent = statusState.text;
+    $("cancelPlace").hidden = !placing;
+  }
+
+  function isDescendant(candidateParent, nid) {
+    let cur = candidateParent;
+    while (cur) {
+      if (cur === nid) return true;
+      const p = byNid(cur);
+      cur = p ? p.parent : null;
+    }
+    return false;
+  }
+
+  function canPlace(cid, targetParent, movingNid = null) {
+    if (movingNid) {
+      const n = byNid(movingNid);
+      if (!n) return { ok: false, reason: "Nodo no encontrado." };
+      if (n.parent === targetParent) return { ok: false, reason: "Ya está en este nivel" };
+      if (targetParent === movingNid || isDescendant(targetParent, movingNid)) return { ok: false, reason: "No puede depender de sí misma" };
+      if (nodes.some((x) => x.parent === targetParent && x.cid === n.cid && x.nid !== movingNid)) return { ok: false, reason: "Duplicada en este nivel" };
+      return { ok: true };
+    }
+    if (nodes.some((x) => x.parent === targetParent && x.cid === cid)) return { ok: false, reason: "Ya existe en este nivel" };
+    return { ok: true };
+  }
+
+  function executeDrop(targetParent) {
+    if (readOnly) return;
+    if (placing && placing.mode === "move") {
+      const node = byNid(placing.nid);
+      const check = canPlace(node.cid, targetParent, placing.nid);
+      if (!check.ok) { setStatus("err", check.reason); return; }
+      node.parent = targetParent;
+      const name = byCid(node.cid).name;
+      placing = null;
+      selectedNid = node.nid;
+      setStatus("ok", `Movida «${name}» correctamente.`, true);
+      render();
+      return;
+    }
+    const cid = draggingCid || (placing && placing.mode === "add" ? placing.cid : null);
+    if (!cid) return;
+    const check = canPlace(cid, targetParent);
+    if (!check.ok) { setStatus("err", check.reason, true); return; }
+    const newNode = { nid: "n" + (++nextNodeId), cid, parent: targetParent };
+    nodes.push(newNode);
+    const comp = byCid(cid);
+    const parentNode = targetParent ? byNid(targetParent) : null;
+    const roleLabel = parentNode ? `suministrador de ${byCid(parentNode.cid).name}` : (childrenOf(null).length >= 2 ? "contratista principal (UTE)" : "contratista principal");
+    draggingCid = null;
+    placing = null;
+    selectedNid = newNode.nid;
+    setStatus("ok", `Añadida «${comp.name}» como ${roleLabel}.`, true);
+    render();
+  }
+
+  function bindDirectDrop(el, targetParent, okCueLabel) {
+    el.addEventListener("dragover", (e) => {
+      if (readOnly || !draggingCid) return;
+      e.preventDefault();
+      const check = canPlace(draggingCid, targetParent);
+      e.dataTransfer.dropEffect = check.ok ? "copy" : "none";
+      el.classList.toggle("drop-over", check.ok);
+      el.classList.toggle("drop-bad", !check.ok);
+      let cue = el.querySelector(".role-cue");
+      if (!cue) {
+        cue = document.createElement("span");
+        cue.className = "role-cue";
+        el.appendChild(cue);
+      }
+      cue.className = "role-cue" + (check.ok ? "" : " bad");
+      cue.textContent = check.ok ? `+ ${okCueLabel}` : check.reason;
+    });
+    el.addEventListener("dragleave", (e) => {
+      if (el.contains(e.relatedTarget)) return;
+      el.classList.remove("drop-over", "drop-bad");
+      const cue = el.querySelector(".role-cue");
+      if (cue) cue.remove();
+    });
+    el.addEventListener("drop", (e) => {
+      e.preventDefault();
+      el.classList.remove("drop-over", "drop-bad");
+      const cue = el.querySelector(".role-cue");
+      if (cue) cue.remove();
+      executeDrop(targetParent);
+    });
+  }
+
+  function renderNode(node) {
+    const comp = byCid(node.cid);
+    const kids = childrenOf(node.nid);
+    const li = document.createElement("li");
+    li.setAttribute("role", "treeitem");
+
+    const card = document.createElement("div");
+    const isMoving = placing && placing.mode === "move" && placing.nid === node.nid;
+    const isPlacingActive = !readOnly && Boolean(placing);
+    const activeCid = placing && placing.mode === "add" ? placing.cid : (placing && placing.mode === "move" ? byNid(placing.nid)?.cid : null);
+    const check = isPlacingActive ? canPlace(activeCid, node.nid, placing.mode === "move" ? placing.nid : null) : { ok: true };
+
+    card.className = "node-card"
+      + (selectedNid === node.nid ? " sel" : "")
+      + (isMoving ? " mov" : "")
+      + (isPlacingActive && check.ok ? " drop-target-ready" : "");
+    card.tabIndex = 0;
+
+    card.innerHTML = `
+      <span class="fi-eic ${comp.own ? "propia" : ""}" aria-hidden="true">${comp.own ? svgOwn : svgExt}</span>
+      <span class="node-main">
+        <span class="node-name ${comp.own ? "propia" : ""}">${comp.name}</span>
+        <span class="node-sub">
+          <span>${comp.cif}</span>
+          ${comp.own ? '<span class="badge b-amb" style="padding:0 6px;font-size:11px">Propia</span>' : ""}
+          ${kids.length ? `<span class="badge b-gry" style="padding:0 6px;font-size:11px">${kids.length} ${kids.length === 1 ? "subcontrata" : "subcontratas"}</span>` : ""}
+        </span>
+      </span>
+    `;
+
+    if (isPlacingActive && check.ok) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn mini pri place-here-btn";
+      btn.textContent = "Colocar aquí";
+      btn.addEventListener("click", (e) => { e.stopPropagation(); executeDrop(node.nid); });
+      card.appendChild(btn);
+    }
+
+    const select = () => { selectedNid = node.nid; renderTree(); renderFooter(); };
+    card.addEventListener("click", select);
+    card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); } });
+    bindDirectDrop(card, node.nid, `Añadir como suministrador de ${comp.name}`);
+
+    li.appendChild(card);
+
+    if (kids.length) {
+      const ul = document.createElement("ul");
+      ul.setAttribute("role", "group");
+      kids.forEach((k) => ul.appendChild(renderNode(k)));
+      li.appendChild(ul);
+    }
+    return li;
+  }
+
+  function renderTree() {
+    const root = $("treeRoot");
+    root.innerHTML = "";
+    const principals = childrenOf(null);
+    const isUte = principals.length >= 2;
+    const isPlacingActive = !readOnly && Boolean(placing);
+    const activeCid = placing && placing.mode === "add" ? placing.cid : (placing && placing.mode === "move" ? byNid(placing.nid)?.cid : null);
+    const rootCheck = isPlacingActive ? canPlace(activeCid, null, placing.mode === "move" ? placing.nid : null) : { ok: true };
+
+    const rootEl = document.createElement("div");
+    rootEl.className = "root-drop" + (selectedNid === "root" ? " sel" : "");
+    rootEl.tabIndex = 0;
+    rootEl.innerHTML = `
+      <span class="root-left">
+        <span class="fi-eic org" aria-hidden="true">${svgOrg}</span>
+        <span>Órgano de Contratación (${ORGANO})</span>
+      </span>
+    `;
+    if (isPlacingActive && rootCheck.ok) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn mini pri";
+      btn.textContent = principals.length >= 1 ? "Añadir como contratista (UTE)" : "Añadir como contratista";
+      btn.addEventListener("click", (e) => { e.stopPropagation(); executeDrop(null); });
+      rootEl.appendChild(btn);
+    }
+    rootEl.addEventListener("click", () => { selectedNid = "root"; renderTree(); renderFooter(); });
+    bindDirectDrop(rootEl, null, principals.length >= 1 ? "Añadir como contratista principal (UTE)" : "Añadir como contratista principal");
+    root.appendChild(rootEl);
+
+    const branch = document.createElement("div");
+    branch.className = "tree-branch";
+    if (isUte) {
+      const uteBar = document.createElement("div");
+      uteBar.className = "ute-bar";
+      uteBar.innerHTML = `<span>UTE · ${principals.length} contratistas principales</span><span>Suelte sobre el Órgano para sumar a la UTE</span>`;
+      branch.appendChild(uteBar);
+    }
+
+    const ul = document.createElement("ul");
+    if (!principals.length) {
+      ul.innerHTML = '<li class="empty"><b>Sin contratistas principales</b>Arrastre una empresa sobre el Órgano de Contratación superior.</li>';
+    } else {
+      principals.forEach((p) => ul.appendChild(renderNode(p)));
+    }
+    branch.appendChild(ul);
+    root.appendChild(branch);
+    $("treeCount").textContent = String(nodes.length);
+  }
+
+  function renderFooter() {
+    const validNode = selectedNid && selectedNid !== "root" ? byNid(selectedNid) : null;
+    $("btnRemove").disabled = readOnly || !validNode;
+    $("btnMove").disabled = readOnly || !validNode;
+    $("btnDetail").disabled = !validNode;
+    $("selHint").textContent = validNode
+      ? `Seleccionada: ${byCid(validNode.cid).name}`
+      : (selectedNid === "root" ? "Órgano de contratación seleccionado" : "Seleccione una tarjeta del árbol");
+  }
+
+  function syncFilterUI() {
+    $("chkOwn").checked = filterMode === "own";
+    document.querySelectorAll(".pill").forEach((p) => {
+      p.setAttribute("aria-pressed", String(p.dataset.filter === filterMode));
+    });
+  }
+
+  function renderCatalog() {
+    const q = $("searchInput").value.trim().toLowerCase();
+    $("btnClear").disabled = !q && filterMode === "all";
+
+    const filtered = catalog.filter((c) => {
+      if (filterMode === "own" && !c.own) return false;
+      if (filterMode === "ext" && c.own) return false;
+      if (q && !c.name.toLowerCase().includes(q) && !c.cif.toLowerCase().includes(q) && !c.sector.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    $("catCount").textContent = `${filtered.length} ${filtered.length === 1 ? "empresa" : "empresas"}`;
+    const list = $("catList");
+    list.innerHTML = "";
+    if (!filtered.length) {
+      list.innerHTML = `<li class="empty"><b>Sin empresas que coincidan</b>Pulse «Limpiar» para ver todo el catálogo.</li>`;
+      return;
+    }
+
+    filtered.forEach((c) => {
+      const li = document.createElement("li");
+      const isPicked = placing && placing.mode === "add" && placing.cid === c.id;
+      li.className = "cat-item" + (isPicked ? " picked" : "");
+      li.draggable = !readOnly;
+      li.innerHTML = `
+        <span class="grip" aria-hidden="true">${svgGrip}</span>
+        <span class="fi-eic ${c.own ? "propia" : ""}" aria-hidden="true">${c.own ? svgOwn : svgExt}</span>
+        <span class="c-info">
+          <span class="c-name ${c.own ? "propia" : ""}">${c.name}</span>
+          <span class="c-sub"><span>${c.cif}</span><span>· ${c.sector}</span>${c.own ? '<span class="badge b-amb" style="padding:0 6px;font-size:11px">Propia</span>' : ""}</span>
+        </span>
+        <button type="button" class="btn mini">${isPicked ? "Elegida" : "Colocar"}</button>
+      `;
+      li.addEventListener("dragstart", (e) => {
+        if (readOnly) { e.preventDefault(); return; }
+        draggingCid = c.id;
+        placing = null;
+        e.dataTransfer.effectAllowed = "copy";
+        e.dataTransfer.setData("text/plain", c.id);
+        li.classList.add("dragging");
+        setStatus("active", `Arrastrando «${c.name}»: pase sobre el Órgano o sobre una tarjeta del árbol y suelte.`);
+      });
+      li.addEventListener("dragend", () => {
+        draggingCid = null;
+        li.classList.remove("dragging");
+        if (statusState.kind === "active") {
+          setStatus("idle", "Arrastre una empresa sobre el Órgano (contratista principal) o sobre una tarjeta (suministrador).");
+        }
+      });
+      li.querySelector("button").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (readOnly) return;
+        if (isPicked) {
+          placing = null;
+          setStatus("idle", "Arrastre una empresa sobre el Órgano (contratista principal) o sobre una tarjeta (suministrador).");
+        } else {
+          placing = { mode: "add", cid: c.id };
+          setStatus("active", `Colocando «${c.name}»: pulse «Colocar aquí» en el Órgano o en la tarjeta destino.`);
+        }
+        render();
+      });
+      list.appendChild(li);
+    });
+  }
+
+  function render() {
+    $("readBanner").hidden = !readOnly;
+    $("catalogPane").hidden = readOnly;
+    $("splitGrid").classList.toggle("readonly", readOnly);
+    $("treeHint").textContent = readOnly ? "Solo lectura" : "Suelte directamente sobre el Órgano o cualquier tarjeta";
+    syncFilterUI();
+    renderStrip();
+    renderTree();
+    renderFooter();
+    renderCatalog();
+  }
+
+  $("modeEdit").addEventListener("click", () => { readOnly = false; $("modeEdit").setAttribute("aria-pressed", "true"); $("modeRead").setAttribute("aria-pressed", "false"); render(); });
+  $("modeRead").addEventListener("click", () => { readOnly = true; placing = null; draggingCid = null; $("modeEdit").setAttribute("aria-pressed", "false"); $("modeRead").setAttribute("aria-pressed", "true"); render(); });
+
+  $("searchInput").addEventListener("input", renderCatalog);
+  $("chkOwn").addEventListener("change", () => { filterMode = $("chkOwn").checked ? "own" : "all"; syncFilterUI(); renderCatalog(); });
+  document.querySelectorAll(".pill").forEach((p) => {
+    p.addEventListener("click", () => { filterMode = p.dataset.filter; syncFilterUI(); renderCatalog(); });
+  });
+  $("btnClear").addEventListener("click", () => {
+    $("searchInput").value = "";
+    filterMode = "all";
+    syncFilterUI();
+    $("searchInput").focus();
+    renderCatalog();
+  });
+
+  $("cancelPlace").addEventListener("click", () => {
+    placing = null;
+    draggingCid = null;
+    setStatus("idle", "Arrastre una empresa sobre el Órgano (contratista principal) o sobre una tarjeta (suministrador).");
+    render();
+  });
+
+  $("btnMove").addEventListener("click", () => {
+    if (!selectedNid || selectedNid === "root" || readOnly) return;
+    const node = byNid(selectedNid);
+    placing = { mode: "move", nid: selectedNid };
+    setStatus("active", `Moviendo «${byCid(node.cid).name}»: pulse el botón de colocación en el nuevo destino.`);
+    render();
+  });
+
+  function countDescendants(nid) { let n = 0; childrenOf(nid).forEach((k) => { n += 1 + countDescendants(k.nid); }); return n; }
+  function removeSubtree(nid) { childrenOf(nid).forEach((k) => removeSubtree(k.nid)); nodes = nodes.filter((x) => x.nid !== nid); }
+
+  $("btnRemove").addEventListener("click", () => {
+    const node = byNid(selectedNid);
+    if (!node || readOnly) return;
+    const comp = byCid(node.cid);
+    const d = countDescendants(node.nid);
+    $("confirmBody").textContent = d > 0
+      ? `¿Desea quitar «${comp.name}» del expediente? También se retirarán ${d} subcontrata(s) dependiente(s).`
+      : `¿Desea quitar «${comp.name}» del expediente?`;
+    $("confirmModal").hidden = false;
+  });
+
+  $("confirmYes").addEventListener("click", () => {
+    const node = byNid(selectedNid);
+    if (node) { const name = byCid(node.cid).name; removeSubtree(node.nid); selectedNid = null; placing = null; setStatus("ok", `Retirada «${name}» del expediente.`, true); }
+    $("confirmModal").hidden = true;
+    render();
+  });
+
+  $("btnDetail").addEventListener("click", () => {
+    const node = byNid(selectedNid);
+    if (!node) return;
+    const comp = byCid(node.cid);
+    const p = node.parent ? byNid(node.parent) : null;
+    $("detailContent").innerHTML = `<dt>Razón social</dt><dd><strong>${comp.name}</strong></dd><dt>CIF</dt><dd>${comp.cif}</dd><dt>Clasificación</dt><dd>${comp.own ? "Empresa propia" : "Empresa externa"}</dd><dt>Sector</dt><dd>${comp.sector}</dd><dt>Localidad</dt><dd>${comp.city}</dd><dt>Posición actual</dt><dd>${p ? "Suministrador de " + byCid(p.cid).name : "Contratista principal"}</dd>`;
+    $("detailModal").hidden = false;
+  });
+
+  $("btnNewSupplier").addEventListener("click", () => { $("newForm").reset(); $("newModal").hidden = false; $("newName").focus(); });
+  $("newForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("newName").value.trim();
+    const cif = $("newCif").value.trim().toUpperCase();
+    const sector = $("newSector").value.trim() || "Alta sintética";
+    const own = $("newOwn").checked;
+    if (!name || !cif) return;
+    catalog.unshift({ id: "c" + (catalog.length + 1), name, cif, own, sector, city: "Madrid" });
+    $("newModal").hidden = true;
+    setStatus("ok", `Empresa «${name}» añadida al catálogo. Ya puede arrastrarla al árbol.`, true);
+    renderCatalog();
+  });
+
+  document.querySelectorAll("[data-close]").forEach((btn) => btn.addEventListener("click", () => { $(btn.dataset.close).hidden = true; }));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { ["confirmModal", "detailModal", "newModal"].forEach((m) => { $(m).hidden = true; }); if (placing) { placing = null; setStatus("idle", "Arrastre una empresa sobre el Órgano (contratista principal) o sobre una tarjeta (suministrador)."); render(); } }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
