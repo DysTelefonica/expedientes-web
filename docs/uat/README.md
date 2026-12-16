@@ -10,6 +10,8 @@ Casos de aceptación de la ficha del expediente de Expedientes web, para su cert
 | `uat-staging-2026-12-16.html` | Web de aceptación para personas usuarias (casos `U*`). Un solo archivo, sin servidor ni dependencias.                                                                                                                                                                                                                                                                                                                                                                                            |
 | `uat-dev-2026-12-16.html`     | Web de validación para desarrollo (casos `D*`), con consultas SQL y órdenes de prueba.                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `preparacion-ficha.sql`       | Dos ajustes de datos sintéticos que necesitan `U16` y `U21` (fin de garantía vacío y hito con hora).                                                                                                                                                                                                                                                                                                                                                                                             |
+| `evidencias/`                 | Capturas de pantalla (`<id>-<n>-<paso>.png`) de los casos `U*` y salida de los casos `D*` (`<id>.txt`), generadas por `pnpm uat`.                                                                                                                                                                                                                                                                                                                                                                |
+| `ejecucion-2026-12-16.md`     | Informe de la ejecución automática: resultado de cada caso, observaciones y enlaces a sus evidencias.                                                                                                                                                                                                                                                                                                                                                                                            |
 | `generar.mjs`                 | Genera las dos webs a partir de `casos-ficha.json` y de la plantilla de la skill.                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 Las webs no llevan datos reales, nombres de máquina ni destinatarios de correo: el campo de destinatario queda vacío y quien envía el registro lo indica en su gestor de correo. El enlace a la aplicación es `http://localhost:8000`.
@@ -30,7 +32,25 @@ Las webs no llevan datos reales, nombres de máquina ni destinatarios de correo:
 
 La versión de criterios de cada web incluye la huella SHA-256 de `casos-ficha.json`, y la propia web calcula además un checksum de los casos que se muestra y queda grabado en el registro descargado. Si cambia algún caso, hay que regenerar las webs y volver a pasar las pruebas.
 
-## Cómo ejecutar los casos en local
+## Cómo ejecutar los casos automáticamente (`pnpm uat`)
+
+La suite de `uat/` (Playwright, Chromium) ejecuta los 41 casos en serie y en el orden de `casos-ficha.json`, porque escriben datos. No forma parte de la CI.
+
+```sh
+pnpm install
+pnpm uat
+```
+
+Qué hace, sin intervención:
+
+1. Levanta un `postgres:16` desechable en un puerto aleatorio (hace falta Docker), aplica las migraciones y la semilla sintética (`ALLOW_DEV_SEED=1`, contraseñas de desarrollo documentadas) y `docs/uat/preparacion-ficha.sql`.
+2. Compila la aplicación (`pnpm build`; con `UAT_OMITIR_BUILD=1` reutiliza `dist/`) y la arranca contra esa base en un puerto libre.
+3. Ejecuta un test por caso `U*` (`uat/01-permisos.spec.ts` … `07-entidades.spec.ts`) y los casos `D*` (`uat/08-desarrollo.spec.ts`: consultas con `psql` en el contenedor, la web y las órdenes de Vitest de cada caso).
+4. Guarda las evidencias en `docs/uat/evidencias/` (se sobrescriben en cada ejecución; las capturas de fallo y el informe HTML de Playwright quedan en `uat/.resultados/`, que no se versiona) y retira el contenedor y la aplicación al terminar.
+
+Para ejecutar solo algunos casos: `pnpm uat -g "U05|D03"`. Los casos `D*` lanzan Vitest, que levanta sus propios contenedores: tardan varios minutos. Los casos dependen de la fecha de hoy en `U15` y `U16` (estado calculado y fin de garantía): sus valores son los del 16/12/2026, así que en otra fecha esos dos casos pueden fallar sin que haya un defecto.
+
+## Cómo ejecutar los casos a mano (en local)
 
 1. Levante la aplicación y siembre los datos sintéticos (véase el [README principal](../../README.md)):
 

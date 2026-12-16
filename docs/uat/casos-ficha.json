@@ -475,7 +475,7 @@
     "pasos": [
       "Inicia sesión en http://localhost:8000 como tramitadora: correo carla.cervera@ejemplo.test y contraseña Expedientes-dev-2026 (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2025-0003: http://localhost:8000/expedientes/3?pestana=suministradores.",
-      "Pulsa «Añadir empresa». Escribe «Duero» en el buscador y comprueba el resultado. Marca y desmarca «Nuestras Empresas» para ver el filtro.",
+      "Pulsa «Añadir empresa». Escribe «Duero» en el buscador y comprueba el resultado. Vacía el buscador, marca «Nuestras Empresas» para ver el filtro, desmárcalo y vuelve a escribir «Duero».",
       "Elige «CTD · Comunicaciones Tácticas del Duero, S.L.».",
       "Pulsa «Colocar aquí como contratista principal»."
     ],
@@ -578,7 +578,7 @@
       "Repite el primer SELECT.",
       "Ejecuta las pruebas automáticas: node_modules/.bin/vitest run tests/registrar.test.ts -t \"TbExpedientesConEntidades\" y node_modules/.bin/vitest run tests/conentidades.test.ts"
     ],
-    "esperado": "Paso 1 (semilla): ejercito «Órgano Central», cadenapecal vacío, cadenahitos «Entrega de la primera unidad;13/04/2025|Formación de usuarios;07/06/2025|Revisión crítica de diseño;15/08/2025», tipoparalista «C» y cadenacontratistas «GEI». Paso 3: «Expediente registrado.». Paso 4: los mismos valores del paso 1, incluidas cadenapecal y cadenahitos, que no son del ámbito de la cabecera. Pruebas: 2 passed (96 skipped por el filtro) y 55 passed.",
+    "esperado": "Paso 1 (semilla): ejercito «Órgano Central», cadenapecal vacío, cadenahitos «Entrega de la primera unidad;13/04/2025|Formación de usuarios;07/06/2025|Revisión crítica de diseño;15/08/2025», tipoparalista «C» y cadenacontratistas «GEI». Paso 3: «Expediente registrado.». Paso 4: los mismos valores del paso 1, incluidas cadenapecal y cadenahitos, que no son del ámbito de la cabecera. Pruebas: 2 passed (94 skipped por el filtro) y 55 passed.",
     "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:563 y :655-656 (la fachada recalcula siempre Todo) · src/server/conentidades.ts · PR #47, #50 · tests/registrar.test.ts «TbExpedientesConEntidades»"
   },
   {

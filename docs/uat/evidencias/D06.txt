@@ -1,0 +1,52 @@
+Evidencia del caso D06 (UAT de la ficha del expediente). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: Registrar con salto de línea, tabulador y espacios finales
+
+== Paso 2: objeto a NULL; saltos y tabulador conservados, espacios finales recortados
+
+$ psql -U postgres -d expedientes -c "SELECT objetocontrato IS NULL AS objeto_nulo, observaciones = E'Línea 1\nLínea 2\n\tcon tabulador' AS saltos_y_tab_ok FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 108;"
+objeto_nulo¦saltos_y_tab_ok
+t¦t
+
+== Paso 3: hito sin fin de garantía ni importe
+
+$ psql -U postgres -d expedientes -c "SELECT fechahito, fechagarantiahito, importe FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 108 AND descripcion = 'D06';"
+fechahito¦fechagarantiahito¦importe
+2027-05-05 00:00:00¦¦
+
+== Paso 4: fechas de la cabecera a medianoche
+
+$ psql -U postgres -d expedientes -c "SELECT count(*) FILTER (WHERE fechainiciocontrato::time <> '00:00:00' OR fechafincontrato::time <> '00:00:00') AS con_hora FROM expedientes_legacy.tbexpedientes;"
+con_hora
+0
+
+== Paso 5: Sí/No como Access
+
+$ psql -U postgres -d expedientes -c "SELECT DISTINCT aplicaestado, esam, eslote FROM expedientes_legacy.tbexpedientes ORDER BY 1, 2, 3;"
+aplicaestado¦esam¦eslote
+No¦No¦No
+Sí¦No¦No
+Sí¦No¦Sí
+Sí¦Sí¦No
+
+== Paso 6: pruebas automáticas
+
+$ node_modules/.bin/vitest run tests/registrar.test.ts -t el ordinal numérico se guarda con dos cifras
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 95 skipped (96)
+   Start at  11:35:59
+   Duration  21.26s (tests 52%, import 44%, transform 4%)
+
+$ node_modules/.bin/vitest run tests/registrar.test.ts -t conserva tabuladores
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 95 skipped (96)
+   Start at  11:36:23
+   Duration  12.03s (tests 55%, import 42%, transform 3%)

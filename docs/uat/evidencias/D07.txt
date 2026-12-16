@@ -1,0 +1,27 @@
+Evidencia del caso D07 (UAT de la ficha del expediente). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: instantánea
+
+$ psql -U postgres -d expedientes -c "SELECT (SELECT md5(t::text) FROM expedientes_legacy.tbexpedientes t WHERE idexpediente = 108) AS cabecera, (SELECT md5(c::text) FROM expedientes_legacy.tbexpedientesconentidades c WHERE idexpediente = 108) AS cache, (SELECT count(*) FROM expedientes_legacy.tbultimocambio) AS filas_ultimo_cambio, (SELECT md5(string_agg(h::text, ',' ORDER BY idhitoexpediente)) FROM expedientes_legacy.tbexpedienteshitos h WHERE idexpediente = 108) AS hitos, (SELECT count(*) FROM information_schema.tables WHERE table_schema = 'expedientes_legacy') AS tablas, (SELECT count(*) FROM information_schema.columns WHERE table_schema = 'expedientes_legacy') AS columnas;"
+cabecera¦cache¦filas_ultimo_cambio¦hitos¦tablas¦columnas
+4b70ab5ad2c04088bfac7c3d9c800b64¦f2e70502f519600af3d8742cd2a361de¦1¦f619cd6a7ca9e5a00da035ce1155d19a¦30¦218
+
+== Paso 2: tres rechazos desde la web
+
+== Paso 3: la instantánea es idéntica
+
+$ psql -U postgres -d expedientes -c "SELECT (SELECT md5(t::text) FROM expedientes_legacy.tbexpedientes t WHERE idexpediente = 108) AS cabecera, (SELECT md5(c::text) FROM expedientes_legacy.tbexpedientesconentidades c WHERE idexpediente = 108) AS cache, (SELECT count(*) FROM expedientes_legacy.tbultimocambio) AS filas_ultimo_cambio, (SELECT md5(string_agg(h::text, ',' ORDER BY idhitoexpediente)) FROM expedientes_legacy.tbexpedienteshitos h WHERE idexpediente = 108) AS hitos, (SELECT count(*) FROM information_schema.tables WHERE table_schema = 'expedientes_legacy') AS tablas, (SELECT count(*) FROM information_schema.columns WHERE table_schema = 'expedientes_legacy') AS columnas;"
+cabecera¦cache¦filas_ultimo_cambio¦hitos¦tablas¦columnas
+4b70ab5ad2c04088bfac7c3d9c800b64¦f2e70502f519600af3d8742cd2a361de¦1¦f619cd6a7ca9e5a00da035ce1155d19a¦30¦218
+
+== Paso 4: prueba de contrato
+
+$ node_modules/.bin/vitest run tests/contrato-legacy.test.ts
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  11:36:39
+   Duration  8.21s (tests 75%, import 24%, transform 1%)

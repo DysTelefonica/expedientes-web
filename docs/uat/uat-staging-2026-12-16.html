@@ -201,7 +201,7 @@
     <section class="tf-meta" aria-label="Datos de la funcionalidad">
       <dl>
         <dt>Funcionalidad</dt><dd>Ficha del expediente (<span id="featId">EXPWEB-FICHA</span>)</dd>
-        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-ficha.json sha256:1c3b731e8b2c)</span> · checksum <code id="critSum">—</code></dd>
+        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-ficha.json sha256:099d4c0173f7)</span> · checksum <code id="critSum">—</code></dd>
         <dt>Aplicación en staging</dt><dd><a href="http://localhost:8000" target="_blank" rel="noopener">Abrir la aplicación con la nueva funcionalidad ↗</a></dd>
       </dl>
     </section>
@@ -252,7 +252,7 @@ const LOGO_B64_TELEFONICA = "iVBORw0KGgoAAAANSUhEUgAAB4AAAAQ4CAYAAADo08FDAAAACXB
 const UAT_META = {
   featureId: "EXPWEB-FICHA",
   featureName: "Ficha del expediente",
-  criteriaVersion: "2026-12-16 (casos-ficha.json sha256:1c3b731e8b2c)",
+  criteriaVersion: "2026-12-16 (casos-ficha.json sha256:099d4c0173f7)",
   recipient: "",
   audience: "usuario",   // "usuario" | "desarrollo"
   // logo_path: undefined,   // descomentar y setear para override externo
@@ -720,7 +720,7 @@ const UAT_DATA = [
     "pasos": [
       "Inicia sesión en http://localhost:8000 como tramitadora: correo carla.cervera@ejemplo.test y contraseña Expedientes-dev-2026 (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2025-0003: http://localhost:8000/expedientes/3?pestana=suministradores.",
-      "Pulsa «Añadir empresa». Escribe «Duero» en el buscador y comprueba el resultado. Marca y desmarca «Nuestras Empresas» para ver el filtro.",
+      "Pulsa «Añadir empresa». Escribe «Duero» en el buscador y comprueba el resultado. Vacía el buscador, marca «Nuestras Empresas» para ver el filtro, desmárcalo y vuelve a escribir «Duero».",
       "Elige «CTD · Comunicaciones Tácticas del Duero, S.L.».",
       "Pulsa «Colocar aquí como contratista principal»."
     ],

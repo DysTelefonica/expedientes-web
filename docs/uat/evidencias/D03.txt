@@ -1,0 +1,33 @@
+Evidencia del caso D03 (UAT de la ficha del expediente). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: tres hitos con descripción de 100 letras «A»
+
+== Paso 2: caché de hitos recortada
+
+$ psql -U postgres -d expedientes -c "SELECT length(cadenahitos) AS largo, (length(cadenahitos) - length(replace(cadenahitos, '|', ''))) + 1 AS elementos, right(cadenahitos, 30) AS final FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 107;"
+largo¦elementos¦final
+144¦2¦AAAAAAAAAAAAAAAAAAA;01/02/2027
+
+== Paso 3: los hitos se guardaron
+
+$ psql -U postgres -d expedientes -c "SELECT count(*) AS hitos FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 107;"
+hitos
+4
+
+== Paso 4: registro de la aplicación
+
+$ grep "Cadena de la caché recortada" <registro de la aplicación>  (sin level, time, pid, hostname ni reqId)
+{"expediente":107,"columna":"cadenahitos","longitud":256,"maximo":255,"msg":"Cadena de la caché recortada al último elemento completo que cabe en la columna"}
+{"expediente":107,"columna":"cadenahitos","longitud":368,"maximo":255,"msg":"Cadena de la caché recortada al último elemento completo que cabe en la columna"}
+
+== Paso 5: pruebas automáticas
+
+$ node_modules/.bin/vitest run tests/conentidades.test.ts -t 255
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  15 passed | 40 skipped (55)
+   Start at  11:35:00
+   Duration  20.14s (tests 87%, import 12%, transform 1%)

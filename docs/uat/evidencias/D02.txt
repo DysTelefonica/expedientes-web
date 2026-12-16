@@ -1,0 +1,46 @@
+Evidencia del caso D02 (UAT de la ficha del expediente). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: caché de la semilla del expediente 106
+
+$ psql -U postgres -d expedientes -c "SELECT cadenahitos, ejercito FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 106;"
+cadenahitos¦ejercito
+Formación de usuarios;24/12/2026|Revisión crítica de diseño;18/05/2026|Puesta en servicio;09/10/2026¦Ejército del Aire y del Espacio
+
+== Paso 2: se desfasa la caché
+
+$ psql -U postgres -d expedientes -c "UPDATE expedientes_legacy.tbexpedientesconentidades SET cadenahitos = 'MARCA', ejercito = 'MARCA' WHERE idexpediente = 106;"
+UPDATE 1
+
+== Paso 3: un modificado no toca la caché
+
+$ psql -U postgres -d expedientes -c "SELECT cadenahitos, ejercito FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 106;"
+cadenahitos¦ejercito
+MARCA¦MARCA
+
+== Paso 4: un hito recalcula la cadena de hitos y el resto de la caché
+
+$ psql -U postgres -d expedientes -c "SELECT cadenahitos, ejercito FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 106;"
+cadenahitos¦ejercito
+Formación de usuarios;24/12/2026|Revisión crítica de diseño;18/05/2026|Puesta en servicio;09/10/2026|D02 UAT hito;15/01/2027¦Ejército del Aire y del Espacio
+
+== Paso 5: pruebas automáticas
+
+$ node_modules/.bin/vitest run tests/hitos.test.ts
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  54 passed (54)
+   Start at  11:33:40
+   Duration  36.55s (tests 91%, import 8%, transform 1%)
+
+$ node_modules/.bin/vitest run tests/modificados.test.ts
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  71 passed (71)
+   Start at  11:34:19
+   Duration  36.49s (tests 90%, import 9%, transform 1%)
