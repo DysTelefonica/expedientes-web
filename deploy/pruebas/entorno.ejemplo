@@ -30,3 +30,9 @@ SEED_ADMIN_EMAIL=
 # Obligatorio detrás de Nginx Proxy Manager: sin él todas las peticiones llegan con la IP del
 # proxy (el límite de intentos por IP bloquearía a todos) y la cookie no saldría con Secure.
 TRUST_PROXY=1
+
+# Opcional: logging estructurado ECS JSON (valores por defecto: INFO, expedientes-web, pro/dev, 200)
+# LOG_LEVEL=INFO
+# SERVICE_NAME=expedientes-web
+# SERVICE_ENV=pre
+# LOG_SLOW_QUERY_MS=200
