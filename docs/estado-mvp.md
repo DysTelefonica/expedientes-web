@@ -1,6 +1,6 @@
 # Estado del MVP
 
-Qué existe en Expedientes web, y por qué, para quien llegue nuevo. El MVP es de **solo lectura** sobre una réplica sintética del backend legacy; la web solo escribe en el esquema `expedientes` (véase [contrato-postgresql.md](contrato-postgresql.md)). Las rutas y las normas de trabajo están en [README.md](../README.md) y [AGENTS.md](../AGENTS.md); el trabajo pendiente, en los issues de GitHub.
+Qué existe en Expedientes web, y por qué, para quien llegue nuevo. El MVP corre sobre una réplica sintética del backend legacy; la web escribe en `expedientes_legacy` con la misma semántica que el Access y en el esquema `expedientes` para lo propio de la web (véase [contrato-postgresql.md](contrato-postgresql.md)). Las rutas y las normas de trabajo están en [README.md](../README.md) y [AGENTS.md](../AGENTS.md); el trabajo pendiente, en los issues de GitHub.
 
 ## Pantallas
 

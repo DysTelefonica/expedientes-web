@@ -1,6 +1,6 @@
 # expedientes-web
 
-Versión web de solo lectura de la aplicación de expedientes. Proyecto en construcción.
+Versión web de la aplicación de expedientes. Proyecto en construcción.
 
 ## Arranque rápido
 
@@ -14,7 +14,7 @@ Datos de prueba sintéticos (se niega a ejecutarse sin `ALLOW_DEV_SEED=1`):
 docker compose exec -e ALLOW_DEV_SEED=1 app node dist/server/seed.js
 ```
 
-El acceso es provisional (lista cerrada de usuarios sembrados, Argon2id, bloqueo tras 5 fallos) hasta integrar la Lanzadera. `db:seed` crea las personas responsables de los expedientes y 2 administradores; todos comparten la contraseña `Expedientes-dev-2026`, **solo para local y pruebas**. Con `SEED_PASSWORD` (≥12 caracteres) todos los usuarios sembrados usan esa contraseña; con `NODE_ENV=production` o `SEED_REQUIRE_PASSWORD=1` la siembra se niega a ejecutarse sin ella. El despliegue de la máquina de pruebas está en `deploy/pruebas/README.md`. El servidor necesita `SESSION_SECRET` (≥32 caracteres) y, detrás de un proxy, `TRUST_PROXY` (saltos o lista de IP/CIDR).
+El acceso es provisional (lista cerrada de usuarios sembrados, Argon2id, bloqueo tras 5 fallos) hasta integrar la Lanzadera; todo `/api` salvo login y `/api/healthz` exige sesión. `db:seed` crea las personas responsables de los expedientes (por ejemplo `carla.cervera@ejemplo.test`, tramitadora) y 2 administradores (por ejemplo `marta.iglesias@ejemplo.test`); todos comparten la contraseña `Expedientes-dev-2026`, **solo para local y pruebas**. Con `SEED_PASSWORD` (≥12 caracteres) todos los usuarios sembrados usan esa contraseña; con `NODE_ENV=production` o `SEED_REQUIRE_PASSWORD=1` la siembra se niega a ejecutarse sin ella. El despliegue de la máquina de pruebas está en `deploy/pruebas/README.md`. El servidor necesita `SESSION_SECRET` (≥32 caracteres) y, detrás de un proxy, `TRUST_PROXY` (saltos o lista de IP/CIDR).
 
 Las personas administradoras pueden «Ver como» / «Actuar como» otra persona desde `/admin/personas`; queda auditado con ambas identidades.
 
@@ -64,5 +64,7 @@ Enlazar a E2E / Desvincular de E2E: `GET /api/expedientes/:id/e2e` responde `{en
 
 Para desarrollar: Node 24 y pnpm (`corepack enable`), luego `pnpm install` y `pnpm dev` (necesita `DATABASE_URL` y `SESSION_SECRET`; migraciones con `pnpm db:migrate`, datos con `ALLOW_DEV_SEED=1 pnpm db:seed`).
 Las normas de trabajo están en [AGENTS.md](AGENTS.md); el contrato de la base de datos, en [docs/contrato-postgresql.md](docs/contrato-postgresql.md), y lo que existe y por qué, en [docs/estado-mvp.md](docs/estado-mvp.md).
+
+Dónde está cada cosa en el repositorio: [docs/guia-del-codigo.md](docs/guia-del-codigo.md).
 
 Diseños: design/<slug>/, abiertos con el canvas de gentle-design.

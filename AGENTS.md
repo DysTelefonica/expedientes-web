@@ -1,70 +1,49 @@
 # AGENTS.md
 
-Expedientes web: versión web de solo lectura de la aplicación de expedientes (bandeja, ficha, tareas).
+Expedientes web: versión web de la aplicación de expedientes (panel, bandeja, búsqueda, ficha y entidades).
 
 **Stack:** TypeScript · Fastify + Kysely/pg + Zod · React + Vite + TanStack · Biome · Vitest · PostgreSQL 16.
 
-## Cómo ejecutarlo
+## Antes de empezar
 
-- `docker compose up` → app en http://localhost:8000 (PostgreSQL no publica puertos).
-- `pnpm dev` → servidor y Vite en local (necesita `DATABASE_URL` y `SESSION_SECRET` de ≥32 caracteres; `TRUST_PROXY` solo tras un proxy; migraciones con `pnpm db:migrate`). Datos sintéticos: `ALLOW_DEV_SEED=1 pnpm db:seed` (con compose: `docker compose exec -e ALLOW_DEV_SEED=1 app node dist/server/seed.js`).
-- `pnpm test` → Vitest; necesita Docker (levanta un `postgres:16` desechable en un puerto aleatorio y lo retira al acabar). Antes de abrir el PR: `pnpm check`, `pnpm typecheck`, `pnpm build`.
+1. Lea las reglas siempre vigentes de este fichero.
+2. Localice su tarea en la tabla de skills y lea esa skill ANTES de escribir código; pueden aplicar varias.
+3. Para saber dónde está cada cosa, consulte [docs/guia-del-codigo.md](docs/guia-del-codigo.md).
+4. Antes del PR, ejecute las comprobaciones que indica la skill `entrega-pr`.
 
-- Acceso provisional, **solo local y pruebas**: `carla.cervera@ejemplo.test` (tramitadora), `marta.iglesias@ejemplo.test` (admin), contraseña `Expedientes-dev-2026`. Todo `/api` salvo login y healthz exige sesión.
+## Reglas siempre vigentes
 
-## Identidad
+- La aplicación Expedientes de Access y la web han de poder convivir: lo que la web escribe en tablas legacy queda exactamente como lo dejaría el Access, y las diferencias de modelo se resuelven con una traducción interna, nunca cambiando los datos.
+- La estructura de PostgreSQL sigue el contrato pactado con SANEAMIENTO ([docs/contrato-postgresql.md](docs/contrato-postgresql.md)): solo aditiva; cambiar lo existente exige un plan previo con SANEAMIENTO.
+- Las reglas de negocio son las del legacy: la web no las inventa ni las relaja; solo corrige defectos evidentes sin cambiar el formato de los datos y los anota en [docs/defectos-legacy.md](docs/defectos-legacy.md).
+- Las operaciones de datos que el legacy ya hace sobre sus registros se hacen igual en la web; cualquier otra se consulta antes con SANEAMIENTO.
+- El repositorio es público: nada de datos reales, nombres de máquina, detalles de infraestructura ni secretos; solo datos sintéticos.
+- PR pequeños contra `main`; tras el merge se borran el worktree y la rama local, y se conserva la remota.
+- Documentación y textos de la aplicación en castellano peninsular formal; código, identificadores y commits en inglés.
+- Trabaje en modo auditoría: si detecta una fricción en el proceso (pasos repetidos, chequeos frágiles, documentación que no coincide con el código, esperas evitables), propóngale al propietario una mejora concreta en lugar de rodearla en silencio.
 
-- La aplicación solo depende del puerto `src/server/identidad/puerto.ts` (`request.identidad`, con sujeto + actor en una suplantación); `identidad/provisional` es el adaptador temporal y lo sustituirá uno `lanzadera`.
-- «Ver como» / «Actuar como»: solo administradores, nunca sobre otro administrador, solo lectura en «ver» y auditoría de ambas identidades; en producción se inicia solo desde Lanzadera.
+## Skills
 
-## Base de datos
+<!-- skills:inicio -->
+| Skill                      | Cuándo                                                                                                       | Ruta                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `documentacion-al-dia`     | Cambia código, capacidad, estructura, comando o regla de agentes; fricción en el proceso                     | [documentacion-al-dia/SKILL.md](.agents/skills/documentacion-al-dia/SKILL.md)         |
+| `entrega-pr`               | Abrir un PR, commit, merge, comprobaciones previas, limpieza tras merge                                      | [entrega-pr/SKILL.md](.agents/skills/entrega-pr/SKILL.md)                             |
+| `identidad-suplantacion`   | Identidad, sesión, login, «Ver como», «Actuar como», suplantación, adaptador provisional o Lanzadera         | [identidad-suplantacion/SKILL.md](.agents/skills/identidad-suplantacion/SKILL.md)     |
+| `legacy-investigar`        | Comportamiento del front de Access, qué escribe o filtra el legacy, calcar un caso de uso o regla de negocio | [legacy-investigar/SKILL.md](.agents/skills/legacy-investigar/SKILL.md)               |
+| `postgresql-contrato`      | Migración, tabla, columna, consulta o semilla de PostgreSQL, esquema expedientes_legacy o expedientes        | [postgresql-contrato/SKILL.md](.agents/skills/postgresql-contrato/SKILL.md)           |
+| `saneamiento-coordinacion` | Consultar o informar a SANEAMIENTO, certificación, Lanzadera, otras aplicaciones, escribir en tablas legacy  | [saneamiento-coordinacion/SKILL.md](.agents/skills/saneamiento-coordinacion/SKILL.md) |
+| `uat-certificacion`        | Pruebas UAT, certificar una pantalla o pestaña, criterios de aceptación, pnpm uat, docs/uat                  | [uat-certificacion/SKILL.md](.agents/skills/uat-certificacion/SKILL.md)               |
+<!-- skills:fin -->
 
-- **Regla dura: la aplicación Expedientes de Access y la web han de poder convivir.** No se cambia ninguna tabla que use el legacy sin consultarlo antes con SANEAMIENTO; lo que la web escribe en tablas legacy queda exactamente como lo dejaría el Access; las diferencias de modelo (por ejemplo, los permisos Tramitador y Técnico sobre los perfiles guardados) se resuelven con una traducción interna en la web, nunca cambiando los datos.
-- La estructura de PostgreSQL sigue el contrato pactado con SANEAMIENTO, [docs/contrato-postgresql.md](docs/contrato-postgresql.md): en el backend se pueden crear cosas nuevas dentro de lo que ese contrato permite, pero no editar ni borrar nada de la estructura que ya existe (tablas, columnas, tipos, restricciones, índices y claves). Una columna nueva en una tabla legacy se consulta antes con SANEAMIENTO, y cualquier cambio sobre lo existente necesita antes un plan con SANEAMIENTO sobre su impacto en todos los fronts que leen esa tabla (además de Expedientes, AGEDYS lee `TbExpedientes` y `TbExpedientesAnualidades`, y HPS Solicitudes lee `TbExpedientes`).
-- Las reglas de negocio son siempre las del legacy: la web no inventa ni relaja ninguna. Solo corrige defectos evidentes del legacy (por ejemplo, impedir ciclos) sin cambiar el formato de los datos.
-- Los datos sí: lo que el Access ya hace sobre sus propios registros (insertar, modificar y borrar filas, por ejemplo al colocar, mover o quitar empresas de un expediente) se hace igual en la web, con las mismas restricciones del legacy. Una operación de datos que el legacy no hace sobre tablas legacy (borrados masivos, reasignaciones, filas de otras aplicaciones) se consulta antes con SANEAMIENTO.
-- `expedientes_legacy` conserva la forma de Access: nombres en minúsculas, Sí/No de Access como `smallint` 0/-1 con CHECK (los que Access guarda como texto siguen siendo `varchar(2)` con 'Sí'/'No'), autonumérico como `integer GENERATED BY DEFAULT AS IDENTITY` y ids legacy conservados.
-- Lo que añada la web va en el esquema `expedientes`, solo aditivo.
-- Catálogo de funciones: respuestas en `expedientes.catalogo_respuestas` y «He terminado» en `expedientes.catalogo_cierres` (con la versión del catálogo); el cuestionario sale de `src/server/catalogo/expedientes.json`.
-- Ni DROP ni ALTER destructivo sobre `expedientes_legacy`: el legacy sigue escribiendo ahí.
-- Búsquedas sin distinguir mayúsculas con `lower()`/`ILIKE`, como Jet; tras cargar ids legacy, `ajustarIdentidades` realinea las secuencias.
+## Dónde está cada cosa
 
-## Coordinación
-
-- Este repositorio pertenece a la migración de Access a web, que lidera la sesión SANEAMIENTO; ella lleva las fichas de certificación de cada aplicación en el blueprint.
-- El plan de referencia (mapa de capacidades del legacy, estado de cada función y fases de lo que queda) es [docs/roadmap.md](docs/roadmap.md): se actualiza en el mismo PR que cambia el estado de una capacidad.
-- A SANEAMIENTO se le consultan solo decisiones: cambios en `expedientes_legacy`, escribir en tablas legacy, certificación, otras aplicaciones, identidad entre aplicaciones (Lanzadera) y reglas del contrato. El comportamiento del legacy se investiga por cuenta propia (véase «Investigar el legacy»).
-- Cómo: con la herramienta de mensajes entre sesiones del orquestador, a la sesión que indique quien te asigna el trabajo (su id no se escribe en el repo).
-- Informa a esa persona en español rioplatense (voseo).
-- Contrato de la base de datos: [docs/contrato-postgresql.md](docs/contrato-postgresql.md). Estado y decisiones del MVP: [docs/estado-mvp.md](docs/estado-mvp.md).
-
-## Calcar el legacy
-
-- Se calcan todos los casos de uso y las reglas de negocio del front de Access; lo que cambia es cómo se resuelven en la web (interfaz, experiencia de uso y de desarrollo) y el backend, que pasa a PostgreSQL.
-- Si al calcarlos se detecta un error del legacy, se corrige en la web sin cambiar el formato de los datos y se anota en [docs/defectos-legacy.md](docs/defectos-legacy.md), para que se corrija también en el Access.
-
-## Certificar con pruebas UAT
-
-- Cuando haya que certificar una parte implementada (pantalla, pestaña o acción) o preparar o repetir sus pruebas UAT, cargue antes la skill del repositorio [.agents/skills/uat-certificacion/SKILL.md](.agents/skills/uat-certificacion/SKILL.md).
-- Disparadores: «pruebas UAT», «certificar», «criterios de aceptación», «evidencias», «pnpm uat», `docs/uat/`.
-
-## Investigar el legacy
-
-Las preguntas de comportamiento del front de Access (qué escribe, qué filtra, qué muestra) se responden con el código y la documentación, en este orden:
-
-Punto de entrada: la ficha de certificación de Expedientes (`docs/07-migracion/certificacion/expedientes.md` del blueprint, rama `main`) y [docs/roadmap.md](docs/roadmap.md).
-
-1. Memoria de Engram: los proyectos `expedientes` (front de Access), `access2web-blueprint` (decisiones de la migración) y `expedientes-web`.
-2. Documentación de capacidades del blueprint (`DysTelefonica/access2web-blueprint`, rama `main`), en `docs/03-aplicaciones/expedientes/`: `capabilities.md` y `capabilities/`, `capability-ledger.md`, `forms.md`, `data-model.md`, `ERD/`, `migration-matrix.md`, `prd/`, `epic.md`, `integrations-automation.md`, `security-rules.md` y los `walkthrough-G1..G5.json`. El catálogo de funciones está en `docs/07-migracion/catalogo/expedientes.json`.
-3. El código del legacy: repositorio `DysTelefonica/Expedientes`, rama `main` (su `AGENTS.md` y su `docs/`). Se navega con CodeGraph (llamadas, quién escribe una tabla, impacto) y con dysflow en modo lectura sobre copias.
-
-Nunca se modifica ese repositorio ni sus binarios. Cada afirmación cita `ruta:línea`; lo que no consta se dice, no se supone.
-
-## Reglas de trabajo
-
-- PR pequeño contra `main`; el título es un Conventional Commit (`feat: ...`, `fix: ...`).
-- CI en verde y squash con auto-merge. Cada merge a `main` publica la imagen.
-- Issue solo para trabajo planificado. Un retoque pequeño no planificado va como PR directo, y su título indica de dónde viene la petición.
-- Nada de datos reales, nombres de máquina, detalles de infraestructura ni secretos en el repo.
-- Nombres en PostgreSQL: en `expedientes_legacy`, los de Access en minúsculas; en `expedientes`, `snake_case` en castellano (`catalogo_respuestas`, `bloqueado_hasta`).
-- Idiomas: documentación y textos de la aplicación en castellano peninsular formal; código, identificadores y commits en inglés.
+| Pregunta                                             | Fuente única                                               |
+| ---------------------------------------------------- | ---------------------------------------------------------- |
+| ¿Cómo se ejecuta, se configura y se accede en local? | [README.md](README.md)                                     |
+| ¿Qué hay en cada carpeta del código?                 | [docs/guia-del-codigo.md](docs/guia-del-codigo.md)         |
+| ¿Qué capacidades del legacy faltan y en qué fase?    | [docs/roadmap.md](docs/roadmap.md)                         |
+| ¿En qué estado y con qué decisiones está el MVP?     | [docs/estado-mvp.md](docs/estado-mvp.md)                   |
+| ¿Qué estructura de PostgreSQL se ha pactado?         | [docs/contrato-postgresql.md](docs/contrato-postgresql.md) |
+| ¿Qué defectos del legacy se han corregido?           | [docs/defectos-legacy.md](docs/defectos-legacy.md)         |
+| ¿Qué casos, ejecuciones y evidencias de UAT existen? | [docs/uat/](docs/uat/)                                     |
