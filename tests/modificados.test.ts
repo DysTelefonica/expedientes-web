@@ -536,6 +536,26 @@ describe("edición de un modificado (ExpedienteModificadoOperaciones.Registrar)"
       ).toBe(204);
     });
 
+    it("quitar la firma con fecha de fin no busca nada, aunque otro modificado tenga la descripción vacía (defecto corregido)", async () => {
+      // El legacy buscaría `DESCRIPCION=''` (constructor.bas:5318-5320) y daría «misma fecha de firma».
+      await sql`UPDATE expedientes_legacy.tbexpedientesmodificados SET descripcion = ''
+        WHERE idexpedientemodificado = ${ids.Cuarto as number}`.execute(bd.db);
+      expect(
+        (
+          await edita(EXP, ids.Primero as number, {
+            numero: "1",
+            descripcion: "Primero",
+            firma: "",
+            fin: "2027-01-01",
+          })
+        ).statusCode,
+      ).toBe(204);
+      const { rows } = await sql<{ firma: string | null }>`SELECT fechafirmamodificado AS firma
+        FROM expedientes_legacy.tbexpedientesmodificados
+        WHERE idexpedientemodificado = ${ids.Primero as number}`.execute(bd.db);
+      expect(rows[0]?.firma).toBeNull();
+    });
+
     it("la misma firma en otro expediente no cuenta", async () => {
       await sql`UPDATE expedientes_legacy.tbexpedientesmodificados SET fechafirmamodificado = '2026-03-03'
         WHERE idexpedientemodificado = ${ids["Del otro"] as number}`.execute(bd.db);
