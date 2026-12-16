@@ -23,7 +23,7 @@ El menú lateral es el principal del legacy (véase «Hallazgos del legacy»); l
 
 ## Datos
 
-- La semilla (`src/server/seed-datos.ts`, determinista y con fecha de referencia fija) es **sintética**: no hay datos reales en el repositorio. Crea 10 AM, de los cuales los seis primeros tienen lotes; los basados cuelgan de un AM o de uno de sus lotes. Genera además las personas responsables y 2 administradores, con correos `@ejemplo.test`.
+- La semilla (`src/server/seed-datos.ts`, determinista y con fecha de referencia fija) es **sintética**: no hay datos reales en el repositorio. Crea 10 AM, de los cuales los seis primeros tienen lotes; los basados cuelgan de un AM o de uno de sus lotes. Genera además las personas responsables y 2 administradores, con correos `@ejemplo.test`. La caché `TbExpedientesConEntidades` no se siembra a mano: tras insertar las filas legacy (y con los usuarios ya sembrados, de los que salen los nombres de los responsables) se calcula con `registrarExpEntidades` en el ámbito Todo, así que queda en el formato del legacy (`|` como separador, `;` en los correos de RAC, NULL en lo vacío) y sin `Estado`, `CadenaSuministradores` ni `CadenaJuridicas`, que el legacy no escribe.
 - Las tablas de `expedientes_legacy` conservan la forma legacy (migración `0002_expedientes_legacy.ts`) y los ids legacy; tras cargarlos, `ajustarIdentidades` realinea las secuencias. La web añade lo suyo en `expedientes` con migraciones aditivas.
 - Un test (`tests/contrato-legacy.test.ts`) impide los cambios no aditivos en `expedientes_legacy`.
 
