@@ -1,0 +1,30 @@
+Evidencia del caso BD06 (UAT del buscador de expedientes). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: filas auto-sembradas en TbConfMostrarEstado
+
+$ psql -U postgres -d expedientes -c "SELECT lower(usuariored) AS u, mostrarestado FROM expedientes_legacy.tbconfmostrarestado ORDER BY id;"
+u¦mostrarestado
+carla.cervera¦Sí
+nuno.ordonez¦Sí
+marta.iglesias¦Sí
+
+== Paso 2: búsqueda de usuariored sin distinguir mayúsculas (MARTA.IGLESIAS = No)
+
+$ psql -U postgres -d expedientes -c "DELETE FROM expedientes_legacy.tbconfmostrarestado WHERE lower(usuariored) = 'marta.iglesias'; INSERT INTO expedientes_legacy.tbconfmostrarestado (usuariored, mostrarestado) VALUES ('MARTA.IGLESIAS', 'No');"
+DELETE 1
+INSERT 0 1
+
+$ GET /api/preferencias/mostrar-estado (Marta) -> 200
+{"mostrarEstado":false,"guardado":true}
+
+== Paso 3: pruebas automáticas de mostrar-estado
+
+$ node_modules/.bin/vitest run tests/mostrar-estado.test.ts
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  16:39:52
+   Duration  9.45s (tests 50%, import 47%, transform 3%)

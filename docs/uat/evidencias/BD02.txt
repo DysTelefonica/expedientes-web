@@ -1,0 +1,28 @@
+Evidencia del caso BD02 (UAT del buscador de expedientes). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: GET /api/busqueda/exportar con 2.001 ids devuelve 400
+
+$ GET /api/busqueda/exportar?ids=1..2001 -> 400
+{"error":"Parámetros no válidos: ids."}
+
+== Paso 2: pruebas automáticas de búsqueda y exportación
+
+$ node_modules/.bin/vitest run tests/busqueda.test.ts
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  72 passed (72)
+   Start at  16:38:15
+   Duration  19.99s (tests 83%, import 15%, transform 2%)
+
+$ node_modules/.bin/vitest run tests/exportar.test.ts
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  31 passed (31)
+   Start at  16:38:36
+   Duration  16.01s (tests 80%, import 18%, transform 2%)

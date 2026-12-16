@@ -1,0 +1,38 @@
+Evidencia del caso BD01 (UAT del buscador de expedientes). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: Técnico (solo lectura) bloqueado con 403 en escrituras del buscador
+
+$ POST /api/expedientes/128/cambiar-tipo (técnico) -> 403
+{"error":"Solo las personas tramitadoras pueden cambiar el tipo de un expediente."}
+
+$ POST /api/expedientes/128/e2e (técnico) -> 403
+{"error":"Solo las personas tramitadoras pueden enlazar o desvincular expedientes de E2E."}
+
+$ DELETE /api/expedientes/128 (técnico) -> 403
+{"error":"Solo las personas tramitadoras pueden eliminar expedientes."}
+
+== Paso 2: Administradora en «Ver como» bloqueada con 403 en escrituras y Mostrar estado
+
+$ POST /api/expedientes/128/cambiar-tipo (Ver como) -> 403
+{"error":"Solo lectura: estás viendo como otra persona"}
+
+$ POST /api/expedientes/128/e2e (Ver como) -> 403
+{"error":"Solo lectura: estás viendo como otra persona"}
+
+$ DELETE /api/expedientes/128 (Ver como) -> 403
+{"error":"Solo lectura: estás viendo como otra persona"}
+
+$ PUT /api/preferencias/mostrar-estado (Ver como) -> 403
+{"error":"Solo lectura: estás viendo como otra persona"}
+
+== Paso 3: pruebas automáticas de permisos y 409 sin usuarioRed
+
+$ node_modules/.bin/vitest run tests/mostrar-estado.test.ts -t usuario de red
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed | 11 skipped (14)
+   Start at  16:38:02
+   Duration  10.10s (import 60%, tests 35%, transform 5%)

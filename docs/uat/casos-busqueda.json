@@ -1,0 +1,563 @@
+[
+  {
+    "id": "BU01",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Una persona tramitadora ve las tres listas y todas las acciones",
+    "criterio": "DADO una persona con permiso Tramitador, CUANDO abre el buscador de expedientes, ENTONCES ve las tres listas y todas sus barras de acciones, con «Alta» y «Alta Deriv.» marcadas como «Próximamente».",
+    "pasos": [
+      "Inicia sesión en http://localhost:8000 como tramitadora: correo carla.cervera@ejemplo.test y contraseña Expedientes-dev-2026 (cuenta de pruebas, solo en local).",
+      "Abre el buscador de expedientes: http://localhost:8000/expedientes.",
+      "Comprueba las barras de acciones bajo las listas «Acuerdos Marco y los Expedientes individuales», «Lotes» y «Basados».",
+      "Comprueba el aviso de «Alta» y «Alta Deriv.» en Acuerdos Marco y Lotes."
+    ],
+    "esperado": "En Acuerdos Marco y Lotes aparecen siete acciones en orden: «Alta», «Alta Deriv.», «Detalle», «Cambiar Tipo», «Enlazar a E2E» (o «Enlazar E2E» en Lotes), «Eliminar» y «Excel». En Basados aparecen cinco (sin «Alta» ni «Alta Deriv.»). «Alta» y «Alta Deriv.» figuran deshabilitadas con el aviso «Próximamente».",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (EsAdministrador y botones por lista) · src/web/busqueda-acciones.ts · docs/roadmap.md (EXP-CAP-003)"
+  },
+  {
+    "id": "BU02",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Una persona con perfil técnico solo ve Detalle y Excel, pero guarda «Mostrar estado»",
+    "criterio": "DADO una persona con perfil de consulta (permiso Técnico), CUANDO abre el buscador de expedientes, ENTONCES solo dispone de «Detalle» y «Excel» bajo cada lista, pero puede cambiar y guardar su preferencia «Mostrar estado».",
+    "pasos": [
+      "Inicia sesión en http://localhost:8000 como técnico: correo nuno.ordonez@ejemplo.test y contraseña Expedientes-dev-2026 (cuenta de pruebas, solo en local).",
+      "Abre http://localhost:8000/expedientes.",
+      "Comprueba los botones visibles bajo las tres listas.",
+      "Cambia el selector «Mostrar estado» a «No», recarga la página y vuelve a dejarlo en «Sí»."
+    ],
+    "esperado": "Bajo cada lista solo aparecen «Detalle» y «Excel»; no aparecen «Alta», «Alta Deriv.», «Cambiar Tipo», «Enlazar a E2E», «Enlazar E2E» ni «Eliminar». El cambio de «Mostrar estado» a «No» se mantiene tras recargar la página y vuelve a «Sí» al restaurarlo.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (solo lectura para Técnico) · src/web/busqueda-acciones.ts · src/server/mostrar-estado.ts"
+  },
+  {
+    "id": "BU03",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "En «Ver como» una tramitadora se ocultan las escrituras y «Mostrar estado» no se guarda",
+    "criterio": "DADO una persona administradora en modo «Ver como» una tramitadora, CUANDO abre el buscador de expedientes y cambia «Mostrar estado», ENTONCES solo ve «Detalle» y «Excel» y el cambio de «Mostrar estado» solo aplica en pantalla sin guardarse.",
+    "pasos": [
+      "Inicia sesión en http://localhost:8000 como administradora: correo marta.iglesias@ejemplo.test y contraseña Expedientes-dev-2026.",
+      "Entra en «Personas» (/admin/personas), pulsa «Ver como Carla», escribe el motivo «Prueba UAT del buscador» y pulsa «Empezar a ver como Carla».",
+      "Abre http://localhost:8000/expedientes y comprueba las acciones bajo las tres listas.",
+      "Cambia «Mostrar estado» a «No», comprueba que las columnas cambian a «FInicial» y «FFinal», y recarga la página.",
+      "Pulsa «Salir» en el aviso superior."
+    ],
+    "esperado": "Aparece el aviso permanente de solo lectura y bajo las tres listas solo están «Detalle» y «Excel». Al cambiar «Mostrar estado» a «No» se muestran «FInicial» y «FFinal», pero al recargar la página vuelve a «Sí» porque en «Ver como» no se guarda la preferencia.",
+    "ref": "AGENTS.md «Identidad» («Ver como» solo lectura) · src/web/busqueda-acciones.ts · src/web/busqueda-mostrar-estado.ts"
+  },
+  {
+    "id": "BU04",
+    "area": "Permisos",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "En «Actuar como» una tramitadora se habilitan las acciones atribuidas al sujeto",
+    "criterio": "DADO una persona administradora en modo «Actuar como» una tramitadora, CUANDO abre el buscador de expedientes, ENTONCES dispone de las acciones de escritura y puede cambiar «Mostrar estado» en nombre de la persona suplantada.",
+    "pasos": [
+      "Inicia sesión como administradora (marta.iglesias@ejemplo.test), inicia «Ver como Carla» y pasa a «Actuar como Carla» con el motivo «Prueba UAT actuando como Carla».",
+      "Abre http://localhost:8000/expedientes.",
+      "Comprueba las acciones visibles bajo Acuerdos Marco, Lotes y Basados.",
+      "Cambia «Mostrar estado» a «No», recarga la página para comprobar que persiste para Carla y vuelve a dejarlo en «Sí».",
+      "Pulsa «Salir» en el aviso superior."
+    ],
+    "esperado": "Aparece el aviso «Actuando como Carla Cervera Hidalgo · cada acción queda firmada con tu usuario» y las tres listas muestran «Cambiar Tipo», «Enlazar a E2E» / «Enlazar E2E» y «Eliminar». El cambio de «Mostrar estado» persiste tras recargar la página.",
+    "ref": "AGENTS.md «Identidad» («Actuar como») · src/web/Busqueda.tsx · src/web/busqueda-mostrar-estado.ts"
+  },
+  {
+    "id": "BU05",
+    "area": "Criterios",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El buscador abre con Ámbito DEFENSA y Post-AGEDO «Sólo», y permite «Quitar todos» y «Restablecer criterios»",
+    "criterio": "DADO una persona que entra en el buscador sin parámetros en la dirección, CUANDO se carga la pantalla, ENTONCES los criterios iniciales son Ámbito «DEFENSA» y Post-AGEDO «Sólo», «Quitar todos» deja los quince criterios en «Todos» y «Restablecer criterios» devuelve los valores iniciales.",
+    "pasos": [
+      "Inicia sesión como tramitadora (carla.cervera@ejemplo.test) y abre http://localhost:8000/expedientes.",
+      "Comprueba el valor inicial de «Ámbito» y «Post-AGEDO» y anota el contador «TOT».",
+      "Pulsa «Quitar todos» y comprueba los valores de «Ámbito», «Post-AGEDO» y el contador «TOT».",
+      "Pulsa «Restablecer criterios» y comprueba que vuelven Ámbito «DEFENSA», Post-AGEDO «Sólo» y el contador inicial."
+    ],
+    "esperado": "Al abrir, «Ámbito» es «DEFENSA» y «Post-AGEDO» es «Sólo». Tras «Quitar todos», ambos pasan a «Todos» y «TOT» aumenta hasta los 150 expedientes sintéticos. Tras «Restablecer criterios», vuelven «DEFENSA», «Sólo» y el total inicial.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (valores por defecto y Limpiar) · src/web/busqueda-criterios.ts"
+  },
+  {
+    "id": "BU06",
+    "area": "Criterios",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "La palabra clave busca varias palabras sin distinguir mayúsculas ni tildes y aplica al pulsar Enter",
+    "criterio": "DADO el buscador abierto, CUANDO se escriben varias palabras sin tildes o con distinta capitalización en «Palabra clave» y se pulsa Enter, ENTONCES se filtra de inmediato exigiendo que todas las palabras aparezcan en título, nemotécnico, Nº Exp o identificador.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Escribe «municion artilleria armada» (sin tildes ni mayúsculas) en «Palabra clave» y pulsa Enter.",
+      "Comprueba que aparece el expediente EXP-2026-0038 («Mantenimiento integral de munición de artillería de 155 mm para la Armada»).",
+      "Escribe «EXP-2025-0004» en «Palabra clave» y pulsa Enter."
+    ],
+    "esperado": "La primera búsqueda encuentra EXP-2026-0038 ignorando mayúsculas y tildes, y solo muestra filas que contienen todas las palabras. La segunda búsqueda encuentra el Acuerdo Marco EXP-2025-0004.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (filtro palabra clave) · src/server/busqueda.ts · src/web/Busqueda.tsx"
+  },
+  {
+    "id": "BU07",
+    "area": "Criterios",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Los filtros de identificación, empresa y responsables, y clasificación acotan las listas",
+    "criterio": "DADO el buscador abierto, CUANDO se aplican filtros de Identificación (Estado, Nº Exp, IDExp), Empresa y responsables (Contratista, Comercial, Jefe de proyecto, RAC, Técnico de seguridad, Calidad) y Clasificación (PECAL, Seguridad, Post-AGEDO), ENTONCES las listas se acotan a las coincidencias exactas.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora y pulsa «Quitar todos».",
+      "En Identificación, filtra por «IDExp» = 38 y comprueba que solo aparece EXP-2026-0038; después devuelve «IDExp» a «Todos».",
+      "Filtra por «Estado» = «Ejecución» y luego añade «PECAL» = «Con PECAL» y un valor concreto de «Seguridad».",
+      "Filtra por un «Contratista» y por «Post-AGEDO» = «No» y comprueba que los contadores cambian en coherencia con cada criterio."
+    ],
+    "esperado": "Cada desplegable y grupo de opciones acota el resultado al instante; con «IDExp» = 38 aparece exactamente 1 resultado (EXP-2026-0038); al combinar Estado, PECAL, Seguridad, Contratista y Post-AGEDO las listas y los contadores reflejan los criterios activos.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (15 criterios) · src/web/BusquedaCriterios.tsx · src/server/busqueda.ts"
+  },
+  {
+    "id": "BU08",
+    "area": "Criterios",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El filtro «Enlazado a E2E» distingue entre Todos, Sí y No",
+    "criterio": "DADO que existe al menos un expediente enlazado a E2E y otros sin enlazar, CUANDO se selecciona «Sí», «No» y «Todos» en «Enlazado a E2E», ENTONCES solo se muestran respectivamente los enlazados, los no enlazados y la suma de ambos.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Anota el total con «Enlazado a E2E» = «Todos».",
+      "Selecciona «Sí» en «Enlazado a E2E» y comprueba que aparece EXP-2024-0134.",
+      "Selecciona «No» en «Enlazado a E2E» y comprueba que EXP-2024-0134 desaparece y que la suma de «Sí» más «No» coincide con «Todos»."
+    ],
+    "esperado": "En «Sí» aparece el expediente EXP-2024-0134 (preparado enlazado a E2E); en «No» no aparece; la suma de resultados de «Sí» y «No» equivale al total en «Todos».",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (combo Enlazado a E2E) · docs/uat/preparacion-busqueda.sql · src/server/busqueda.ts"
+  },
+  {
+    "id": "BU09",
+    "area": "Criterios",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Los criterios se conservan en la dirección del navegador al recargar",
+    "criterio": "DADO que se han aplicado criterios distintos de los iniciales, CUANDO se recarga la página en el navegador, ENTONCES la dirección conserva los parámetros y la pantalla restaura exactamente los mismos criterios y resultados.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Selecciona «Estado» = «Ejecución», «PECAL» = «Con PECAL» y escribe «armada» en «Palabra clave» pulsando Enter.",
+      "Comprueba que la dirección contiene los parámetros de búsqueda y recarga la página.",
+      "Comprueba que los controles y el contador «TOT» mantienen exactamente el mismo estado tras la recarga."
+    ],
+    "esperado": "La dirección refleja los criterios activos (q, estado, pecal) y al recargar la página se mantienen seleccionados los mismos valores y el mismo número de resultados.",
+    "ref": "src/web/busqueda-criterios.ts (leerCriterios, escribirUrl) · src/web/Busqueda.tsx"
+  },
+  {
+    "id": "BU10",
+    "area": "Criterios",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "El panel de criterios se pliega y despliega mostrando el resumen de los criterios activos",
+    "criterio": "DADO el buscador abierto con criterios activos, CUANDO se pulsa la cabecera «Criterios de búsqueda», ENTONCES el panel se pliega y muestra en una línea el resumen de los criterios activos; al volver a pulsar se despliega de nuevo.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Pulsa el botón «Criterios de búsqueda» para plegar el panel.",
+      "Comprueba que el formulario queda oculto y aparece el resumen «Ámbito DEFENSA · Post-AGEDO Sólo».",
+      "Pulsa «Quitar todos» estando plegado y comprueba el texto «Sin criterios: se muestran todos los expedientes».",
+      "Pulsa de nuevo «Criterios de búsqueda» para desplegar el panel."
+    ],
+    "esperado": "Al plegar el panel se oculta el formulario y se muestra el resumen exacto de los criterios activos (o «Sin criterios: se muestran todos los expedientes» si no hay ninguno). Al desplegar, el resumen se vacía y el formulario vuelve a mostrarse.",
+    "ref": "src/web/BusquedaCriterios.tsx"
+  },
+  {
+    "id": "BU11",
+    "area": "Listas",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Se muestran las tres columnas y los contadores AMS, LOTES, CBS y TOT",
+    "criterio": "DADO el buscador cargado, CUANDO se consultan las tres columnas y la barra de contadores, ENTONCES cada lista tiene su título inicial, su número de filas y los contadores AMS, LOTES, CBS y TOT coinciden con las filas mostradas.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Comprueba los títulos de las tres listas: «Acuerdos Marco y los Expedientes individuales», «Lotes» y «Basados».",
+      "Compara el número de filas de cada tabla con su contador en cabecera y con los indicadores AMS, LOTES, CBS y TOT."
+    ],
+    "esperado": "Las tres listas aparecen con sus títulos exactos; AMS coincide con las filas de la primera lista, LOTES con la segunda, CBS con la tercera y TOT es la suma exacta de los tres.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (ReestablecerTitulosListas y contadores) · src/web/BusquedaListas.tsx · src/web/Busqueda.tsx"
+  },
+  {
+    "id": "BU12",
+    "area": "Listas",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Pulsar un Acuerdo Marco carga todos sus lotes y basados directos sin filtrar por los criterios",
+    "criterio": "DADO el buscador con los criterios iniciales (Ámbito DEFENSA y Post-AGEDO «Sólo»), CUANDO se pulsa el Acuerdo Marco EXP-2025-0004, ENTONCES la lista de Lotes muestra sus tres lotes directos (incluidos los que no cumplen los criterios activos) y los títulos pasan a nombrar el Acuerdo Marco.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Pulsa la fila del Acuerdo Marco EXP-2025-0004 en la primera lista.",
+      "Comprueba el título y las filas de «Lotes» y el título de «Basados».",
+      "Pulsa después el Acuerdo Marco EXP-2024-0008 y comprueba que «Basados» carga sus dos basados directos (EXP-2026-0101 y EXP-2026-0142, aunque el segundo sea de ámbito HPS)."
+    ],
+    "esperado": "Al pulsar EXP-2025-0004, los títulos pasan a «Lotes del Acuerdo Marco: EXP-2025-0004» y «Basados del Acuerdo Marco: EXP-2025-0004» y aparecen sus 3 lotes (20, 21 y 22). Al pulsar EXP-2024-0008, «Basados del Acuerdo Marco: EXP-2024-0008» muestra sus 2 basados directos (EXP-2026-0101 y EXP-2026-0142).",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (ListaAMEIndividual_Click) · src/web/busqueda-listas.ts"
+  },
+  {
+    "id": "BU13",
+    "area": "Listas",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Pulsar un lote cuyo Acuerdo Marco ya está seleccionado no estrecha la lista de Acuerdos Marco",
+    "criterio": "DADO que el Acuerdo Marco EXP-2025-0004 está seleccionado en la primera lista (con más de un expediente visible en ella), CUANDO se pulsa su lote número 22, ENTONCES la primera lista no se estrecha ni cambia su título, mientras que Basados muestra los basados del lote.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Anota cuántas filas hay en la lista «Acuerdos Marco y los Expedientes individuales» y pulsa EXP-2025-0004.",
+      "En la lista de Lotes, pulsa el lote número 22 (hijo de EXP-2025-0004).",
+      "Comprueba que la primera lista conserva todas sus filas y su título, que EXP-2025-0004 sigue seleccionado y que Basados se titula «Basados del Lote: 22»."
+    ],
+    "esperado": "La lista de Acuerdos Marco mantiene el mismo número de filas y su título original (corrección del defecto del legacy que siempre estrechaba la lista al comparar con la columna Tipo), y la lista de Basados muestra «Basados del Lote: 22» con el basado EXP-2025-0122.",
+    "ref": "docs/defectos-legacy.md («Al pulsar un lote, compara IDExpedientePadre con la columna 1») · 00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls:3024 · src/web/busqueda-listas.ts"
+  },
+  {
+    "id": "BU14",
+    "area": "Listas",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Pulsar un lote de otro Acuerdo Marco estrecha Acuerdos Marco con «Acuerdo Marco del Lote: …» y titula Basados",
+    "criterio": "DADO que el Acuerdo Marco padre del lote no está seleccionado, CUANDO se pulsa el lote número 11, ENTONCES la primera lista queda solo con su Acuerdo Marco padre (EXP-2024-0001) titulada «Acuerdo Marco del Lote: 11» y Basados se titula «Basados del Lote: 11».",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora (sin seleccionar ningún Acuerdo Marco).",
+      "En la lista «Lotes», pulsa el lote número 11.",
+      "Comprueba el título y la fila única de la primera lista.",
+      "Comprueba el título y las filas de la lista de Basados."
+    ],
+    "esperado": "La primera lista pasa a titularse «Acuerdo Marco del Lote: 11» (corrigiendo la errata «Acuerdo Mardo del Lote» del legacy) con una única fila: EXP-2024-0001. La tercera lista se titula «Basados del Lote: 11» (corrigiendo la falta de título del legacy) con sus dos basados (EXP-2026-0114 y EXP-2025-0150).",
+    "ref": "docs/defectos-legacy.md («Acuerdo Mardo del Lote» y «no actualiza el título de la lista de Basados») · 00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls:3024-3050 · src/web/busqueda-listas.ts"
+  },
+  {
+    "id": "BU15",
+    "area": "Listas",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Pulsar un basado de un lote muestra su lote y también el Acuerdo Marco del lote",
+    "criterio": "DADO el buscador cargado, CUANDO se pulsa un basado que cuelga de un lote (EXP-2026-0148, hijo del lote 14 y nieto del Acuerdo Marco EXP-2024-0002), ENTONCES la lista de Lotes muestra el lote 14 y la de Acuerdos Marco muestra el Acuerdo Marco EXP-2024-0002.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "En la lista «Basados», pulsa EXP-2026-0148.",
+      "Comprueba el título y el contenido de «Lotes» y de «Acuerdos Marco»."
+    ],
+    "esperado": "La lista de Lotes se titula «Lotes del CB: EXP-2026-0148» con el lote número 14, y la lista de Acuerdos Marco se titula «Acuerdo Marco del CB: EXP-2026-0148» con EXP-2024-0002 (en el legacy quedaba vacía).",
+    "ref": "docs/defectos-legacy.md («Al pulsar un basado que cuelga de un lote, la lista de Acuerdos Marco queda vacía») · 00_EXPEDIENTES classes/ExpedienteCompleto.cls:239-262 · src/web/busqueda-listas.ts"
+  },
+  {
+    "id": "BU16",
+    "area": "Listas",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "La franja «Elemento seleccionado» muestra la ruta, abrir la ficha funciona por doble clic, Enter o «Detalle» y Esc limpia la selección",
+    "criterio": "DADO una fila seleccionada en el buscador, CUANDO se consulta la franja «Elemento seleccionado», ENTONCES se muestra su ruta jerárquica y resumen; doble clic, Enter y «Detalle» abren su ficha; pulsar Esc limpia la selección.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Pulsa EXP-2026-0148 en Basados y comprueba en la franja inferior la ruta «EXP-2024-0002 › Lote 14 › Basado EXP-2026-0148» y los botones «Abrir ficha» y «Quitar selección».",
+      "Pulsa la tecla Escape sobre la fila seleccionada y comprueba que se limpia la selección y vuelven los títulos y filas iniciales.",
+      "Vuelve a pulsar EXP-2025-0004 y abre su ficha primero con «Detalle», vuelve atrás, ábrela con doble clic, vuelve atrás y ábrela pulsando Enter sobre la fila."
+    ],
+    "esperado": "La franja inferior muestra la ruta completa del elemento seleccionado y su resumen; Escape restaura el estado inicial sin selección; «Detalle», doble clic y Enter navegan a /expedientes/4.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (doble clic y Detalle) · src/web/BusquedaSeleccion.tsx · src/web/BusquedaListas.tsx"
+  },
+  {
+    "id": "BU17",
+    "area": "Listas",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Cambiar criterios limpia la selección y los separadores entre listas redimensionan y restablecen",
+    "criterio": "DADO una selección sincronizada entre listas, CUANDO se cambia un criterio de búsqueda, ENTONCES la selección y la sincronía se limpian; además, los separadores verticales permiten redimensionar las columnas y restablecer sus anchos.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora y pulsa el Acuerdo Marco EXP-2025-0004.",
+      "Cambia el criterio «Estado» a «Ejecución» y comprueba que la selección se borra y las listas recuperan sus títulos originales.",
+      "Enfoca el separador entre «Acuerdos Marco y Lotes», pulsa la flecha derecha varias veces para ensanchar la primera columna y comprueba que cambia su valor.",
+      "Pulsa la tecla Inicio (Home) o haz doble clic sobre el separador para restablecer los anchos iniciales."
+    ],
+    "esperado": "Al cambiar un criterio, la franja inferior vuelve al mensaje sin selección y los títulos vuelven a «Acuerdos Marco y los Expedientes individuales», «Lotes» y «Basados». El separador modifica el ancho de las columnas con las flechas y vuelve al ancho inicial con Inicio o doble clic.",
+    "ref": "src/web/Busqueda.tsx (estadoPara) · src/web/BusquedaListas.tsx (Separador) · src/web/busqueda-anchos.ts"
+  },
+  {
+    "id": "BU18",
+    "area": "Mostrar estado",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Alternar «Mostrar estado» entre Sí y No cambia la columna Estado por FInicial y FFinal y persiste",
+    "criterio": "DADO el buscador abierto, CUANDO se cambia «Mostrar estado» de «Sí» a «No», ENTONCES en las tres listas desaparece la columna «Estado» y aparecen «FInicial» y «FFinal», y la preferencia se conserva tras recargar.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Comprueba que «Mostrar estado» está en «Sí» y que las tres tablas tienen cabecera «Estado» y no «FInicial» ni «FFinal».",
+      "Pulsa «No» en «Mostrar estado» y comprueba que en las tres tablas desaparece «Estado» y aparecen «FInicial» y «FFinal».",
+      "Recarga la página, comprueba que sigue en «No» con «FInicial» y «FFinal», y vuelve a ponerlo en «Sí»."
+    ],
+    "esperado": "En modo «Sí» las tres listas muestran la columna «Estado»; en modo «No» muestran «FInicial» y «FFinal»; el valor persiste tras recargar la página.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (MostrarEstado) · src/web/busqueda-listas.ts (columnasDe) · src/server/mostrar-estado.ts"
+  },
+  {
+    "id": "BU19",
+    "area": "Mostrar estado",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "Estrechar Acuerdos Marco tras pulsar un lote respeta la preferencia «Mostrar estado»",
+    "criterio": "DADO «Mostrar estado» en «Sí» y sin ningún Acuerdo Marco seleccionado, CUANDO se pulsa un lote para estrechar la lista de Acuerdos Marco, ENTONCES la fila añadida en Acuerdos Marco sigue mostrando la columna «Estado» y no las fechas.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora y comprueba que «Mostrar estado» está en «Sí».",
+      "Pulsa el lote número 11 en la lista de Lotes para estrechar la lista de Acuerdos Marco a EXP-2024-0001.",
+      "Comprueba las columnas y la celda de estado de la fila EXP-2024-0001 en la primera lista."
+    ],
+    "esperado": "La lista «Acuerdo Marco del Lote: 11» mantiene la columna «Estado» (con «En ejecución» para EXP-2024-0001) y no cambia a fechas, corrigiendo el defecto del legacy.",
+    "ref": "docs/defectos-legacy.md («Al estrechar la lista de AM tras pulsar un lote, las filas añadidas muestran las fechas aunque Mostrar estado sea Sí») · 00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls:3034-3047"
+  },
+  {
+    "id": "BU20",
+    "area": "Excel",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El botón «Excel» bajo cada lista descarga un libro .xlsx con las filas visibles y se deshabilita si la lista está vacía",
+    "criterio": "DADO el buscador con resultados, CUANDO se pulsa «Excel» bajo una lista con filas, ENTONCES se descarga un archivo .xlsx válido con tantas filas de datos como filas visibles en esa lista; si una lista está vacía, su botón «Excel» queda deshabilitado.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Pulsa «Excel» bajo la lista de Acuerdos Marco y comprueba que se descarga un archivo .xlsx con la cabecera y el mismo número de filas que muestra la lista.",
+      "Aplica un criterio que deje sin filas las listas (por ejemplo, escribe «zzz-sin-resultados-uat» en «Palabra clave» y pulsa Enter).",
+      "Comprueba que el botón «Excel» queda deshabilitado en las tres listas."
+    ],
+    "esperado": "La descarga produce un archivo .xlsx válido con el número exacto de filas visibles en la lista exportada. Cuando una lista no tiene filas, su botón «Excel» aparece deshabilitado.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (exportación por lista) · src/web/BusquedaListas.tsx · src/server/busqueda.ts · src/server/exportar.ts"
+  },
+  {
+    "id": "BU21",
+    "area": "Cambiar Tipo",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Convertir un expediente usando el buscador de padre muestra el mensaje de éxito y refresca las listas",
+    "criterio": "DADO un expediente individual seleccionado (EXP-2026-0116), CUANDO se abre «Cambiar Tipo», se elige «Convertir a Basado», se localiza el Acuerdo Marco EXP-2025-0004 con «Buscar padre» y se pulsa «Registrar», ENTONCES el expediente pasa a ser un contrato basado, aparece el aviso de éxito y las listas se refrescan.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Selecciona EXP-2026-0116 en la primera lista y pulsa «Cambiar Tipo».",
+      "Comprueba que «Tipo actual» indica «Expediente individual», elige «Convertir a Basado» y pulsa «Buscar padre».",
+      "Busca «EXP-2025-0004», selecciona la fila encontrada y pulsa «Registrar».",
+      "Comprueba el mensaje de éxito y que EXP-2026-0116 aparece ahora en la lista «Basados»."
+    ],
+    "esperado": "Se cierra el diálogo, aparece el mensaje «Tipo cambiado: ahora es un Contrato basado.», se limpia la selección y EXP-2026-0116 pasa de la primera lista a la lista de Basados (bajo EXP-2025-0004).",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteCambioTipo.cls · src/web/CambiarTipo.tsx · src/server/cambiar-tipo.ts"
+  },
+  {
+    "id": "BU22",
+    "area": "Cambiar Tipo",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "«Convertir a Lote» sin indicar padre convierte el expediente en un lote sin padre",
+    "criterio": "DADO un expediente individual seleccionado (EXP-2025-0119), CUANDO se elige «Convertir a Lote» dejando vacío el campo «ID padre» y se pulsa «Registrar», ENTONCES el expediente se convierte realmente en un lote sin padre y pasa a la lista de Lotes.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Selecciona EXP-2025-0119 en la primera lista y pulsa «Cambiar Tipo».",
+      "Elige «Convertir a Lote», deja «ID padre» vacío y pulsa «Registrar».",
+      "Comprueba el mensaje de éxito y que EXP-2025-0119 aparece en la lista de Lotes."
+    ],
+    "esperado": "Aparece «Tipo cambiado: ahora es un Lote.» y el expediente pasa a la lista de Lotes (corrigiendo el defecto del legacy, que no modificaba el registro pero daba el cambio por hecho).",
+    "ref": "docs/defectos-legacy.md («Convertir a Lote sin ID padre no cambia nada») · 00_EXPEDIENTES forms/Form_FormExpedienteCambioTipo.cls:92-111 · src/server/cambiar-tipo.ts"
+  },
+  {
+    "id": "BU23",
+    "area": "Cambiar Tipo",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Se bloquea «Cambiar Tipo» en un Acuerdo Marco o un Lote que tiene derivados con el mensaje literal",
+    "criterio": "DADO un Acuerdo Marco con hijos (EXP-2025-0004) o un Lote con hijos (lote número 11), CUANDO se pulsa «Cambiar Tipo», ENTONCES no se abre el diálogo y se muestra el mensaje literal del legacy.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Selecciona el Acuerdo Marco EXP-2025-0004 y pulsa «Cambiar Tipo».",
+      "Comprueba el aviso mostrado en pantalla.",
+      "Selecciona el lote número 11 en la lista de Lotes y pulsa «Cambiar Tipo».",
+      "Comprueba el aviso mostrado en pantalla."
+    ],
+    "esperado": "Para el Acuerdo Marco aparece «El AM tiene derivados, por lo que no se puede cambiar de tipo hasta que no tenga descendencia». Para el Lote aparece «El Lote tiene derivados, por lo que no se puede cambiar de tipo hasta que no tenga descendencia». En ningún caso se abre el diálogo.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (CambiarTipo) · src/shared/cambiar-tipo.ts (MENSAJES.derivadosAM, derivadosLote)"
+  },
+  {
+    "id": "BU24",
+    "area": "Cambiar Tipo",
+    "audiencia": "usuario",
+    "origen": "derivado",
+    "titulo": "«Cambiar Tipo» rechaza elegir al propio expediente como padre y rechaza un padre inexistente o no válido",
+    "criterio": "DADO un lote sin derivados (lote número 28), CUANDO se intenta convertirlo en basado de sí mismo (ID padre 28), o convertirlo a Lote de Acuerdo Marco con un padre inexistente (999999) o con un expediente individual (128), ENTONCES el servidor rechaza cada intento con su mensaje literal.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Selecciona el lote número 28 (sin derivados) en la lista de Lotes y pulsa «Cambiar Tipo».",
+      "Elige «Convertir a Basado», escribe «28» en «ID padre» y pulsa «Registrar».",
+      "Cambia a «Convertir a Lote de Acuerdo Marco», escribe «999999» en «ID padre» y pulsa «Registrar».",
+      "Cambia «ID padre» a «128» (un expediente individual) y pulsa «Registrar». Cierra el diálogo con «Salir»."
+    ],
+    "esperado": "Con «28» aparece «Un expediente no puede ser su propio padre»; con «999999» aparece «El IDExpediente indicado no se encuentra registrado»; con «128» aparece «Un Lote puede tener un padre sólo de tipo Acuerdo Marco». El lote 28 no cambia.",
+    "ref": "docs/defectos-legacy.md («Convertir a Lote de Acuerdo Marco no comprueba…» y «Un expediente se puede convertir en basado, o en lote, de sí mismo») · src/shared/cambiar-tipo.ts · src/server/cambiar-tipo.ts"
+  },
+  {
+    "id": "BU25",
+    "area": "E2E",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Enlazar y desvincular desde Acuerdos Marco o Lotes opera sobre toda la familia, alterna el botón y refresca",
+    "criterio": "DADO el Acuerdo Marco EXP-2024-0008 (familia de 3 expedientes: él y sus 2 basados directos), CUANDO se pulsa «Enlazar a E2E», ENTONCES vincula los 3 expedientes, vuelve a filtrar y al seleccionarlo de nuevo el botón dice «Desvincular de E2E»; al pulsarlo desvincula los 3.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Selecciona el Acuerdo Marco EXP-2024-0008 y comprueba que el botón dice «Enlazar a E2E».",
+      "Pulsa «Enlazar a E2E» y comprueba el mensaje y que la selección se limpia al volver a filtrar.",
+      "Vuelve a seleccionar EXP-2024-0008, comprueba que el botón dice ahora «Desvincular de E2E» y púlsalo."
+    ],
+    "esperado": "Al enlazar aparece «3 expedientes vinculados a E2E» y la búsqueda se refresca limpiando la selección. Al seleccionarlo de nuevo el botón muestra «Desvincular de E2E»; al pulsarlo aparece «3 expedientes desvinculados de E2E» y vuelve a refrescar.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls:3737-3893 (EnlazarDesvincular y Filtrar en AM/Lotes) · src/web/Busqueda.tsx · src/shared/e2e.ts"
+  },
+  {
+    "id": "BU26",
+    "area": "E2E",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Enlazar y desvincular desde Basados muestra el recuento y no vuelve a filtrar",
+    "criterio": "DADO un basado seleccionado en la lista de Basados (EXP-2026-0065, familia de 3 expedientes), CUANDO se pulsa «Enlazar a E2E», ENTONCES muestra el recuento de expedientes vinculados, mantiene la selección sin volver a filtrar y el botón cambia a «Desvincular de E2E»; al volver a pulsarlo desvincula la familia sin volver a filtrar.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Selecciona EXP-2026-0065 en la lista de Basados y pulsa «Enlazar a E2E».",
+      "Comprueba el mensaje de resultado, que EXP-2026-0065 sigue seleccionado y que el botón ha cambiado a «Desvincular de E2E».",
+      "Pulsa «Desvincular de E2E» y comprueba el mensaje y que el botón vuelve a «Enlazar a E2E» sin perder la selección."
+    ],
+    "esperado": "Aparece «3 expedientes vinculados a E2E», la selección en Basados se mantiene intacta y el botón cambia a «Desvincular de E2E». Al desvincular aparece «3 expedientes desvinculados de E2E» y el botón vuelve a «Enlazar a E2E» sin perder la selección.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls:3918-3930 (Basados no llama a Filtrar) · src/web/busqueda-acciones.ts (refiltraTrasE2e)"
+  },
+  {
+    "id": "BU27",
+    "area": "Eliminar",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Eliminar pide confirmación literal con «No» por defecto y cancelar no borra el expediente",
+    "criterio": "DADO un expediente individual seleccionado (EXP-2026-0140), CUANDO se pulsa «Eliminar», ENTONCES se abre el diálogo con la pregunta literal del legacy y el foco en «No»; al pulsar «No», el expediente sigue en la lista.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Selecciona EXP-2026-0140 en la primera lista y pulsa «Eliminar».",
+      "Comprueba el título «Eliminar», el texto «¿Desea realmente borrar el expediente seleccionado?» y que el botón «No» tiene el foco inicial.",
+      "Pulsa «No» y comprueba que EXP-2026-0140 permanece en la lista."
+    ],
+    "esperado": "El diálogo muestra el texto literal con el foco en «No». Tras cancelar, el diálogo se cierra y EXP-2026-0140 sigue visible en la lista.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls:2746 (MsgBox vbDefaultButton2) · src/shared/eliminar.ts · src/web/BusquedaListas.tsx"
+  },
+  {
+    "id": "BU28",
+    "area": "Eliminar",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Confirmar Eliminar borra el expediente, vuelve a filtrar y selecciona a su padre",
+    "criterio": "DADO un lote sin derivados (lote número 20, hijo del Acuerdo Marco EXP-2025-0004), CUANDO se pulsa «Eliminar» y se confirma con «Sí», ENTONCES el lote desaparece, la búsqueda vuelve a filtrar y selecciona automáticamente a su Acuerdo Marco padre.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Pulsa el Acuerdo Marco EXP-2025-0004 para ver sus lotes (20, 21 y 22).",
+      "Selecciona el lote número 20 en la lista de Lotes, pulsa «Eliminar» y confirma pulsando «Sí».",
+      "Comprueba que el lote 20 ya no aparece y que EXP-2025-0004 queda seleccionado automáticamente mostrando los dos lotes restantes (21 y 22)."
+    ],
+    "esperado": "El lote 20 se elimina; la búsqueda se refresca y vuelve a seleccionar el Acuerdo Marco EXP-2025-0004, cuya lista de lotes muestra únicamente los lotes 21 y 22.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (Eliminar y reselección del padre) · src/web/Busqueda.tsx (eliminar) · src/server/eliminar.ts"
+  },
+  {
+    "id": "BU29",
+    "area": "Eliminar",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Se rechaza eliminar un Acuerdo Marco o un Lote con derivados con el mensaje literal",
+    "criterio": "DADO un Acuerdo Marco con hijos (EXP-2025-0004) o un Lote con hijos (lote número 11), CUANDO se pulsa «Eliminar» y se confirma con «Sí», ENTONCES se rechaza la operación con el mensaje literal del legacy y el expediente no se borra.",
+    "pasos": [
+      "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
+      "Selecciona EXP-2025-0004, pulsa «Eliminar» y confirma con «Sí».",
+      "Comprueba el mensaje de error y que EXP-2025-0004 sigue en la lista.",
+      "Selecciona el lote número 11, pulsa «Eliminar» y confirma con «Sí».",
+      "Comprueba el mensaje de error y que el lote 11 sigue en la lista."
+    ],
+    "esperado": "En ambos casos aparece el mensaje «De este elemento derivan otros expedientes (Lotes o Basados). Elimínelos primero.» y ningún expediente se elimina.",
+    "ref": "00_EXPEDIENTES classes/ExpedienteOperaciones.cls:2203-2264 (MotivoEliminarNoOK) · src/server/eliminar.ts"
+  },
+  {
+    "id": "BD01",
+    "area": "Permisos y API",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "La API rechaza con 403 a Técnico y «Ver como» en escrituras del buscador y con 409 «Mostrar estado» sin usuarioRed",
+    "criterio": "DADO un cliente autenticado como Técnico o en modo «Ver como», CUANDO llama directamente a POST /api/expedientes/:id/cambiar-tipo, POST /api/expedientes/:id/e2e o DELETE /api/expedientes/:id, ENTONCES recibe 403; además PUT /api/preferencias/mostrar-estado responde 409 si el usuario no tiene usuarioRed.",
+    "pasos": [
+      "Con sesión de Técnico (nuno.ordonez@ejemplo.test), invoca POST /api/expedientes/128/cambiar-tipo, POST /api/expedientes/128/e2e y DELETE /api/expedientes/128.",
+      "Con sesión de Administradora en modo «Ver como Carla», invoca los mismos tres endpoints y PUT /api/preferencias/mostrar-estado.",
+      "Ejecuta las pruebas de permisos y sin usuarioRed en tests/cambiar-tipo.test.ts, tests/e2e.test.ts, tests/eliminar.test.ts y tests/mostrar-estado.test.ts."
+    ],
+    "esperado": "Todos los intentos de escritura con Técnico o «Ver como» devuelven 403 con sus mensajes literales; PUT /api/preferencias/mostrar-estado sin usuarioRed devuelve 409 «Tu usuario no tiene un usuario de red asociado: no se puede guardar «Mostrar estado».»; las pruebas de Vitest pasan.",
+    "ref": "src/server/cambiar-tipo.ts · src/server/e2e.ts · src/server/eliminar.ts · src/server/mostrar-estado.ts · tests/mostrar-estado.test.ts"
+  },
+  {
+    "id": "BD02",
+    "area": "Límites de búsqueda y exportación",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "Se aplican los topes de búsqueda (2.000) y exportación (2.000 ids / 10.000 filas)",
+    "criterio": "DADO una petición a /api/busqueda o /api/busqueda/exportar, CUANDO se superan los topes de 2.000 coincidencias, 2.000 ids en exportación o 10.000 filas en exportación, ENTONCES la API rechaza con 400 pidiendo acotar la consulta.",
+    "pasos": [
+      "Comprueba una petición a GET /api/busqueda/exportar con 2.001 ids contra la aplicación levantada y verifica el código 400.",
+      "Ejecuta `node_modules/.bin/vitest run tests/busqueda.test.ts`.",
+      "Ejecuta `node_modules/.bin/vitest run tests/exportar.test.ts`."
+    ],
+    "esperado": "La petición con 2.001 ids devuelve 400 («Parámetros no válidos: ids.»); todas las pruebas de tests/busqueda.test.ts y tests/exportar.test.ts pasan, incluidos los límites de 2.000 coincidencias y 10.000 filas.",
+    "ref": "src/server/busqueda.ts (MAX_RESULTADOS_BUSQUEDA = 2000) · src/shared/busqueda.ts (MAX_IDS_EXPORTACION = 2000) · src/server/exportar.ts (MAX_FILAS_EXPORTACION = 10_000) · tests/busqueda.test.ts · tests/exportar.test.ts"
+  },
+  {
+    "id": "BD03",
+    "area": "Cambiar Tipo y legado",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "Cambiar Tipo escribe las columnas legacy, calcula TIpo según el nuevo padre, refresca la caché y registra TbUltimoCambio",
+    "criterio": "DADO el contrato basado EXP-2026-0103 (hijo del Acuerdo Marco 1), CUANDO se convierte a Basado del lote número 22, ENTONCES TbExpedientes guarda esbasado='Sí', idexpedientepadre=22 y tipo='Contrato Basado de Lote' (corrigiendo el defecto del legacy), TbExpedientesConEntidades se recalcula con ámbito Todo (tipoparalista nulo para Basado) y TbUltimoCambio registra el cambio.",
+    "pasos": [
+      "Comprueba en SQL el estado previo de idexpediente = 103 en tbexpedientes y desfasa su caché (ejercito='DESFASADO', tipoparalista='AM').",
+      "Invoca POST /api/expedientes/103/cambiar-tipo con { tipo: 'basado', idpadre: 22 } como tramitadora.",
+      "Consulta tbexpedientes (esam, eslote, esbasado, esexpediente, idexpedientepadre, tipo), tbexpedientesconentidades (ejercito, tipoparalista) y tbultimocambio (idusuariocambio = 900003).",
+      "Ejecuta `node_modules/.bin/vitest run tests/cambiar-tipo.test.ts`."
+    ],
+    "esperado": "TbExpedientes tiene esam='No', eslote='No', esbasado='Sí', esexpediente='No', idexpedientepadre=22 y tipo='Contrato Basado de Lote'; tbexpedientesconentidades se recalcula (restaura ejercito y deja tipoparalista en NULL); tbultimocambio tiene idexpediente=103 para 900003; todas las pruebas de tests/cambiar-tipo.test.ts pasan.",
+    "ref": "docs/defectos-legacy.md («Al cambiar un basado de un AM a un lote, el texto de TIpo se calcula con el padre anterior») · src/server/cambiar-tipo.ts · tests/cambiar-tipo.test.ts"
+  },
+  {
+    "id": "BD04",
+    "area": "E2E y legado",
+    "audiencia": "desarrollo",
+    "origen": "derivado",
+    "titulo": "E2E recorre la familia en BFS con bloqueo, asigna OrdinalE2E, actualiza solo columnas E2E en caché y no toca TbUltimoCambio (límite MVP #42)",
+    "criterio": "DADO una familia de expedientes, CUANDO se enlaza a E2E, ENTONCES recorre toda la familia en BFS bloqueando filas por id, asigna OrdinalE2E consecutivo, inserta en TbE2EEnlaces, actualiza solo las columnas E2E de TbExpedientesConEntidades sin sobrescribir el resto ni escribir en TbUltimoCambio; en el MVP la exportación a E2E/TbE2ECola queda documentada como límite #42.",
+    "pasos": [
+      "Desfasa una columna no-E2E (ejercito='MARCA_BD04') en tbexpedientesconentidades para el expediente 8 y anota el estado actual de tbultimocambio para 900003.",
+      "Enlaza el expediente 8 mediante POST /api/expedientes/8/e2e como tramitadora.",
+      "Comprueba en SQL las filas activas en tbe2eenlaces para la familia {8, 101, 142}, que ejercito sigue siendo 'MARCA_BD04' en tbexpedientesconentidades y que tbultimocambio no cambió.",
+      "Desvincula el expediente 8 mediante POST /api/expedientes/8/e2e y ejecuta `node_modules/.bin/vitest run tests/e2e.test.ts`."
+    ],
+    "esperado": "Se crean enlaces activos en tbe2eenlaces con ordinale2e correlativo para toda la familia; la caché mantiene ejercito='MARCA_BD04'; tbultimocambio no se modifica; al desvincular se rellena fechabaja e idusuariobaja=900003; todas las pruebas de tests/e2e.test.ts pasan.",
+    "ref": "docs/defectos-legacy.md («El ordinal E2E es MAX(OrdinalE2E)+posición calculado sin bloqueo») · docs/estado-mvp.md (límite #42) · src/server/e2e.ts · tests/e2e.test.ts"
+  },
+  {
+    "id": "BD05",
+    "area": "Eliminar y legado",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Eliminar borra las 12 tablas legacy en una transacción sin tocar TbUltimoCambio ni TbE2EEnlaces y delega dependencias externas en el puerto (límite MVP)",
+    "criterio": "DADO un expediente sin derivados (143, EXP-2026-0143), CUANDO se elimina mediante DELETE /api/expedientes/143, ENTONCES se borran sus filas en las 12 tablas legacy en una sola transacción sin escribir en TbUltimoCambio ni borrar TbE2EEnlaces; las comprobaciones contra DPD, riesgos, HPS y no conformidades pasan por PuertoDependenciasExternas (en MVP sin dependencias reales).",
+    "pasos": [
+      "Anota el estado de tbultimocambio para 900003 y comprueba filas existentes del expediente 143 en tbexpedientes y sus tablas hijas.",
+      "Invoca DELETE /api/expedientes/143 como tramitadora.",
+      "Comprueba en SQL que las 12 tablas legacy tienen 0 filas para idexpediente = 143 y que tbultimocambio no se ha modificado.",
+      "Ejecuta `node_modules/.bin/vitest run tests/eliminar.test.ts`."
+    ],
+    "esperado": "Las 12 tablas legacy devuelven 0 filas para 143; tbultimocambio permanece sin cambios; todas las pruebas de tests/eliminar.test.ts pasan (incluido el puerto de dependencias externas y la suma de gestiones de riesgo de CodExp y CodS4H).",
+    "ref": "00_EXPEDIENTES classes/ExpedienteOperaciones.cls:2089-2200 · docs/defectos-legacy.md (gestiones de riesgo CodExp + CodS4H) · docs/estado-mvp.md (puerto dependencias externas) · src/server/eliminar.ts · tests/eliminar.test.ts"
+  },
+  {
+    "id": "BD06",
+    "area": "Mostrar estado y legado",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Mostrar estado busca usuariored sin distinguir mayúsculas y auto-siembra «Sí» al abrir salvo en «Ver como»",
+    "criterio": "DADO un registro en TbConfMostrarEstado con usuariored en mayúsculas o sin fila previa, CUANDO se consulta o guarda «Mostrar estado», ENTONCES la búsqueda por usuariored no distingue mayúsculas, al abrir sin fila se auto-siembra «Sí» salvo en «Ver como» y las pruebas de mostrar-estado pasan.",
+    "pasos": [
+      "Comprueba en SQL la tabla expedientes_legacy.tbconfmostrarestado tras el uso normal de la tramitadora (carla.cervera) y del técnico (nuno.ordonez).",
+      "Inserta o actualiza una fila con usuariored en mayúsculas ('MARTA.IGLESIAS', 'No') y comprueba que GET /api/preferencias/mostrar-estado como Marta devuelve mostrarEstado=false y guardado=true.",
+      "Ejecuta `node_modules/.bin/vitest run tests/mostrar-estado.test.ts`."
+    ],
+    "esperado": "TbConfMostrarEstado contiene las filas auto-sembradas con «Sí»/«No»; la consulta encuentra 'MARTA.IGLESIAS' sin distinguir mayúsculas; todas las pruebas de tests/mostrar-estado.test.ts pasan.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:3503-3560 y constructor.bas:5128-5160 · src/server/mostrar-estado.ts · tests/mostrar-estado.test.ts"
+  }
+]

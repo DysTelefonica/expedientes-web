@@ -49,7 +49,7 @@ function leerTablaMd(ruta) {
   const filas = {};
   if (!ruta || !fs.existsSync(ruta)) return filas;
   for (const linea of fs.readFileSync(ruta, "utf8").split("\n")) {
-    const m = linea.match(/^\|\s*([UD]\d{2})\s*\|[^|]*\|\s*(PASA|FALLA)\s*\|\s*([^|]*)\|/);
+    const m = linea.match(/^\|\s*([A-Z]*[UD]\d{2})\s*\|[^|]*\|\s*(PASA|FALLA)\s*\|\s*([^|]*)\|/);
     if (m) filas[m[1]] = { estado: m[2], observaciones: m[3].trim() };
   }
   return filas;
@@ -64,14 +64,16 @@ function commitActual() {
 }
 
 export function generarInforme(opciones = {}) {
-  const rutaCasos = opciones.casos ?? path.join(DIR_UAT, "casos-ficha.json");
+  const parte = opciones.parte ?? "ficha";
+  const sufijo = parte === "ficha" ? "" : `-${parte}`;
+  const rutaCasos = opciones.casos ?? path.join(DIR_UAT, `casos-${parte}.json`);
   const datos = JSON.parse(fs.readFileSync(rutaCasos, "utf8"));
   const casos = Array.isArray(datos) ? datos : (datos.casos ?? datos.cases ?? []);
   if (casos.length === 0) throw new Error(`No hay casos en ${rutaCasos}`);
 
   const fecha = opciones.fecha ?? opciones.md?.match(/(\d{4}-\d{2}-\d{2})/)?.[1] ?? hoyEnMadrid();
-  const rutaMd = opciones.md ?? path.join(DIR_UAT, `ejecucion-${fecha}.md`);
-  const salida = opciones.salida ?? path.join(DIR_UAT, `ejecucion-${fecha}.html`);
+  const rutaMd = opciones.md ?? path.join(DIR_UAT, `ejecucion${sufijo}-${fecha}.md`);
+  const salida = opciones.salida ?? path.join(DIR_UAT, `ejecucion${sufijo}-${fecha}.html`);
   const tablaMd = leerTablaMd(rutaMd);
 
   const resultados = {};
