@@ -470,33 +470,34 @@
     "area": "Empresas",
     "audiencia": "usuario",
     "origen": "solicitado",
-    "titulo": "Colocar una empresa en el expediente desde el buscador",
-    "criterio": "DADO la pestaña Suministradores, CUANDO se busca una empresa, se elige y se marca una posición del árbol, ENTONCES queda colocada con ese papel.",
+    "titulo": "Buscar y arrastrar una empresa desde el panel derecho al árbol",
+    "criterio": "DADO la pestaña Suministradores con el buscador visible a la derecha, CUANDO se busca una empresa y se arrastra sobre el Órgano de contratación o sobre una tarjeta del árbol, ENTONCES queda colocada con ese papel.",
     "pasos": [
       "Inicia sesión en http://localhost:8000 como tramitadora: correo carla.cervera@ejemplo.test y contraseña Expedientes-dev-2026 (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2025-0003: http://localhost:8000/expedientes/3?pestana=suministradores.",
-      "Pulsa «Añadir empresa». Escribe «Duero» en el buscador y comprueba el resultado. Vacía el buscador, marca «Nuestras Empresas» para ver el filtro, desmárcalo y vuelve a escribir «Duero».",
-      "Elige «CTD · Comunicaciones Tácticas del Duero, S.L.».",
-      "Pulsa «Colocar aquí como contratista principal»."
+      "Comprueba que el buscador de empresas aparece fijo a la derecha sin pulsar ningún botón y que abajo figura «Nuevo suministrador» deshabilitado («Próximamente»).",
+      "Escribe «Duero» en el buscador y comprueba el resultado. Pulsa «Limpiar», pulsa la pastilla «Nuestras Empresas» para ver el filtro, vuelve a «Todas» y escribe «Duero» de nuevo.",
+      "Arrastra «CTD · Comunicaciones Tácticas del Duero, S.L.» desde la lista derecha y suéltala sobre «Órgano de contratación» en el árbol de la izquierda."
     ],
-    "esperado": "El buscador lista una empresa con su CIF A99000007; con «Nuestras Empresas» marcado solo aparece «UDIN · UTE Defensa Integrada Norte» con la etiqueta «Empresa del grupo». Tras elegir CTD aparece «Añadir CTD: elija una posición del árbol.» y la posición «Colocar aquí como contratista principal» con el aviso «Formará una UTE con: OSE». Tras colocarla, el árbol muestra «UTE · OSE + CTD» con ambas empresas como contratistas principales y el contador pasa a «2 empresas».",
-    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteSuministradores.cls · docs/defectos-legacy.md fila «Ficha › Empresas» («Añadir Aquí…») · PR #27, #28 · tests/suministradores.test.ts"
+    "esperado": "El buscador lista una empresa con su CIF A99000007; tras «Limpiar» y pulsar «Nuestras Empresas» solo aparece «UDIN · UTE Defensa Integrada Norte» con la etiqueta «Empresa del grupo». Al soltar CTD sobre el Órgano de contratación, el árbol muestra «UTE · OSE + CTD» con ambas empresas como contratistas principales, el contador pasa a «2 empresas» y el aviso confirma «CTD añadida como contratista principal.».",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteSuministradores.cls · docs/defectos-legacy.md fila «Ficha › Empresas» («Añadir Aquí…») · design/suministradores-arrastrar/03-tarjetas-arrastre-directo.html · tests/suministradores.test.ts"
   },
   {
     "id": "U30",
     "area": "Empresas",
     "audiencia": "usuario",
     "origen": "solicitado",
-    "titulo": "Mover una empresa a otra posición del árbol",
-    "criterio": "DADO una empresa colocada bajo otra, CUANDO se pulsa «Mover» y se elige una posición, ENTONCES cambia de papel y el árbol se actualiza.",
+    "titulo": "Seleccionar una empresa, ver su detalle y moverla a otra posición del árbol",
+    "criterio": "DADO una empresa colocada bajo otra, CUANDO se selecciona en el árbol, ENTONCES se habilitan «Quitar de expediente», «Mover» y «Ver detalle», y al moverla cambia de papel y el árbol se actualiza.",
     "pasos": [
       "Inicia sesión en http://localhost:8000 como tramitadora: correo carla.cervera@ejemplo.test y contraseña Expedientes-dev-2026 (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2024-0012: http://localhost:8000/expedientes/12?pestana=suministradores.",
-      "Anota el árbol: SIMED es contratista principal y CTD cuelga de ella.",
-      "Pulsa «Mover» en CTD y después «Colocar aquí como contratista principal»."
+      "Anota el árbol: SIMED es contratista principal y CTD cuelga de ella; sin selección, «Quitar de expediente», «Mover» y «Ver detalle» están deshabilitados.",
+      "Pulsa sobre la tarjeta de CTD para seleccionarla, abre «Ver detalle», comprueba los datos y cierra el diálogo.",
+      "Pulsa «Mover» en la barra inferior y después «Colocar aquí como contratista principal» en la cabecera del Órgano de contratación."
     ],
-    "esperado": "Tras «Mover» aparece «Mover CTD: elija una posición del árbol.» y la posición «Colocar aquí como contratista principal» con «Formará una UTE con: SIMED». Después el árbol muestra «UTE · SIMED + CTD» con las dos como contratistas principales y sin suministradores por debajo.",
-    "ref": "00_EXPEDIENTES src/classes/ExpedienteSuministradorServicio.cls · docs/roadmap.md (empresas) · PR #28 · tests/suministradores.test.ts"
+    "esperado": "Al seleccionar CTD se habilitan «Quitar de expediente», «Mover» y «Ver detalle». «Ver detalle» muestra el nombre, nemotécnico CTD, CIF, tipo y rol «Suministrador de SIMED». Tras pulsar «Mover» aparece «Mover CTD: elija una posición del árbol.» y el botón «Colocar aquí como contratista principal · Formará una UTE con: SIMED». Después el árbol muestra «UTE · SIMED + CTD» con las dos como contratistas principales y sin suministradores por debajo.",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteSuministradorServicio.cls · docs/roadmap.md (empresas) · design/suministradores-arrastrar/03-tarjetas-arrastre-directo.html · tests/suministradores.test.ts"
   },
   {
     "id": "U31",
@@ -504,14 +505,15 @@
     "audiencia": "usuario",
     "origen": "derivado",
     "titulo": "Una empresa no se puede mover dentro de sí misma ni de sus dependientes",
-    "criterio": "DADO una empresa con otra colgando de ella, CUANDO se pulsa «Mover», ENTONCES no se ofrece ninguna posición que cree un ciclo.",
+    "criterio": "DADO una empresa con otra colgando de ella, CUANDO se selecciona y se pulsa «Mover» o se intenta arrastrar sobre su dependiente, ENTONCES no se ofrece ninguna posición que cree un ciclo y se rechaza la suelta.",
     "pasos": [
       "Inicia sesión en http://localhost:8000 como tramitadora: correo carla.cervera@ejemplo.test y contraseña Expedientes-dev-2026 (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2024-0005: http://localhost:8000/expedientes/5?pestana=suministradores.",
       "Anota el árbol: MPS es contratista principal y SIMED cuelga de MPS.",
-      "Pulsa «Mover» en MPS."
+      "Selecciona la tarjeta de MPS y pulsa «Mover» en la barra inferior.",
+      "Intenta arrastrar la tarjeta de MPS y soltarla sobre SIMED."
     ],
-    "esperado": "No se ofrece ninguna posición (la raíz es donde ya está y debajo de SIMED crearía un ciclo) y aparece el aviso «MPS no tiene otra posición a la que moverse.». Si se forzara por otra vía, el servidor lo rechaza con «No se puede mover una empresa dentro de sí misma ni de sus dependientes.».",
+    "esperado": "Al pulsar «Mover» no se ofrece ninguna posición y aparece el aviso «MPS no tiene otra posición a la que moverse.». Al arrastrar MPS sobre SIMED la suelta se rechaza con «No puede depender de sí misma» y el árbol no cambia. Si se forzara por otra vía, el servidor lo rechaza con «No se puede mover una empresa dentro de sí misma ni de sus dependientes.».",
     "ref": "AGENTS.md «Base de datos» (corrige defectos evidentes, por ejemplo impedir ciclos) · src/server/suministradores.ts (CICLO) · tests/suministradores.test.ts · src/web/ficha-suministradores.test.ts"
   },
   {
@@ -520,16 +522,16 @@
     "audiencia": "usuario",
     "origen": "derivado",
     "titulo": "La misma empresa no se puede colocar dos veces bajo el mismo padre",
-    "criterio": "DADO una empresa ya colocada como contratista principal, CUANDO se intenta añadir otra vez, ENTONCES no se ofrece la posición duplicada.",
+    "criterio": "DADO una empresa ya colocada como contratista principal, CUANDO se arrastra sobre el Órgano o se pulsa «Colocar», ENTONCES se rechaza la posición duplicada y solo se ofrece colocarla como suministradora.",
     "pasos": [
       "Inicia sesión en http://localhost:8000 como tramitadora: correo carla.cervera@ejemplo.test y contraseña Expedientes-dev-2026 (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2024-0071: http://localhost:8000/expedientes/71?pestana=suministradores.",
       "Anota el árbol: MPS es la única empresa y contratista principal.",
-      "Pulsa «Añadir empresa», busca «Munición» y elige «MPS · Munición y Pirotecnia del Sur, S.A.».",
-      "Mira las posiciones que ofrece el árbol y pulsa «Cancelar»."
+      "En el buscador derecho escribe «Munición» y arrastra «MPS · Munición y Pirotecnia del Sur, S.A.» sobre el Órgano de contratación.",
+      "Pulsa «Colocar» en la fila de MPS, comprueba las posiciones ofrecidas en el árbol y pulsa «Cancelar»."
     ],
-    "esperado": "El árbol ofrece únicamente «Colocar aquí como suministrador de MPS»; no ofrece «Colocar aquí como contratista principal» porque MPS ya está en ese nivel. Si se forzara por otra vía, el servidor lo rechaza con «La empresa ya está vinculada directamente a este nivel.». La web no muestra un aviso previo: simplemente no ofrece la posición.",
-    "ref": "src/server/suministradores.ts (DUPLICADA) · src/web/ficha-suministradores.ts (posiciones, yaBajo) · tests/suministradores.test.ts · README.md (Ficha: 409 ante un duplicado bajo el mismo padre)"
+    "esperado": "Al arrastrar MPS sobre el Órgano de contratación se rechaza la suelta con «Ya existe en este nivel» y el árbol sigue con 1 empresa. Al pulsar «Colocar», el árbol ofrece únicamente colocarla bajo MPS («Colocar aquí como suministrador de MPS») y no ofrece el Órgano de contratación. Si se forzara por otra vía, el servidor lo rechaza con «La empresa ya está vinculada directamente a este nivel.».",
+    "ref": "src/server/suministradores.ts (DUPLICADA) · src/web/ficha-suministradores.ts (posiciones, yaBajo, evaluarDestino) · tests/suministradores.test.ts · README.md (Ficha: 409 ante un duplicado bajo el mismo padre)"
   },
   {
     "id": "U33",
@@ -537,16 +539,16 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "Quitar una empresa pide confirmación y no se puede quitar una que tiene dependientes",
-    "criterio": "DADO una empresa del expediente, CUANDO se pulsa «Quitar», ENTONCES se pide confirmación y se quita; si tiene suministradores colgando, no se quita.",
+    "criterio": "DADO una empresa del expediente, CUANDO se selecciona y se pulsa «Quitar de expediente», ENTONCES se pide confirmación y se quita; si tiene suministradores colgando, no se quita.",
     "pasos": [
       "Inicia sesión en http://localhost:8000 como tramitadora: correo carla.cervera@ejemplo.test y contraseña Expedientes-dev-2026 (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2024-0097: http://localhost:8000/expedientes/97?pestana=suministradores.",
-      "Anota el árbol: VBC es contratista principal y TSOL cuelga de VBC. Comprueba que la fila «Órgano de contratación» no tiene botón «Quitar».",
-      "Pulsa «Quitar» en VBC.",
-      "Pulsa «Quitar» en TSOL y, en el diálogo, «Quitar del expediente».",
-      "Pulsa «Quitar» en VBC y confirma."
+      "Anota el árbol: VBC es contratista principal y TSOL cuelga de VBC. Pulsa en «Órgano de contratación» y comprueba que «Quitar de expediente» sigue deshabilitado.",
+      "Selecciona la tarjeta de VBC y pulsa «Quitar de expediente».",
+      "Selecciona la tarjeta de TSOL, pulsa «Quitar de expediente» y confirma «Quitar del expediente».",
+      "Selecciona la tarjeta de VBC, pulsa «Quitar de expediente» y confirma."
     ],
-    "esperado": "Con VBC (que tiene a TSOL) aparece directamente el error «Tiene dependencias: mueva o quite antes sus suministradores.» y no se abre el diálogo. Con TSOL el diálogo es «¿Quitar TSOL del expediente?» con «Se quitará Tecnología y Soluciones Ibérica, S.A. de este expediente, donde figura como suministrador de VBC. La empresa sigue en el catálogo.»; tras confirmar, TSOL desaparece y el contador queda en «1 empresa». Después VBC se puede quitar y la pestaña pasa a «Este expediente aún no tiene empresas.». Si se forzara por otra vía, el servidor lo rechaza con «Tiene dependencias.».",
+    "esperado": "Con el Órgano seleccionado, «Quitar de expediente» permanece deshabilitado. Con VBC (que tiene a TSOL) aparece directamente el error «Tiene dependencias: mueva o quite antes sus suministradores.» y no se abre el diálogo. Con TSOL el diálogo es «¿Quitar TSOL del expediente?» con «Se quitará Tecnología y Soluciones Ibérica, S.A. de este expediente, donde figura como suministrador de VBC. La empresa sigue en el catálogo.»; tras confirmar, TSOL desaparece y el contador queda en «1 empresa». Después VBC se puede quitar y la pestaña pasa a «Este expediente aún no tiene empresas.». Si se forzara por otra vía, el servidor lo rechaza con «Tiene dependencias.».",
     "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteSuministradores.cls:867 · 00_EXPEDIENTES src/classes/ExpedienteSuministradorServicio.cls:250 · src/web/ficha-suministradores.ts (DEPENDENCIAS) · tests/suministradores.test.ts"
   },
   {
