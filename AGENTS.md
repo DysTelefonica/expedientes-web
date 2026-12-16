@@ -25,15 +25,16 @@ Expedientes web: versión web de la aplicación de expedientes (panel, bandeja, 
 ## Skills
 
 <!-- skills:inicio -->
-| Skill                      | Cuándo                                                                                                       | Ruta                                                                                  |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `documentacion-al-dia`     | Cambia código, capacidad, estructura, comando o regla de agentes; fricción en el proceso                     | [documentacion-al-dia/SKILL.md](.agents/skills/documentacion-al-dia/SKILL.md)         |
-| `entrega-pr`               | Abrir un PR, commit, merge, comprobaciones previas, limpieza tras merge                                      | [entrega-pr/SKILL.md](.agents/skills/entrega-pr/SKILL.md)                             |
-| `identidad-suplantacion`   | Identidad, sesión, login, «Ver como», «Actuar como», suplantación, adaptador provisional o Lanzadera         | [identidad-suplantacion/SKILL.md](.agents/skills/identidad-suplantacion/SKILL.md)     |
-| `legacy-investigar`        | Comportamiento del front de Access, qué escribe o filtra el legacy, calcar un caso de uso o regla de negocio | [legacy-investigar/SKILL.md](.agents/skills/legacy-investigar/SKILL.md)               |
-| `postgresql-contrato`      | Migración, tabla, columna, consulta o semilla de PostgreSQL, esquema expedientes_legacy o expedientes        | [postgresql-contrato/SKILL.md](.agents/skills/postgresql-contrato/SKILL.md)           |
-| `saneamiento-coordinacion` | Consultar o informar a SANEAMIENTO, certificación, Lanzadera, otras aplicaciones, escribir en tablas legacy  | [saneamiento-coordinacion/SKILL.md](.agents/skills/saneamiento-coordinacion/SKILL.md) |
-| `uat-certificacion`        | Pruebas UAT, certificar una pantalla o pestaña, criterios de aceptación, pnpm uat, docs/uat                  | [uat-certificacion/SKILL.md](.agents/skills/uat-certificacion/SKILL.md)               |
+| Skill                      | Cuándo                                                                                                                      | Ruta                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `despliegue-pruebas`       | Desplegar en pruebas, comprobar versión desplegada, reiniciar datos en pruebas, actualizar entorno de pruebas, /api/healthz | [despliegue-pruebas/SKILL.md](.agents/skills/despliegue-pruebas/SKILL.md)             |
+| `documentacion-al-dia`     | Cambia código, capacidad, estructura, comando o regla de agentes; fricción en el proceso                                    | [documentacion-al-dia/SKILL.md](.agents/skills/documentacion-al-dia/SKILL.md)         |
+| `entrega-pr`               | Abrir un PR, commit, merge, comprobaciones previas, limpieza tras merge                                                     | [entrega-pr/SKILL.md](.agents/skills/entrega-pr/SKILL.md)                             |
+| `identidad-suplantacion`   | Identidad, sesión, login, «Ver como», «Actuar como», suplantación, adaptador provisional o Lanzadera                        | [identidad-suplantacion/SKILL.md](.agents/skills/identidad-suplantacion/SKILL.md)     |
+| `legacy-investigar`        | Comportamiento del front de Access, qué escribe o filtra el legacy, calcar un caso de uso o regla de negocio                | [legacy-investigar/SKILL.md](.agents/skills/legacy-investigar/SKILL.md)               |
+| `postgresql-contrato`      | Migración, tabla, columna, consulta o semilla de PostgreSQL, esquema expedientes_legacy o expedientes                       | [postgresql-contrato/SKILL.md](.agents/skills/postgresql-contrato/SKILL.md)           |
+| `saneamiento-coordinacion` | Consultar o informar a SANEAMIENTO, certificación, Lanzadera, otras aplicaciones, escribir en tablas legacy                 | [saneamiento-coordinacion/SKILL.md](.agents/skills/saneamiento-coordinacion/SKILL.md) |
+| `uat-certificacion`        | Pruebas UAT, certificar una pantalla o pestaña, criterios de aceptación, pnpm uat, docs/uat                                 | [uat-certificacion/SKILL.md](.agents/skills/uat-certificacion/SKILL.md)               |
 <!-- skills:fin -->
 
 ## Dónde está cada cosa
