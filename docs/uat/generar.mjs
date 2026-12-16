@@ -1,11 +1,12 @@
-// Genera las dos webs de aceptación a partir de casos-ficha.json y de la plantilla de la skill
+// Genera las dos webs de aceptación a partir de `casos-<parte>.json` y de la plantilla de la skill
 // `feature-acceptance-uat` (repositorio access2web-blueprint, rama main):
 //
 //   git -C <ruta-del-blueprint> show origin/main:skills/feature-acceptance-uat/assets/uat-acceptance-web.template.html > plantilla.html
-//   node docs/uat/generar.mjs plantilla.html
+//   node docs/uat/generar.mjs plantilla.html [--parte ficha|busqueda]
 //
-// Escribe docs/uat/uat-staging-<fecha>.html (casos de usuario) y docs/uat/uat-dev-<fecha>.html
-// (casos de desarrollo). No lee nada fuera del repositorio salvo la plantilla indicada.
+// Por defecto usa `--parte ficha` (escribe `uat-staging-<fecha>.html` y `uat-dev-<fecha>.html`).
+// Para otras partes escribe `uat-staging-<parte>-<fecha>.html` y `uat-dev-<parte>-<fecha>.html`.
+// No lee nada fuera del repositorio salvo la plantilla indicada.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -13,23 +14,50 @@ import { fileURLToPath } from "node:url";
 
 const FECHA = "2026-12-16";
 const APP = "Expedientes web";
-const FUNCIONALIDAD = "Ficha del expediente";
-const ID_FUNCIONALIDAD = "EXPWEB-FICHA";
-const ENLACE = "http://localhost:8000";
 // Sin destinatario real en el repositorio: quien envía el registro lo indica en su gestor de correo.
 const DESTINATARIO = "";
 
+const PARTES = {
+  ficha: {
+    archivo: "casos-ficha.json",
+    funcionalidad: "Ficha del expediente",
+    id: "EXPWEB-FICHA",
+    enlace: "http://localhost:8000",
+    sufijo: "",
+  },
+  busqueda: {
+    archivo: "casos-busqueda.json",
+    funcionalidad: "Buscador de expedientes",
+    id: "EXPWEB-BUSQUEDA",
+    enlace: "http://localhost:8000/expedientes",
+    sufijo: "-busqueda",
+  },
+};
+
 const carpeta = dirname(fileURLToPath(import.meta.url));
-const rutaPlantilla = process.argv[2];
-if (!rutaPlantilla) {
-  console.error("Uso: node docs/uat/generar.mjs <plantilla.html>");
+let rutaPlantilla;
+let parteNombre = "ficha";
+for (let i = 2; i < process.argv.length; i++) {
+  const arg = process.argv[i];
+  if (arg === "--parte") {
+    parteNombre = process.argv[++i];
+  } else if (!arg.startsWith("--") && !rutaPlantilla) {
+    rutaPlantilla = arg;
+  } else {
+    console.error(`Argumento no reconocido: ${arg}`);
+    process.exit(1);
+  }
+}
+const parte = PARTES[parteNombre];
+if (!rutaPlantilla || !parte) {
+  console.error("Uso: node docs/uat/generar.mjs <plantilla.html> [--parte ficha|busqueda]");
   process.exit(1);
 }
 
-const textoCasos = readFileSync(join(carpeta, "casos-ficha.json"), "utf8");
+const textoCasos = readFileSync(join(carpeta, parte.archivo), "utf8");
 const casos = JSON.parse(textoCasos);
 const sha = createHash("sha256").update(textoCasos).digest("hex").slice(0, 12);
-const version = `${FECHA} (casos-ficha.json sha256:${sha})`;
+const version = `${FECHA} (${parte.archivo} sha256:${sha})`;
 const plantilla = readFileSync(rutaPlantilla, "utf8");
 
 /** Cada caso en el formato de la plantilla; `ref` solo va al registro descargado, no a la tarjeta. */
@@ -82,10 +110,10 @@ function generar(audiencia, salida) {
   let html = plantilla.slice(corte);
   const reemplazos = [
     ["{{APP_NAME}}", APP],
-    ["{{FEATURE_NAME}}", FUNCIONALIDAD],
-    ["{{FEATURE_ID}}", ID_FUNCIONALIDAD],
+    ["{{FEATURE_NAME}}", parte.funcionalidad],
+    ["{{FEATURE_ID}}", parte.id],
     ["{{CRITERIA_VERSION}}", version],
-    ["{{STAGING_URL}}", ENLACE],
+    ["{{STAGING_URL}}", parte.enlace],
     ["{{RECIPIENT_EMAIL}}", DESTINATARIO],
     ["{{AUDIENCE}}", audiencia],
     ["<title>Aceptación — ", `<title>${APP} · Aceptación — `],
@@ -104,5 +132,5 @@ function generar(audiencia, salida) {
   console.log(`${salida}: ${datos.length} casos (${audiencia})`);
 }
 
-generar("usuario", `uat-staging-${FECHA}.html`);
-generar("desarrollo", `uat-dev-${FECHA}.html`);
+generar("usuario", `uat-staging${parte.sufijo}-${FECHA}.html`);
+generar("desarrollo", `uat-dev${parte.sufijo}-${FECHA}.html`);
