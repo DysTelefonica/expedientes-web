@@ -8,7 +8,7 @@ Expedientes web: versión web de la aplicación de expedientes (panel, bandeja, 
 
 1. Lea las reglas siempre vigentes de este fichero.
 2. Localice su tarea en la tabla de skills y lea esa skill ANTES de escribir código; pueden aplicar varias.
-3. Para saber dónde está cada cosa, consulte [docs/guia-del-codigo.md](docs/guia-del-codigo.md).
+3. Para saber dónde está cada cosa, consulte [docs/guia-del-codigo.md](docs/guia-del-codigo.md) primero y use CodeGraph (`codegraph explore` / `codegraph node`) antes que `grep` para localizar símbolos y llamadores (incluya ambos en el handoff a cualquier subagente).
 4. Antes del PR, ejecute las comprobaciones que indica la skill `entrega-pr`.
 
 ## Reglas siempre vigentes
