@@ -1,0 +1,53 @@
+Evidencia del caso D05 (UAT de la ficha del expediente). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: un cambio confirmado y un rechazo en el expediente 111
+
+== Paso 2: registro de la aplicación
+
+$ grep "Aviso a E2E sin enviar" <registro de la aplicación>  (sin level, time, pid, hostname ni reqId)
+{"expediente":50,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":46,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":70,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":76,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":14,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":17,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":14,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":40,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":12,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":75,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":84,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":83,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":109,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":109,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":109,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":109,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":109,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":109,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":105,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":106,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":106,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":107,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":107,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":107,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":110,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":106,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":50,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+{"expediente":111,"msg":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)"}
+
+== Paso 3: el adaptador del MVP no escribe HashActual
+
+$ psql -U postgres -d expedientes -c "SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE hashactual IS NOT NULL;"
+count
+0
+
+== Paso 4: pruebas automáticas
+
+$ node_modules/.bin/vitest run tests/registrar.test.ts -t el aviso a E2E
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed | 92 skipped (96)
+   Start at  11:35:44
+   Duration  10.95s (tests 58%, import 39%, transform 3%)

@@ -1,0 +1,42 @@
+Evidencia del caso D01 (UAT de la ficha del expediente). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: caché de la semilla del expediente 105
+
+$ psql -U postgres -d expedientes -c "SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 105;"
+ejercito¦cadenapecal¦cadenahitos¦tipoparalista¦cadenacontratistas
+Órgano Central¦¦Entrega de la primera unidad;13/04/2025|Formación de usuarios;07/06/2025|Revisión crítica de diseño;15/08/2025¦C¦GEI
+
+== Paso 2: se desfasa la caché
+
+$ psql -U postgres -d expedientes -c "UPDATE expedientes_legacy.tbexpedientesconentidades SET ejercito = 'DESFASADO', cadenapecal = 'DESFASADO', cadenahitos = 'DESFASADO' WHERE idexpediente = 105;"
+UPDATE 1
+
+== Paso 3: Registrar en la web como la tramitadora
+
+== Paso 4: la caché vuelve a los valores del paso 1
+
+$ psql -U postgres -d expedientes -c "SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 105;"
+ejercito¦cadenapecal¦cadenahitos¦tipoparalista¦cadenacontratistas
+Órgano Central¦¦Entrega de la primera unidad;13/04/2025|Formación de usuarios;07/06/2025|Revisión crítica de diseño;15/08/2025¦C¦GEI
+
+== Paso 5: pruebas automáticas
+
+$ node_modules/.bin/vitest run tests/registrar.test.ts -t TbExpedientesConEntidades
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed | 94 skipped (96)
+   Start at  11:33:11
+   Duration  10.13s (tests 52%, import 45%, transform 3%)
+
+$ node_modules/.bin/vitest run tests/conentidades.test.ts
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  55 passed (55)
+   Start at  11:33:23
+   Duration  12.96s (tests 89%, import 10%, transform 1%)

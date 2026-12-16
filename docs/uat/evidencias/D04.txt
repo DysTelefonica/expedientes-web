@@ -1,0 +1,46 @@
+Evidencia del caso D04 (UAT de la ficha del expediente). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: la tramitadora registra un cambio en el expediente 110
+
+== Paso 2: último cambio de Carla (id sintético de Lanzadera 900003)
+
+$ psql -U postgres -d expedientes -c "SELECT idusuariocambio, idexpediente, fechacambio, now() AT TIME ZONE 'Europe/Madrid' AS madrid_ahora FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;"
+idusuariocambio¦idexpediente¦fechacambio¦madrid_ahora
+900003¦110¦2026-12-16 11:35:22¦2026-12-16 11:35:22.791733
+
+== Paso 3: cabecera del expediente 110
+
+$ psql -U postgres -d expedientes -c "SELECT fechaultimocambio, idusuarioultimocambio FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 110;"
+fechaultimocambio¦idusuarioultimocambio
+2026-12-16 11:35:22¦900003
+
+== Paso 4: otra escritura en otro expediente; sigue habiendo una fila por persona
+
+$ psql -U postgres -d expedientes -c "SELECT count(*) FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;"
+count
+1
+
+== Paso 5: la administradora actúa como Carla sobre el expediente 50
+
+== Paso 6: el último cambio queda a nombre del sujeto (Carla), no de la administradora
+
+$ psql -U postgres -d expedientes -c "SELECT idusuariocambio, idexpediente FROM expedientes_legacy.tbultimocambio ORDER BY idusuariocambio;"
+idusuariocambio¦idexpediente
+900003¦50
+
+$ psql -U postgres -d expedientes -c "SELECT id_lanzadera, email FROM expedientes.usuarios WHERE email IN ('carla.cervera@ejemplo.test', 'marta.iglesias@ejemplo.test');"
+id_lanzadera¦email
+900003¦carla.cervera@ejemplo.test
+900017¦marta.iglesias@ejemplo.test
+
+== Paso 7: pruebas automáticas
+
+$ node_modules/.bin/vitest run tests/ultimo-cambio.test.ts
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  11:35:26
+   Duration  14.07s (tests 74%, import 24%, transform 2%)
