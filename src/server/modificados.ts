@@ -86,8 +86,12 @@ async function bloquear(trx: Trx, id: number): Promise<void> {
 /** Una fecha que no llega es NULL (`IsDate` falso en el legacy). */
 const dia = (fecha: string | null | undefined) => (fecha ? sql`${fecha}::timestamp` : sql`NULL`);
 
-/** El texto de un campo que puede faltar: `Nz(x, "")`. */
-const texto = (valor: string | null | undefined): string => valor ?? "";
+/**
+ * El texto de un campo que puede faltar, como lo lee el legacy de un cuadro de texto de Access:
+ * Access recorta los espacios al principio y al final de lo que se escribe (solo espacios queda
+ * Null), y luego `Nz(x, "")`.
+ */
+const texto = (valor: string | null | undefined): string => (valor ?? "").trim();
 
 /** Fila guardada, con las fechas en `YYYY-MM-DD` (o NULL) para compararlas con las del cuerpo. */
 type Guardado = {

@@ -211,7 +211,7 @@ describe("alta de un modificado (RegistrarModificado, número nuevo)", () => {
     ]);
   });
 
-  it("sin fechas guarda NULL (`IsDate` falso) y la descripción tal cual llega, sin recortar", async () => {
+  it("sin fechas guarda NULL (`IsDate` falso) y la descripción recortada, como un cuadro de texto de Access", async () => {
     expect(
       (await alta(EXP, { numero: "5", descripcion: "  con espacios  ", firma: "", fin: null }))
         .statusCode,
@@ -220,7 +220,7 @@ describe("alta de un modificado (RegistrarModificado, número nuevo)", () => {
       204,
     );
     expect(resumen((await modificados(EXP)).slice(3))).toEqual([
-      ["5", "  con espacios  ", null, null],
+      ["5", "con espacios", null, null],
       ["6", "Solo lo obligatorio", null, null],
     ]);
   });
@@ -445,6 +445,7 @@ describe("edición de un modificado (ExpedienteModificadoOperaciones.Registrar)"
 
     for (const [nombre, descripcion] of [
       ["vacía", ""],
+      ["solo espacios (Access la deja en Null)", "   "],
       ["ausente", undefined],
       ["null", null],
     ] as const) {
@@ -556,6 +557,15 @@ describe("edición de un modificado (ExpedienteModificadoOperaciones.Registrar)"
       expect(rows[0]?.firma).toBeNull();
     });
 
+    it("una edición que solo añade espacios alrededor no cambia nada: 409 «No hay cambios que guardar»", async () => {
+      await rechaza(
+        () =>
+          edita(EXP, ids.Segundo as number, { ...SEGUNDO, descripcion: " Segundo ", numero: " 2" }),
+        409,
+        "No hay cambios que guardar",
+      );
+    });
+
     it("la misma firma en otro expediente no cuenta", async () => {
       await sql`UPDATE expedientes_legacy.tbexpedientesmodificados SET fechafirmamodificado = '2026-03-03'
         WHERE idexpedientemodificado = ${ids["Del otro"] as number}`.execute(bd.db);
@@ -629,6 +639,7 @@ describe("validaciones del alta: mensajes literales del legacy y nada cambia al 
     ["ausente", undefined],
     ["null", null],
     ["vacía", ""],
+    ["solo espacios (Access la deja en Null)", "   "],
   ] as const) {
     it(`descripción ${nombre}: 409 «${DESCRIPCION_OBLIGATORIA}»`, async () => {
       await rechaza(() => alta(EXP, { ...NUEVO, descripcion }), 409, DESCRIPCION_OBLIGATORIA);
