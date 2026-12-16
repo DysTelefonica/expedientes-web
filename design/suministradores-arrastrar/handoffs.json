@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "chosen": "03-tarjetas-arrastre-directo.html",
+  "handoffs": {
+    "03-tarjetas-arrastre-directo.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-16T18:38:11.882Z",
+      "startedAt": "2026-12-16T18:38:39.408Z",
+      "implementedAt": null
+    }
+  }
+}

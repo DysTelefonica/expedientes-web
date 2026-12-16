@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suministradores · 01 Dos paneles (60/40) con huecos contextuales</title>
+<style>
+:root{
+  --bg:#eef1f6;--surface:#fff;--ink:#0f1b33;--muted:#4a5873;--line:#d5dbe6;
+  --navy:#0a1f44;--pri:#0a58ca;
+  --red:#b42318;--red-t:#fdeceb;--red-b:#f3b9b3;
+  --amb:#8a4b00;--amb-t:#fff3dc;--amb-b:#f0cd8e;
+  --grn:#05603a;--grn-t:#e4f5ec;--grn-b:#a6d9bf;
+  --blu:#0a4aa6;--blu-t:#e6effd;--blu-b:#b5ccf2;
+  --vamb:#d99100;--r:10px;
+  --sh:0 1px 2px rgba(15,27,51,.08),0 4px 14px rgba(15,27,51,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+h1,h2,h3,p{margin:0}
+ul{margin:0;padding:0;list-style:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px;border-radius:6px}
+
+/* Shell */
+.top{background:var(--navy);color:#fff;height:56px;border-bottom:3px solid var(--pri);display:flex;align-items:center;gap:12px;padding:0 24px}
+.top :focus-visible{outline-color:#fff}
+.logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#2f7bf0,#0a58ca);display:grid;place-items:center;font-weight:700;flex:none}
+.brand{display:flex;align-items:baseline;gap:8px;font-weight:700;font-size:15px}
+.brand small{color:#c3d0ea;font-weight:600;font-size:11.5px;letter-spacing:.6px}
+.top-crumb{margin-left:16px;padding-left:16px;border-left:1px solid #2a4a8f;color:#c3d0ea;font-size:13px}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.av{width:34px;height:34px;border-radius:50%;background:#2a4a8f;border:2px solid #5d7fc4;display:grid;place-items:center;font-size:13px;font-weight:700}
+
+.page{max-width:1440px;margin:0 auto;padding:18px 28px 28px}
+
+/* Preview mode bar + Expediente header */
+.fi-cab{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.fi-head-left{display:grid;gap:4px;min-width:0}
+.fi-marcas{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fi-cab h1{font-size:22px;color:var(--navy);line-height:1.25}
+.fi-sub{color:var(--muted);font-size:13px}
+.tipo{display:inline-block;min-width:30px;padding:1px 7px;border:1px solid var(--navy);border-radius:6px;font-size:11.5px;font-weight:700;text-align:center;background:#fff;color:var(--navy)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid transparent}
+.b-grn{background:var(--grn-t);color:var(--grn);border-color:var(--grn-b)}
+.b-blu{background:var(--blu-t);color:var(--blu);border-color:var(--blu-b)}
+.b-amb{background:var(--amb-t);color:var(--amb);border-color:var(--amb-b)}
+.b-gry{background:#eceff5;color:#38465f;border-color:var(--line)}
+.ct-id{font:600 12px ui-monospace,SFMono-Regular,Consolas,monospace;background:#e5e9f1;color:var(--ink);border-radius:4px;padding:2px 7px}
+
+.seg{display:inline-flex;gap:6px;align-items:center}
+.seg button{min-height:34px;padding:0 12px;border:1px solid #6d7b94;border-radius:8px;background:#fff;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+.seg button:hover{border-color:var(--pri);color:var(--pri)}
+.seg button[aria-pressed="true"]{background:var(--blu-t);border-color:var(--pri);color:var(--blu)}
+
+/* Card & Tabs */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.fi-tabs{display:flex;flex-wrap:wrap;gap:2px;padding:0 12px;background:#f1f4fa;border-bottom:1px solid var(--line);border-radius:var(--r) var(--r) 0 0}
+.fi-tab{min-height:40px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:transparent;font-weight:600;color:var(--muted);cursor:pointer}
+.fi-tab:hover{color:var(--pri)}
+.fi-tab[aria-selected="true"]{color:var(--navy);border-bottom-color:var(--pri);background:var(--surface)}
+
+.fi-panel{padding:16px 18px 18px}
+.fi-aviso{display:flex;gap:10px;align-items:center;border:1px solid var(--amb-b);background:var(--amb-t);color:var(--amb);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px;font-weight:500}
+.fi-aviso[hidden]{display:none}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:13.5px;cursor:pointer;color:var(--ink);transition:border-color .15s,color .15s,background .15s}
+.btn:hover:not(:disabled){border-color:var(--pri);color:var(--pri);background:#eef3fc}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover:not(:disabled){background:#084298;border-color:#084298;color:#fff}
+.btn.danger{border-color:var(--red-b);color:var(--red);background:#fff}
+.btn.danger:hover:not(:disabled){background:var(--red-t);border-color:var(--red)}
+.btn.mini{min-height:32px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.55;cursor:not-allowed;background:#eceff5;border-color:var(--line);color:#5b6985}
+
+/* Split 60/40 */
+.split{display:grid;grid-template-columns:minmax(0,60fr) minmax(0,40fr);gap:16px;align-items:start}
+.split.readonly{grid-template-columns:minmax(0,1fr)}
+
+.pane{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);display:flex;flex-direction:column;min-height:610px}
+.pane-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:#f6f8fc;border-radius:var(--r) var(--r) 0 0}
+.pane-hd h2{font-size:15px;color:var(--navy);display:flex;align-items:center;gap:8px}
+.fi-n{padding:1px 8px;border-radius:999px;background:#eceff5;color:#38465f;font-size:12px;font-weight:700}
+.pane-body{padding:12px 14px;flex:1;overflow-y:auto;max-height:510px}
+.pane-ft{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:#f6f8fc;border-radius:0 0 var(--r) var(--r)}
+.pane-ft .sp{margin-left:auto}
+.pane-ft-hint{font-size:12.5px;color:var(--muted)}
+
+/* Active placement banner & errors */
+.fi-colocando{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--blu);color:#fff;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px}
+.fi-colocando[hidden]{display:none}
+.fi-colocando span{flex:1;min-width:200px}
+.fi-colocando :focus-visible{outline-color:#fff}
+.fi-colocando .btn{color:var(--ink)}
+
+.fi-error{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--red-b);background:var(--red-t);color:var(--red);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px;font-weight:600}
+.fi-error[hidden]{display:none}
+.fi-ok{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--grn-b);background:var(--grn-t);color:var(--grn);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px;font-weight:600}
+.fi-ok[hidden]{display:none}
+
+/* Tree */
+.fi-org{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;font-weight:700;color:var(--navy);cursor:pointer;border:1px solid transparent}
+.fi-org:hover{background:#f6f9fe}
+.fi-org.sel{background:var(--blu-t);border-color:var(--blu-b)}
+.fi-raiz{margin-left:14px;padding-left:14px;border-left:2px solid var(--line);margin-top:4px}
+.fi-arbol li>ul{margin-left:24px;padding-left:14px;border-left:2px solid var(--line);margin-top:2px}
+.fi-arbol li{padding:2px 0}
+.fi-ute{border:2px solid var(--blu-b);border-left:6px solid var(--pri);border-radius:8px;background:#f6f8fc;margin:4px 0 6px;padding:6px 8px 8px}
+.fi-uh{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--blu);padding:2px 4px 6px}
+
+.fi-nodo{display:flex;align-items:center;gap:9px;min-height:38px;padding:5px 8px;border-radius:8px;border:1px solid transparent;cursor:pointer;transition:background .15s,border-color .15s}
+.fi-nodo:hover{background:#f6f9fe}
+.fi-nodo.sel{background:var(--blu-t);border-color:var(--pri)}
+.fi-nodo.mov{background:var(--amb-t);border-color:var(--amb-b);outline:2px solid var(--amb-b)}
+.fi-eic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:7px;flex:none;border:1px solid var(--line);background:#f1f4fa;color:#38465f}
+.fi-eic.org{background:var(--navy);border-color:var(--navy);color:#fff}
+.fi-eic.propia{background:var(--amb-t);border-color:var(--amb-b);color:var(--amb)}
+.fi-eic.ute{background:var(--blu-t);border-color:var(--blu-b);color:var(--blu)}
+.fi-txt{display:flex;flex-direction:column;min-width:0;line-height:1.25;flex:1}
+.fi-name{font-size:13.5px;color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+.fi-name.propia{font-weight:700;color:var(--navy)}
+.fi-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px;font-size:12px;color:var(--muted)}
+
+/* Contextual drop zones (appear only during drag or keyboard placement) */
+.fi-hueco{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:36px;margin:4px 0;padding:4px 12px;border:2px dashed var(--pri);background:#eaf1fd;color:var(--blu);border-radius:8px;font-weight:700;font-size:12.5px;text-align:left;cursor:pointer;transition:background .15s,border-color .15s}
+.fi-hueco:hover,.fi-hueco.over{background:var(--blu-t);border-style:solid;color:var(--navy)}
+.fi-hueco.invalid{border-color:var(--red-b);background:var(--red-t);color:var(--red);cursor:not-allowed}
+.fi-hueco small{font-weight:600;font-size:11.5px;color:var(--muted)}
+
+/* Right catalog panel */
+.cat-filters{padding:12px 14px;border-bottom:1px solid var(--line);display:grid;gap:8px;background:#fff}
+.search-row{display:flex;gap:6px;align-items:center}
+.search-wrap{position:relative;flex:1;min-width:0}
+.search-wrap svg{position:absolute;left:10px;top:11px;color:var(--muted);pointer-events:none}
+.search-wrap input{width:100%;height:38px;padding:0 10px 0 34px;border:1px solid #6d7b94;border-radius:8px;background:#fff;color:var(--ink)}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;user-select:none}
+.chk input{width:16px;height:16px;accent-color:var(--pri);cursor:pointer}
+.cat-meta-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cat-count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.cat-list-hd{display:flex;align-items:center;justify-content:space-between;padding:6px 14px;background:#f1f4fa;border-bottom:2px solid var(--line);font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
+.cat-list{flex:1;overflow-y:auto;max-height:392px}
+.cat-item{display:flex;align-items:center;gap:9px;padding:7px 12px;border-bottom:1px solid #e5e9f1;background:#fff;cursor:grab;transition:background .15s}
+.cat-item:hover{background:#eaf1fd}
+.cat-item.picked{background:var(--blu-t);box-shadow:inset 4px 0 0 var(--pri)}
+.cat-item.dragging{opacity:.5;cursor:grabbing}
+.cat-item .grip{color:#8a96ab;flex:none;display:grid;place-items:center}
+.cat-item .c-info{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}
+.cat-item .c-name{font-size:13px;color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+.cat-item .c-name.propia{font-weight:700;color:var(--navy)}
+.cat-item .c-sub{font-size:11.5px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.cat-item .btn-pick{flex:none}
+.empty{padding:24px 16px;text-align:center;color:var(--muted);font-size:13px}
+.empty b{display:block;color:var(--ink);margin-bottom:4px}
+
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(10,31,68,.45);display:grid;place-items:center;z-index:50;padding:16px}
+.modal-bg[hidden]{display:none}
+.modal{width:100%;max-width:460px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px rgba(10,31,68,.4);overflow:hidden}
+.modal-hd{padding:14px 18px;background:#f6f8fc;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.modal-hd h3{font-size:16px;color:var(--navy)}
+.modal-bd{padding:16px 18px;display:grid;gap:10px}
+.modal-ft{padding:12px 18px;background:#f6f8fc;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.fld{display:grid;gap:4px}
+.fld label{font-size:13px;font-weight:600;color:var(--ink)}
+.fld input{height:38px;border:1px solid #6d7b94;border-radius:8px;padding:0 10px;background:#fff}
+.dl-grid{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:13.5px}
+.dl-grid dt{color:var(--muted);font-weight:600}
+.dl-grid dd{margin:0;color:var(--ink)}
+
+@media (max-width:1020px){.split{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="logo" aria-hidden="true">E</span>
+  <span class="brand">Expedientes <small>WEB</small></span>
+  <span class="top-crumb">Búsqueda / Ficha de expediente</span>
+  <div class="top-right">
+    <span style="font-size:13px;color:#c3d0ea">Usuario sintético</span>
+    <span class="av" aria-label="Iniciales del usuario">US</span>
+  </div>
+</header>
+
+<main class="page">
+  <div class="fi-cab">
+    <div class="fi-head-left">
+      <div class="fi-marcas">
+        <span class="tipo" title="Contrato">C</span>
+        <span class="ct-id">EXP-2024-0042</span>
+        <span class="badge b-grn">Ejecución</span>
+        <span class="badge b-gry">ALCOR-24</span>
+      </div>
+      <h1>Suministro e integración de plataforma de comunicaciones tácticas</h1>
+      <p class="fi-sub">Órgano de contratación: Subdirección General de Contratación de Sistemas</p>
+    </div>
+    <div class="seg" role="group" aria-label="Modo de vista previa">
+      <button type="button" id="modeEdit" aria-pressed="true">Tramitador (edición)</button>
+      <button type="button" id="modeRead" aria-pressed="false">Solo lectura · Técnico / Ver como</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <nav class="fi-tabs" role="tablist" aria-label="Secciones del expediente">
+      <button class="fi-tab" role="tab" aria-selected="false" type="button">General</button>
+      <button class="fi-tab" role="tab" aria-selected="false" type="button">Fechas</button>
+      <button class="fi-tab" role="tab" aria-selected="false" type="button">Entidades</button>
+      <button class="fi-tab" role="tab" aria-selected="true" type="button">Suministradores</button>
+      <button class="fi-tab" role="tab" aria-selected="false" type="button">Hitos</button>
+      <button class="fi-tab" role="tab" aria-selected="false" type="button">Modificados</button>
+    </nav>
+
+    <section class="fi-panel" aria-label="Suministradores del expediente">
+      <div class="fi-aviso" id="readBanner" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        <span>Vista en solo lectura (perfil Técnico o modo «Ver como»). No puede modificar la estructura de empresas.</span>
+      </div>
+
+      <div class="split" id="splitGrid">
+        <!-- LEFT PANEL: TREE -->
+        <section class="pane" aria-labelledby="treeTitle">
+          <div class="pane-hd">
+            <h2 id="treeTitle">Estructura de contratistas y subcontratas <span class="fi-n" id="treeCount">5</span></h2>
+            <span style="font-size:12px;color:var(--muted)" id="treeHint">Arrastre desde la derecha o elija «Colocar»</span>
+          </div>
+          <div class="pane-body">
+            <div class="fi-colocando" id="placeBanner" hidden role="status" aria-live="polite">
+              <span id="placeText"></span>
+              <button type="button" class="btn mini" id="cancelPlace">Cancelar</button>
+            </div>
+            <div class="fi-error" id="errBanner" hidden role="alert">
+              <span id="errText"></span>
+              <button type="button" class="btn mini" id="closeErr">Cerrar</button>
+            </div>
+            <div class="fi-ok" id="okBanner" hidden role="status" aria-live="polite">
+              <span id="okText"></span>
+            </div>
+
+            <div class="fi-arbol" id="treeRoot" role="tree" aria-label="Árbol de empresas del expediente"></div>
+          </div>
+          <div class="pane-ft">
+            <button type="button" class="btn mini danger" id="btnRemove" disabled>Quitar de expediente</button>
+            <button type="button" class="btn mini" id="btnMove" disabled>Mover</button>
+            <button type="button" class="btn mini" id="btnDetail" disabled>Ver detalle</button>
+            <span class="pane-ft-hint sp" id="selHint">Seleccione una empresa del árbol para operar</span>
+          </div>
+        </section>
+
+        <!-- RIGHT PANEL: ALWAYS-VISIBLE SEARCH -->
+        <aside class="pane" id="catalogPane" aria-labelledby="catTitle">
+          <div class="pane-hd">
+            <h2 id="catTitle">Buscar empresa / suministrador</h2>
+            <span class="cat-count" id="catCount">10 resultados</span>
+          </div>
+          <div class="cat-filters">
+            <div class="search-row">
+              <div class="search-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" id="searchInput" placeholder="Buscar por razón social o CIF…" aria-label="Buscar empresa por razón social o CIF">
+              </div>
+              <button type="button" class="btn mini" id="btnClear" disabled>Limpiar</button>
+            </div>
+            <div class="cat-meta-row">
+              <label class="chk"><input type="checkbox" id="chkOwn"> Nuestras Empresas</label>
+              <span style="font-size:12px;color:var(--muted)">Arrastre o pulse «Colocar»</span>
+            </div>
+          </div>
+          <div class="cat-list-hd">
+            <span>Empresa / Suministrador</span>
+            <span>Acción</span>
+          </div>
+          <ul class="cat-list" id="catList" aria-label="Resultados de empresas"></ul>
+          <div class="pane-ft">
+            <span class="pane-ft-hint">¿No figura en el catálogo?</span>
+            <button type="button" class="btn mini pri sp" id="btnNewSupplier">Nuevo suministrador</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- CONFIRM REMOVE MODAL -->
+<div class="modal-bg" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3 id="confirmTitle">Quitar empresa del expediente</h3>
+      <button type="button" class="btn mini" data-close="confirmModal" aria-label="Cerrar">×</button>
+    </div>
+    <div class="modal-bd">
+      <p id="confirmBody"></p>
+    </div>
+    <div class="modal-ft">
+      <button type="button" class="btn mini" data-close="confirmModal">Cancelar</button>
+      <button type="button" class="btn mini danger" id="confirmYes">Quitar de expediente</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-bg" id="detailModal" hidden role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3 id="detailTitle">Detalle de la empresa</h3>
+      <button type="button" class="btn mini" data-close="detailModal" aria-label="Cerrar">×</button>
+    </div>
+    <div class="modal-bd">
+      <dl class="dl-grid" id="detailContent"></dl>
+    </div>
+    <div class="modal-ft">
+      <button type="button" class="btn mini pri" data-close="detailModal">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW SUPPLIER MODAL -->
+<div class="modal-bg" id="newModal" hidden role="dialog" aria-modal="true" aria-labelledby="newTitle">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3 id="newTitle">Nuevo suministrador en catálogo</h3>
+      <button type="button" class="btn mini" data-close="newModal" aria-label="Cerrar">×</button>
+    </div>
+    <form id="newForm">
+      <div class="modal-bd">
+        <p style="font-size:13px;color:var(--muted)">Alta rápida sintética para incorporar una empresa al catálogo y arrastrarla al expediente.</p>
+        <div class="fld">
+          <label for="newName">Razón social</label>
+          <input id="newName" required placeholder="Ej.: Sistemas Lambda S.L.">
+        </div>
+        <div class="fld">
+          <label for="newCif">CIF sintético</label>
+          <input id="newCif" required placeholder="Ej.: B99900111">
+        </div>
+        <label class="chk"><input type="checkbox" id="newOwn"> Marcar como empresa propia (Nuestras Empresas)</label>
+      </div>
+      <div class="modal-ft">
+        <button type="button" class="btn mini" data-close="newModal">Cancelar</button>
+        <button type="submit" class="btn mini pri">Añadir al catálogo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(() => {
+  const ORGANO = "Subdirección General de Contratación de Sistemas";
+  let catalog = [
+    { id: "c1", name: "Grupo Alfa Sistemas S.A.", cif: "A99900101", own: true, sector: "Integración de sistemas", city: "Madrid" },
+    { id: "c2", name: "Tecnologías Beta S.L.", cif: "B99900102", own: true, sector: "Comunicaciones seguras", city: "Madrid" },
+    { id: "c3", name: "Ingeniería Gamma S.A.", cif: "A99900103", own: false, sector: "Electrónica y sensores", city: "Sevilla" },
+    { id: "c4", name: "Sistemas Delta S.L.", cif: "B99900104", own: false, sector: "Software embarcado", city: "Bilbao" },
+    { id: "c5", name: "Comunicaciones Épsilon S.A.", cif: "A99900105", own: true, sector: "Redes tácticas", city: "Valencia" },
+    { id: "c6", name: "Consultoría Zeta S.L.", cif: "B99900106", own: false, sector: "Aseguramiento de calidad", city: "Zaragoza" },
+    { id: "c7", name: "Aeroespacial Eta S.A.", cif: "A99900107", own: false, sector: "Sistemas satelitales", city: "Tres Cantos" },
+    { id: "c8", name: "Soluciones Theta S.L.", cif: "B99900108", own: false, sector: "Ciberseguridad", city: "Málaga" },
+    { id: "c9", name: "Integración Iota S.A.", cif: "A99900109", own: true, sector: "Mantenimiento de plataformas", city: "Getafe" },
+    { id: "c10", name: "Industrias Kappa S.L.", cif: "B99900110", own: false, sector: "Mecánica de precisión", city: "Vigo" }
+  ];
+
+  let nextNodeId = 10;
+  let nodes = [
+    { nid: "n1", cid: "c1", parent: null },
+    { nid: "n2", cid: "c2", parent: null },
+    { nid: "n3", cid: "c3", parent: "n1" },
+    { nid: "n4", cid: "c4", parent: "n1" },
+    { nid: "n5", cid: "c6", parent: "n3" }
+  ];
+
+  let readOnly = false;
+  let selectedNid = null; // null or "root" or node nid
+  let draggingCid = null;
+  let placing = null; // { mode: "add", cid } | { mode: "move", nid }
+  let okTimer = null;
+
+  const $ = (id) => document.getElementById(id);
+  const byCid = (cid) => catalog.find((c) => c.id === cid);
+  const byNid = (nid) => nodes.find((n) => n.nid === nid);
+  const childrenOf = (pid) => nodes.filter((n) => n.parent === pid);
+
+  const svgOrg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4"/></svg>';
+  const svgOwn = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+  const svgExt = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h6"/></svg>';
+  const svgGrip = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+
+  function showErr(msg) {
+    $("errText").textContent = msg;
+    $("errBanner").hidden = false;
+  }
+  function clearErr() { $("errBanner").hidden = true; }
+  function showOk(msg) {
+    clearTimeout(okTimer);
+    $("okText").textContent = msg;
+    $("okBanner").hidden = false;
+    okTimer = setTimeout(() => { $("okBanner").hidden = true; }, 3500);
+  }
+
+  function isDescendant(candidateParent, nid) {
+    let cur = candidateParent;
+    while (cur) {
+      if (cur === nid) return true;
+      const p = byNid(cur);
+      cur = p ? p.parent : null;
+    }
+    return false;
+  }
+
+  function canPlace(cid, targetParent, movingNid = null) {
+    if (movingNid) {
+      const n = byNid(movingNid);
+      if (!n) return { ok: false, reason: "Nodo no encontrado." };
+      if (n.parent === targetParent) return { ok: false, reason: "Ya se encuentra en esa posición." };
+      if (targetParent === movingNid || isDescendant(targetParent, movingNid)) {
+        return { ok: false, reason: "No se puede mover una empresa debajo de sí misma o de una subcontrata suya." };
+      }
+      const dup = nodes.some((x) => x.parent === targetParent && x.cid === n.cid && x.nid !== movingNid);
+      if (dup) return { ok: false, reason: "Esa empresa ya figura bajo el mismo nivel." };
+      return { ok: true };
+    }
+    const dup = nodes.some((x) => x.parent === targetParent && x.cid === cid);
+    if (dup) return { ok: false, reason: "La empresa ya está asignada en ese mismo nivel." };
+    return { ok: true };
+  }
+
+  function executePlace(targetParent) {
+    clearErr();
+    if (readOnly) return;
+    if (placing && placing.mode === "move") {
+      const node = byNid(placing.nid);
+      const check = canPlace(node.cid, targetParent, placing.nid);
+      if (!check.ok) { showErr(check.reason); return; }
+      node.parent = targetParent;
+      const comp = byCid(node.cid);
+      placing = null;
+      selectedNid = node.nid;
+      showOk(`Movida «${comp.name}» correctamente.`);
+      render();
+      return;
+    }
+    const cid = draggingCid || (placing && placing.mode === "add" ? placing.cid : null);
+    if (!cid) return;
+    const check = canPlace(cid, targetParent);
+    if (!check.ok) { showErr(check.reason); return; }
+    const newNode = { nid: "n" + (++nextNodeId), cid, parent: targetParent };
+    nodes.push(newNode);
+    const comp = byCid(cid);
+    const parentNode = targetParent ? byNid(targetParent) : null;
+    const roleLabel = parentNode ? `suministrador de ${byCid(parentNode.cid).name}` : (childrenOf(null).length >= 2 ? "contratista principal (UTE)" : "contratista principal");
+    draggingCid = null;
+    placing = null;
+    selectedNid = newNode.nid;
+    showOk(`Añadida «${comp.name}» como ${roleLabel}.`);
+    render();
+  }
+
+  function makeDropSlot(targetParent, label, sublabel) {
+    const activeCid = draggingCid || (placing && placing.mode === "add" ? placing.cid : (placing && placing.mode === "move" ? byNid(placing.nid)?.cid : null));
+    const check = canPlace(activeCid, targetParent, placing && placing.mode === "move" ? placing.nid : null);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "fi-hueco" + (check.ok ? "" : " invalid");
+    btn.disabled = !check.ok;
+    btn.innerHTML = `<span>+ ${label}</span><small>${check.ok ? sublabel : check.reason}</small>`;
+    btn.addEventListener("click", () => executePlace(targetParent));
+    btn.addEventListener("dragover", (e) => {
+      if (!check.ok) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+      btn.classList.add("over");
+    });
+    btn.addEventListener("dragleave", () => btn.classList.remove("over"));
+    btn.addEventListener("drop", (e) => {
+      e.preventDefault();
+      btn.classList.remove("over");
+      executePlace(targetParent);
+    });
+    return btn;
+  }
+
+  function renderNode(node, showSlots) {
+    const comp = byCid(node.cid);
+    const li = document.createElement("li");
+    li.setAttribute("role", "treeitem");
+    const row = document.createElement("div");
+    const isMoving = placing && placing.mode === "move" && placing.nid === node.nid;
+    row.className = "fi-nodo" + (selectedNid === node.nid ? " sel" : "") + (isMoving ? " mov" : "");
+    row.tabIndex = 0;
+    row.innerHTML = `
+      <span class="fi-eic ${comp.own ? "propia" : ""}" aria-hidden="true">${comp.own ? svgOwn : svgExt}</span>
+      <span class="fi-txt">
+        <span class="fi-name ${comp.own ? "propia" : ""}">${comp.name}</span>
+        <span class="fi-meta">
+          <span>${comp.cif}</span>
+          ${comp.own ? '<span class="badge b-amb">Propia</span>' : ""}
+          ${node.parent === null ? '<span class="badge b-blu">Contratista principal</span>' : "<span>Suministrador</span>"}
+        </span>
+      </span>
+    `;
+    const select = () => { selectedNid = node.nid; renderFooter(); highlightSelection(); };
+    row.addEventListener("click", select);
+    row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); } });
+    li.appendChild(row);
+
+    const kids = childrenOf(node.nid);
+    if (kids.length || showSlots) {
+      const ul = document.createElement("ul");
+      ul.setAttribute("role", "group");
+      kids.forEach((k) => ul.appendChild(renderNode(k, showSlots)));
+      if (showSlots) {
+        const slotLi = document.createElement("li");
+        slotLi.appendChild(makeDropSlot(node.nid, `Soltar como suministrador de ${comp.name}`, "Subcontrata"));
+        ul.appendChild(slotLi);
+      }
+      li.appendChild(ul);
+    }
+    return li;
+  }
+
+  function highlightSelection() {
+    document.querySelectorAll(".fi-nodo").forEach((el) => el.classList.remove("sel"));
+    renderTree();
+  }
+
+  function renderTree() {
+    const root = $("treeRoot");
+    root.innerHTML = "";
+    const showSlots = !readOnly && (Boolean(draggingCid) || Boolean(placing));
+    const principals = childrenOf(null);
+    const isUte = principals.length >= 2;
+
+    const orgEl = document.createElement("div");
+    orgEl.className = "fi-org" + (selectedNid === "root" ? " sel" : "");
+    orgEl.tabIndex = 0;
+    orgEl.innerHTML = `<span class="fi-eic org" aria-hidden="true">${svgOrg}</span><span>Órgano de Contratación (${ORGANO})</span>`;
+    orgEl.addEventListener("click", () => { selectedNid = "root"; renderTree(); renderFooter(); });
+    root.appendChild(orgEl);
+
+    const branch = document.createElement("div");
+    branch.className = "fi-raiz";
+
+    if (isUte) {
+      const ute = document.createElement("div");
+      ute.className = "fi-ute";
+      ute.innerHTML = `<div class="fi-uh"><span class="fi-eic ute" aria-hidden="true" style="width:22px;height:22px;font-size:11px;font-weight:700">U</span><span>UTE · Unión Temporal de Empresas (${principals.length} contratistas principales)</span></div>`;
+      const ul = document.createElement("ul");
+      principals.forEach((p) => ul.appendChild(renderNode(p, showSlots)));
+      if (showSlots) {
+        const sLi = document.createElement("li");
+        sLi.appendChild(makeDropSlot(null, "Soltar como contratista principal (UTE)", "Nivel raíz"));
+        ul.appendChild(sLi);
+      }
+      ute.appendChild(ul);
+      branch.appendChild(ute);
+    } else {
+      const ul = document.createElement("ul");
+      if (principals.length === 0 && !showSlots) {
+        const empty = document.createElement("li");
+        empty.innerHTML = '<div class="empty"><b>Sin contratistas asignados</b>Arrastre una empresa desde el panel derecho para iniciar la estructura.</div>';
+        ul.appendChild(empty);
+      } else {
+        principals.forEach((p) => ul.appendChild(renderNode(p, showSlots)));
+      }
+      if (showSlots) {
+        const sLi = document.createElement("li");
+        const label = principals.length === 1 ? "Soltar como contratista principal (formará UTE)" : "Soltar como contratista principal";
+        sLi.appendChild(makeDropSlot(null, label, "Nivel raíz"));
+        ul.appendChild(sLi);
+      }
+      branch.appendChild(ul);
+    }
+
+    root.appendChild(branch);
+    $("treeCount").textContent = String(nodes.length);
+
+    if (placing && !readOnly) {
+      $("placeBanner").hidden = false;
+      if (placing.mode === "add") {
+        $("placeText").textContent = `Colocando «${byCid(placing.cid).name}»: elija un hueco discontinuo en el árbol.`;
+      } else {
+        $("placeText").textContent = `Moviendo «${byCid(byNid(placing.nid).cid).name}»: elija el nuevo destino en el árbol.`;
+      }
+    } else if (draggingCid && !readOnly) {
+      $("placeBanner").hidden = false;
+      $("placeText").textContent = `Arrastrando «${byCid(draggingCid).name}»: suelte sobre cualquiera de los huecos disponibles.`;
+    } else {
+      $("placeBanner").hidden = true;
+    }
+  }
+
+  function renderFooter() {
+    const validNode = selectedNid && selectedNid !== "root" ? byNid(selectedNid) : null;
+    $("btnRemove").disabled = readOnly || !validNode;
+    $("btnMove").disabled = readOnly || !validNode;
+    $("btnDetail").disabled = !validNode;
+    if (validNode) {
+      $("selHint").textContent = `Seleccionada: ${byCid(validNode.cid).name}`;
+    } else if (selectedNid === "root") {
+      $("selHint").textContent = "Órgano de contratación seleccionado (no editable)";
+    } else {
+      $("selHint").textContent = "Seleccione una empresa del árbol para operar";
+    }
+  }
+
+  function renderCatalog() {
+    const q = $("searchInput").value.trim().toLowerCase();
+    const onlyOwn = $("chkOwn").checked;
+    $("btnClear").disabled = !q && !onlyOwn;
+
+    const filtered = catalog.filter((c) => {
+      if (onlyOwn && !c.own) return false;
+      if (q && !c.name.toLowerCase().includes(q) && !c.cif.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    $("catCount").textContent = `${filtered.length} ${filtered.length === 1 ? "resultado" : "resultados"}`;
+    const list = $("catList");
+    list.innerHTML = "";
+
+    if (filtered.length === 0) {
+      list.innerHTML = `<li class="empty"><b>Sin empresas que coincidan</b>Ajuste el filtro o pulse «Limpiar» para ver todo el catálogo.</li>`;
+      return;
+    }
+
+    filtered.forEach((c) => {
+      const li = document.createElement("li");
+      const isPicked = placing && placing.mode === "add" && placing.cid === c.id;
+      li.className = "cat-item" + (isPicked ? " picked" : "");
+      li.draggable = !readOnly;
+      li.innerHTML = `
+        <span class="grip" aria-hidden="true">${svgGrip}</span>
+        <span class="fi-eic ${c.own ? "propia" : ""}" aria-hidden="true">${c.own ? svgOwn : svgExt}</span>
+        <span class="c-info">
+          <span class="c-name ${c.own ? "propia" : ""}">${c.name}</span>
+          <span class="c-sub"><span>${c.cif}</span>${c.own ? '<span class="badge b-amb" style="padding:0 6px;font-size:11px">Propia</span>' : ""}</span>
+        </span>
+        <button type="button" class="btn mini btn-pick">${isPicked ? "Elegida" : "Colocar"}</button>
+      `;
+      li.addEventListener("dragstart", (e) => {
+        if (readOnly) { e.preventDefault(); return; }
+        draggingCid = c.id;
+        placing = null;
+        e.dataTransfer.effectAllowed = "copy";
+        e.dataTransfer.setData("text/plain", c.id);
+        li.classList.add("dragging");
+        setTimeout(() => renderTree(), 0);
+      });
+      li.addEventListener("dragend", () => {
+        draggingCid = null;
+        li.classList.remove("dragging");
+        renderTree();
+      });
+      li.querySelector(".btn-pick").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (readOnly) return;
+        clearErr();
+        placing = isPicked ? null : { mode: "add", cid: c.id };
+        render();
+      });
+      list.appendChild(li);
+    });
+  }
+
+  function render() {
+    $("readBanner").hidden = !readOnly;
+    $("catalogPane").hidden = readOnly;
+    $("splitGrid").classList.toggle("readonly", readOnly);
+    $("treeHint").textContent = readOnly ? "Solo lectura" : "Arrastre desde la derecha o elija «Colocar»";
+    renderTree();
+    renderFooter();
+    renderCatalog();
+  }
+
+  // Events
+  $("modeEdit").addEventListener("click", () => {
+    readOnly = false;
+    $("modeEdit").setAttribute("aria-pressed", "true");
+    $("modeRead").setAttribute("aria-pressed", "false");
+    render();
+  });
+  $("modeRead").addEventListener("click", () => {
+    readOnly = true;
+    placing = null;
+    draggingCid = null;
+    $("modeEdit").setAttribute("aria-pressed", "false");
+    $("modeRead").setAttribute("aria-pressed", "true");
+    render();
+  });
+
+  $("searchInput").addEventListener("input", renderCatalog);
+  $("chkOwn").addEventListener("change", renderCatalog);
+  $("btnClear").addEventListener("click", () => {
+    $("searchInput").value = "";
+    $("chkOwn").checked = false;
+    $("searchInput").focus();
+    renderCatalog();
+  });
+  $("cancelPlace").addEventListener("click", () => { placing = null; draggingCid = null; render(); });
+  $("closeErr").addEventListener("click", clearErr);
+
+  $("btnMove").addEventListener("click", () => {
+    if (!selectedNid || selectedNid === "root" || readOnly) return;
+    clearErr();
+    placing = { mode: "move", nid: selectedNid };
+    render();
+  });
+
+  $("btnRemove").addEventListener("click", () => {
+    const node = byNid(selectedNid);
+    if (!node || readOnly) return;
+    const comp = byCid(node.cid);
+    const descCount = countDescendants(node.nid);
+    $("confirmBody").textContent = descCount > 0
+      ? `¿Desea quitar «${comp.name}» del expediente? También se retirarán ${descCount} subcontrata(s) dependiente(s).`
+      : `¿Desea quitar «${comp.name}» del expediente?`;
+    $("confirmModal").hidden = false;
+  });
+
+  function countDescendants(nid) {
+    let n = 0;
+    childrenOf(nid).forEach((k) => { n += 1 + countDescendants(k.nid); });
+    return n;
+  }
+
+  function removeSubtree(nid) {
+    childrenOf(nid).forEach((k) => removeSubtree(k.nid));
+    nodes = nodes.filter((x) => x.nid !== nid);
+  }
+
+  $("confirmYes").addEventListener("click", () => {
+    const node = byNid(selectedNid);
+    if (node) {
+      const name = byCid(node.cid).name;
+      removeSubtree(node.nid);
+      selectedNid = null;
+      placing = null;
+      showOk(`Retirada «${name}» del expediente.`);
+    }
+    $("confirmModal").hidden = true;
+    render();
+  });
+
+  $("btnDetail").addEventListener("click", () => {
+    const node = byNid(selectedNid);
+    if (!node) return;
+    const comp = byCid(node.cid);
+    const parentNode = node.parent ? byNid(node.parent) : null;
+    $("detailContent").innerHTML = `
+      <dt>Razón social</dt><dd><strong>${comp.name}</strong></dd>
+      <dt>CIF</dt><dd>${comp.cif}</dd>
+      <dt>Clasificación</dt><dd>${comp.own ? "Empresa propia (Nuestras Empresas)" : "Empresa externa"}</dd>
+      <dt>Sector</dt><dd>${comp.sector}</dd>
+      <dt>Localidad</dt><dd>${comp.city}</dd>
+      <dt>Posición actual</dt><dd>${parentNode ? "Suministrador de " + byCid(parentNode.cid).name : "Contratista principal"}</dd>
+    `;
+    $("detailModal").hidden = false;
+  });
+
+  $("btnNewSupplier").addEventListener("click", () => {
+    $("newForm").reset();
+    $("newModal").hidden = false;
+    $("newName").focus();
+  });
+
+  $("newForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("newName").value.trim();
+    const cif = $("newCif").value.trim().toUpperCase();
+    const own = $("newOwn").checked;
+    if (!name || !cif) return;
+    const id = "c" + (catalog.length + 1);
+    catalog.unshift({ id, name, cif, own, sector: "Alta sintética", city: "Madrid" });
+    $("newModal").hidden = true;
+    showOk(`Empresa «${name}» añadida al catálogo. Ya puede arrastrarla al árbol.`);
+    renderCatalog();
+  });
+
+  document.querySelectorAll("[data-close]").forEach((btn) => {
+    btn.addEventListener("click", () => { $(btn.dataset.close).hidden = true; });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      ["confirmModal", "detailModal", "newModal"].forEach((m) => { $(m).hidden = true; });
+      if (placing) { placing = null; render(); }
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
