@@ -64,7 +64,7 @@ Enlazar a E2E / Desvincular de E2E: `GET /api/expedientes/:id/e2e` responde `{en
 
 `/catalogo` es el cuestionario con el que cada persona decide qué funciones del legacy se quedan, se deprecan o no sabe (143 funciones de las 185 del catálogo 2026-011: solo funcionalidad real, las 42 excluidas constan con su motivo en `excluidas`, en `src/server/catalogo/expedientes.json`): guarda cada respuesta al momento (`PUT /api/catalogo/respuestas/:id`) y permite «He terminado»; las personas administradoras ven los recuentos, comentarios y progreso en `/catalogo/resultados` y los exportan a Excel (`GET /api/catalogo/resultados.xlsx`). En «Ver como» no se puede responder.
 
-Para desarrollar: Node 24 y pnpm (`corepack enable`), luego `pnpm install` y `pnpm dev` (necesita `DATABASE_URL` y `SESSION_SECRET`; migraciones con `pnpm db:migrate`, datos con `ALLOW_DEV_SEED=1 pnpm db:seed`).
+Para desarrollar: Node 24 y pnpm (`corepack enable`), luego `pnpm install` y `pnpm dev` (necesita `DATABASE_URL` y `SESSION_SECRET`; migraciones con `pnpm db:migrate`, datos con `ALLOW_DEV_SEED=1 pnpm db:seed`). El logging estructurado (ECS JSON en una sola línea para Elasticsearch/Kibana) se configura opcionalmente con `LOG_LEVEL` (`INFO` por defecto; `DEBUG`, `WARN`, `ERROR`, `FATAL`), `SERVICE_NAME` (`expedientes-web`), `SERVICE_ENV` (`dev`/`pro`) y `LOG_SLOW_QUERY_MS` (`200`).
 Las normas de trabajo están en [AGENTS.md](AGENTS.md); el contrato de la base de datos, en [docs/contrato-postgresql.md](docs/contrato-postgresql.md), y lo que existe y por qué, en [docs/estado-mvp.md](docs/estado-mvp.md).
 
 Dónde está cada cosa en el repositorio: [docs/guia-del-codigo.md](docs/guia-del-codigo.md).
