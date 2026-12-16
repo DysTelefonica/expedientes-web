@@ -1,0 +1,49 @@
+Evidencia del caso BD05 (UAT del buscador de expedientes). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: estado previo de TbUltimoCambio y filas del expediente 143
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, fechacambio FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;"
+idexpediente¦fechacambio
+103¦2026-12-16 16:38:54
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, codexplargo FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 143;"
+idexpediente¦codexplargo
+143¦EXP-2026-0143
+
+== Paso 2: DELETE /api/expedientes/143 como tramitadora
+
+$ DELETE /api/expedientes/143 -> 200
+{"id":143,"idpadre":null}
+
+== Paso 3: 0 filas en las 12 tablas legacy y TbUltimoCambio intacto
+
+$ psql -U postgres -d expedientes -c "SELECT 'tbexpedientesconentidades' AS tabla, count(*) AS filas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 143 UNION ALL SELECT 'tbexpedientessuministradores' AS tabla, count(*) AS filas FROM expedientes_legacy.tbexpedientessuministradores WHERE idexpediente = 143 UNION ALL SELECT 'tbexpedienteshitos' AS tabla, count(*) AS filas FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 143 UNION ALL SELECT 'tbexpedientesanualidades' AS tabla, count(*) AS filas FROM expedientes_legacy.tbexpedientesanualidades WHERE idexpediente = 143 UNION ALL SELECT 'tbexpedientesmodificados' AS tabla, count(*) AS filas FROM expedientes_legacy.tbexpedientesmodificados WHERE idexpediente = 143 UNION ALL SELECT 'tbexpedientesresponsables' AS tabla, count(*) AS filas FROM expedientes_legacy.tbexpedientesresponsables WHERE idexpediente = 143 UNION ALL SELECT 'tbexpedientescomerciales' AS tabla, count(*) AS filas FROM expedientes_legacy.tbexpedientescomerciales WHERE idexpediente = 143 UNION ALL SELECT 'tbexpedientescpvs' AS tabla, count(*) AS filas FROM expedientes_legacy.tbexpedientescpvs WHERE idexpediente = 143 UNION ALL SELECT 'tbexpedienteslugaresejecucion' AS tabla, count(*) AS filas FROM expedientes_legacy.tbexpedienteslugaresejecucion WHERE idexpediente = 143 UNION ALL SELECT 'tbexpedientespecal' AS tabla, count(*) AS filas FROM expedientes_legacy.tbexpedientespecal WHERE idexpediente = 143 UNION ALL SELECT 'tbexpedientesracs' AS tabla, count(*) AS filas FROM expedientes_legacy.tbexpedientesracs WHERE idexpediente = 143 UNION ALL SELECT 'tbexpedientes' AS tabla, count(*) AS filas FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 143"
+tabla¦filas
+tbexpedientesconentidades¦0
+tbexpedientessuministradores¦0
+tbexpedienteshitos¦0
+tbexpedientesanualidades¦0
+tbexpedientesmodificados¦0
+tbexpedientesresponsables¦0
+tbexpedientescomerciales¦0
+tbexpedientescpvs¦0
+tbexpedienteslugaresejecucion¦0
+tbexpedientespecal¦0
+tbexpedientesracs¦0
+tbexpedientes¦0
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, fechacambio FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;"
+idexpediente¦fechacambio
+103¦2026-12-16 16:38:54
+
+== Paso 4: pruebas automáticas de eliminar y puerto de dependencias externas
+
+$ node_modules/.bin/vitest run tests/eliminar.test.ts
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  18 passed (18)
+   Start at  16:39:35
+   Duration  14.52s (tests 77%, import 22%, transform 2%)
