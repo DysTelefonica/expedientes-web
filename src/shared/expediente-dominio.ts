@@ -161,6 +161,9 @@ export type EstadoCalculado = (typeof ESTADOS)[number];
  * pasó la fecha final y no hay fin de garantía, `CDate("")` falla en el legacy (error 13) y aquí
  * se lanza ese mismo error, con el texto que el legacy deja en `p_Error`.
  */
+/** El error de tipos de `GetESTADOCalculado` (`FUNCIONES UTILES.bas:4964`): una regla del legacy, no un fallo. */
+export class ErrorEstadoLegacy extends Error {}
+
 export function estadoCalculado(c: CabeceraExpediente, hoy: string): EstadoCalculado {
   if (igual(c.aplicaestado, "No")) return "NoAPlica"; // :4886-4892 (cualquier otro valor sigue a las fechas)
   if (fechasIrregulares(c) !== null) return "Desconocido"; // :4897-4904
@@ -174,7 +177,7 @@ export function estadoCalculado(c: CabeceraExpediente, hoy: string): EstadoCalcu
   const final = esFecha(c.fechacertificacion) ? c.fechacertificacion : c.fechafincontrato; // :4939-4942
   if (hoy <= texto(final)) return "EnEjecucion"; // :4944-4947
   if (!esFecha(c.fechafingarantia)) {
-    throw new Error(
+    throw new ErrorEstadoLegacy(
       "El método GetESTADOCalculado ha devuelto el p_Error: \nNo coinciden los tipos",
     ); // :4964
   }

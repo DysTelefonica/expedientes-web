@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { type Kysely, type RawBuilder, sql, type Transaction } from "kysely";
 import {
   type ContextoMotivoNoOK,
+  ErrorEstadoLegacy,
   esNumerico,
   estadoCalculado,
   estadoTexto,
@@ -291,7 +292,8 @@ export function registrarRegistrar(
     try {
       estado = estadoTexto(estadoCalculado(c, hoyEnMadrid(ahora())));
     } catch (error) {
-      throw new Rechazo(409, error instanceof Error ? error.message : String(error));
+      if (error instanceof ErrorEstadoLegacy) throw new Rechazo(409, error.message);
+      throw error;
     }
     const guardar: Record<string, Valor> = {
       ...c,
