@@ -508,6 +508,59 @@ describe("concurrencia", () => {
   });
 });
 
+describe("CadenaHitos de más de 255 caracteres (la caché se recorta, no falla)", () => {
+  /** Nueve hitos de 21 caracteres de descripción: cada elemento «desc;dd/mm/aaaa» mide 32. */
+  const descripcion = (i: number) => `Hito de control ${i}`.padEnd(21, ".");
+  const fechaDe = (i: number) => `2026-0${i}-10`;
+  const elemento = (i: number) => `${descripcion(i)};10/0${i}/2026`;
+
+  it("nueve altas seguidas: todas dan 204, existen las nueve filas y la caché es un prefijo de elementos completos", async () => {
+    for (let i = 1; i <= 9; i++) {
+      const res = await alta(SIN_CACHE, { descripcion: descripcion(i), fecha: fechaDe(i) });
+      expect(res.statusCode, `alta ${i}: ${res.body}`).toBe(204);
+    }
+    expect((await hitos(SIN_CACHE)).map((h) => h.descripcion)).toEqual(
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map(descripcion),
+    );
+    const cadena = (await cache(SIN_CACHE))?.cadenahitos as string;
+    // 32 caracteres por elemento y «|» entre ellos: siete elementos miden 230 y ocho, 263.
+    expect(cadena).toBe([1, 2, 3, 4, 5, 6, 7].map(elemento).join("|"));
+    expect(cadena.length).toBeLessThanOrEqual(255);
+    expect(avisos).toHaveLength(9);
+  });
+
+  it("con hitos del legacy cuya cadena ya excede 255, borrar uno da 204 y lo borra", async () => {
+    for (let i = 1; i <= 9; i++) {
+      await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito)
+        VALUES (${SIN_CACHE}, ${descripcion(i)}, ${fechaDe(i)})`.execute(bd.db);
+    }
+    const res = await baja(SIN_CACHE, fechaDe(5));
+    expect(res.statusCode, res.body).toBe(204);
+    expect((await hitos(SIN_CACHE)).map((h) => h.descripcion)).toEqual(
+      [1, 2, 3, 4, 6, 7, 8, 9].map(descripcion),
+    );
+    expect((await cache(SIN_CACHE))?.cadenahitos).toBe(
+      [1, 2, 3, 4, 6, 7, 8].map(elemento).join("|"),
+    );
+    expect(avisos).toEqual([{ expediente: SIN_CACHE, hitosVisibles: 8 }]);
+  });
+
+  it("una descripción de 255 caracteres se guarda y la caché queda NULL (no cabe ni el primer elemento); con 256, 400", async () => {
+    const res = await alta(SIN_CACHE, { descripcion: "x".repeat(255), fecha: "2026-05-04" });
+    expect(res.statusCode, res.body).toBe(204);
+    expect((await hitos(SIN_CACHE)).map((h) => h.descripcion)).toEqual(["x".repeat(255)]);
+    expect((await cache(SIN_CACHE))?.cadenahitos).toBeNull();
+    const antes = await instantanea();
+    const rechazada = await alta(SIN_CACHE, { descripcion: "x".repeat(256), fecha: "2026-06-04" });
+    expect(rechazada.statusCode).toBe(400);
+    expect(rechazada.json().error).toBe(
+      "La descripción del hito no puede superar los 255 caracteres.",
+    );
+    expect(await instantanea()).toBe(antes);
+    expect(avisos).toHaveLength(1);
+  });
+});
+
 describe("una sola transacción", () => {
   const rompeLaCache = () =>
     sql

@@ -11,7 +11,7 @@ import {
   MENSAJES_HITOS,
 } from "../shared/hitos.js";
 import { esTramitador } from "../shared/perfil.js";
-import { registrarExpEntidades } from "./conentidades.js";
+import { type Aviso, registrarExpEntidades } from "./conentidades.js";
 import type { Database } from "./db.js";
 import { errorDeConsulta } from "./expedientes.js";
 import type { PuertoAvisoCambioE2E } from "./notificar-e2e.js";
@@ -100,7 +100,12 @@ export function registrarHitos(
   }
 
   /** `RegistrarHito` con sus validaciones, en la transacción de quien llama. */
-  async function registrarHito(trx: Trx, id: number, cuerpo: CuerpoHito): Promise<void> {
+  async function registrarHito(
+    trx: Trx,
+    id: number,
+    cuerpo: CuerpoHito,
+    log: Aviso,
+  ): Promise<void> {
     const fecha = cuerpo.fecha ?? "";
     // El formulario comprueba la fecha antes que la descripción (Form_FormExpedienteHitos.cls:21-24).
     if (!esDiaDeHito(fecha)) throw new Rechazo(409, MENSAJES_HITOS.fechaObligatoria);
@@ -116,7 +121,7 @@ export function registrarHitos(
         ${cuerpo.finGarantia ? dia(cuerpo.finGarantia) : null}, ${cuerpo.importe ?? null})`.execute(
       trx,
     );
-    await registrarExpEntidades(trx, [id]);
+    await registrarExpEntidades(trx, [id], "Todo", log);
   }
 
   /**
@@ -125,11 +130,11 @@ export function registrarHitos(
    * (`Format(p_FechaHito, "mm/dd/yyyy")`, `classes/ExpedienteOperaciones.cls:1856`): un hito con hora
    * no se borraba y no daba error (docs/defectos-legacy.md).
    */
-  async function eliminarHito(trx: Trx, id: number, fecha: string): Promise<void> {
+  async function eliminarHito(trx: Trx, id: number, fecha: string, log: Aviso): Promise<void> {
     await bloquear(trx, id);
     await sql`DELETE FROM expedientes_legacy.tbexpedienteshitos
       WHERE idexpediente = ${id} AND fechahito = ${dia(fecha)}`.execute(trx);
-    await registrarExpEntidades(trx, [id]);
+    await registrarExpEntidades(trx, [id], "Todo", log);
   }
 
   async function escribir(
@@ -166,7 +171,7 @@ export function registrarHitos(
     if (hito.finGarantia && !esDiaDeHito(hito.finGarantia)) {
       return reply.code(400).send({ error: MENSAJES_HITOS.finGarantiaNoValida });
     }
-    return escribir(request, reply, id, (trx) => registrarHito(trx, id, hito));
+    return escribir(request, reply, id, (trx) => registrarHito(trx, id, hito, request.log));
   });
 
   app.delete<{ Params: { id: string; fecha: string } }>(
@@ -183,7 +188,7 @@ export function registrarHitos(
         });
       }
       const { id, fecha } = params.data;
-      return escribir(request, reply, id, (trx) => eliminarHito(trx, id, fecha));
+      return escribir(request, reply, id, (trx) => eliminarHito(trx, id, fecha, request.log));
     },
   );
 }
