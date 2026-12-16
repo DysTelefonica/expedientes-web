@@ -41,11 +41,12 @@ metadata:
 4. Escribir un test de Playwright por caso `usuario` en `uat/NN-<area>.spec.ts`, con el id en el título, y los casos `desarrollo` en `uat/NN-desarrollo.spec.ts` (apoyo en `uat/desarrollo.ts`). `uat/global-setup.ts` levanta el PostgreSQL desechable, siembra, aplica la preparación y arranca la app; `uat/ayudas.ts` reúne login y capturas. Ejecutar `pnpm uat` (`UAT_OMITIR_BUILD=1` reutiliza el build anterior); los fallos dejan su informe en `uat/.resultados/`, que no se versiona.
 5. Corregir tests o casos mal descritos; dejar en FALLA lo que la app incumple.
 6. Escribir `docs/uat/ejecucion-<fecha>.md`: entorno (commit, fecha, navegador), tabla por caso con resultado, observaciones y enlaces a evidencias, totales y correcciones de casos.
+   `pnpm uat` genera además `docs/uat/ejecucion-<fecha>.html` con las capturas enlazadas (reporter `uat/informe-html.ts` y `docs/uat/generar-informe.mjs`); tras escribir o corregir el `.md`, regenérelo con `node docs/uat/generar-informe.mjs --md docs/uat/ejecucion-<fecha>.md` para que recoja las observaciones.
 7. PR pequeño con `docs/uat/` y `uat/`; tras el merge, enviar a SANEAMIENTO el resultado para la ficha de certificación (`docs/07-migracion/certificacion/expedientes.md` del blueprint).
 
 ## Output Contract
 
-Devolver: parte certificada y casos por audiencia; discrepancias entre los casos y la app; totales PASA/FALLA con la causa de cada fallo; rutas de las webs, del informe y de las evidencias (número y tamaño); PR y aviso a SANEAMIENTO.
+Devolver: parte certificada y casos por audiencia; discrepancias entre los casos y la app; totales PASA/FALLA con la causa de cada fallo; rutas de las webs, del informe (`.md` y `.html`) y de las evidencias (número y tamaño); PR y aviso a SANEAMIENTO.
 
 ## References
 

@@ -12,7 +12,9 @@ Casos de aceptación de la ficha del expediente de Expedientes web, para su cert
 | `preparacion-ficha.sql`       | Dos ajustes de datos sintéticos que necesitan `U16` y `U21` (fin de garantía vacío y hito con hora).                                                                                                                                                                                                                                                                                                                                                                                             |
 | `evidencias/`                 | Capturas de pantalla (`<id>-<n>-<paso>.png`) de los casos `U*` y salida de los casos `D*` (`<id>.txt`), generadas por `pnpm uat`.                                                                                                                                                                                                                                                                                                                                                                |
 | `ejecucion-2026-12-16.md`     | Informe de la ejecución automática: resultado de cada caso, observaciones y enlaces a sus evidencias.                                                                                                                                                                                                                                                                                                                                                                                            |
+| `ejecucion-2026-12-16.html`   | Informe HTML de esa ejecución: cada caso con su resultado y sus capturas (enlazadas desde `evidencias/`). Se abre desde esta carpeta.                                                                                                                                                                                                                                                                                                                                                            |
 | `generar.mjs`                 | Genera las dos webs a partir de `casos-ficha.json` y de la plantilla de la skill.                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `generar-informe.mjs`         | Genera el informe HTML de una ejecución a partir de los casos, del resultado de cada caso y de las evidencias.                                                                                                                                                                                                                                                                                                                                                                                   |
 
 Las webs no llevan datos reales, nombres de máquina ni destinatarios de correo: el campo de destinatario queda vacío y quien envía el registro lo indica en su gestor de correo. El enlace a la aplicación es `http://localhost:8000`.
 
@@ -49,6 +51,16 @@ Qué hace, sin intervención:
 4. Guarda las evidencias en `docs/uat/evidencias/` (se sobrescriben en cada ejecución; las capturas de fallo y el informe HTML de Playwright quedan en `uat/.resultados/`, que no se versiona) y retira el contenedor y la aplicación al terminar.
 
 Para ejecutar solo algunos casos: `pnpm uat -g "U05|D03"`. Los casos `D*` lanzan Vitest, que levanta sus propios contenedores: tardan varios minutos. Los casos dependen de la fecha de hoy en `U15` y `U16` (estado calculado y fin de garantía): sus valores son los del 16/12/2026, así que en otra fecha esos dos casos pueden fallar sin que haya un defecto.
+
+## Informe HTML de la ejecución
+
+Al terminar, `pnpm uat` guarda el resultado de cada caso en `uat/.resultados/casos-resultado.json` y genera `docs/uat/ejecucion-<fecha>.html` con `generar-informe.mjs`. Las capturas se enlazan con rutas relativas, no se incrustan: abra el informe desde la carpeta `docs/uat/` (si se envía suelto, se pierden las imágenes). Las observaciones de cada caso se toman de `ejecucion-<fecha>.md`, si existe.
+
+Para regenerarlo sin volver a ejecutar la suite, a partir de la tabla del informe Markdown:
+
+```sh
+node docs/uat/generar-informe.mjs --md docs/uat/ejecucion-2026-12-16.md
+```
 
 ## Cómo ejecutar los casos a mano (en local)
 
