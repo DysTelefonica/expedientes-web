@@ -1,0 +1,27 @@
+{
+  "title": "Suministradores · buscador fijo y arrastre al árbol",
+  "brief": "En la pestaña de suministradores de la ficha de expedientes, mostrar siempre en la parte derecha el formulario de búsqueda de empresas (sin pulsar Añadir empresa) y permitir arrastrar empresas hacia la estructura jerárquica de subcontratas a la izquierda, con alternativa por teclado/clic, acciones de pie (Quitar de expediente, Mover, Ver detalle) y botón Nuevo suministrador.",
+  "artboards": [
+    {
+      "file": "01-dos-paneles-huecos-al-arrastrar.html",
+      "title": "Dos paneles (60/40) con huecos contextuales al arrastrar",
+      "tradeoff": "Árbol muy limpio y compacto en reposo; los destinos de suelta aparecen solo al arrastrar o elegir una empresa.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-zonas-siempre-visibles.html",
+      "title": "Zonas de suelta fijas + buscador lateral compacto (65/35)",
+      "tradeoff": "Cero curva de aprendizaje al mostrar todos los destinos de entrada; el árbol ocupa mayor altura vertical.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-tarjetas-arrastre-directo.html",
+      "title": "Árbol compacto con suelta directa sobre tarjeta + buscador amplio (58/42)",
+      "tradeoff": "Árbol más compacto para expedientes con muchos niveles; el rol destino se confirma al pasar por encima de la tarjeta antes de soltar.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}
