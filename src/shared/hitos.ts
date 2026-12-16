@@ -29,6 +29,15 @@ export const MENSAJES_HITOS = {
 export const esDiaDeHito = (valor: string): boolean =>
   esFecha(valor) && Number(valor.slice(0, 4)) >= 100;
 
+/**
+ * El valor exacto de `FechaHito` de un hito guardado: un día `YYYY-MM-DD` (a medianoche) o, si tiene
+ * hora, `YYYY-MM-DDTHH:MM:SS` (la columna es `timestamp(0)`). Con él se identifica el hito en la baja.
+ */
+export const esInstanteDeHito = (valor: string): boolean => {
+  const m = /^(\d{4}-\d{2}-\d{2})(?:T([01]\d|2[0-3]):[0-5]\d:[0-5]\d)?$/.exec(valor);
+  return m !== null && esDiaDeHito(m[1] as string);
+};
+
 export const hitoSchema = z.strictObject({
   descripcion: z.string().nullish(),
   fecha: z.string().nullish(),

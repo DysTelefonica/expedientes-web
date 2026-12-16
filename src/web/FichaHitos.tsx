@@ -1,19 +1,28 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import type { Ficha } from "../shared/ficha";
+import type { CuerpoHito } from "../shared/hitos";
 import { esTramitador } from "../shared/perfil";
 import { ApiError, anadirHito, eliminarHitos, fetchMe } from "./api";
 import { Dialogo } from "./Dialogo";
 import { euros } from "./etiquetas";
 import { fechaNumericaLarga } from "./fechas";
-import { cuerpoHito, type FormularioHito, HITO_VACIO, hitosConFecha } from "./ficha-hitos";
+import {
+  cuerpoHito,
+  type FormularioHito,
+  HITO_VACIO,
+  hitosConFecha,
+  horaDelInstante,
+  instanteDelDia,
+} from "./ficha-hitos";
 import { Icon } from "./Icon";
 
 /*
  * Pestaña Hitos (Form_FormExpedienteHitos). Quien tiene el permiso Tramitador (y no está en «Ver como»)
- * añade un hito con «Añadir» y quita los de una fecha con «Eliminar»; ambas escriben en el acto, como
- * el legacy, y la ficha se vuelve a cargar. El legacy no pide confirmación al eliminar
- * (`Form_FormExpedienteHitos.cls:92-164`); la web sí, porque la baja borra todos los hitos de la fecha.
+ * añade un hito con «Añadir» y quita los de un valor exacto de fecha con «Eliminar»; ambas escriben en
+ * el acto, como el legacy, y la ficha se vuelve a cargar. El legacy no pide confirmación al eliminar
+ * (`Form_FormExpedienteHitos.cls:92-164`); la web sí, porque la baja borra todos los hitos con ese valor.
+ * El alta sobrescribe los hitos de la misma fecha (`RegistrarHito`): la web avisa antes y pide confirmar.
  */
 
 type Hito = Ficha["hitos"][number];
@@ -25,6 +34,12 @@ const textoError = (error: unknown) =>
   error instanceof ApiError
     ? error.message
     : "No se ha podido guardar el hito. Inténtelo de nuevo.";
+
+/** «dd/mm/aaaa» o, si el hito tiene hora, «dd/mm/aaaa a las HH:MM:SS». */
+const etiquetaDe = (hito: Hito): string => {
+  const hora = hito.instante ? horaDelInstante(hito.instante) : null;
+  return `${hito.fecha ? fechaNumericaLarga(hito.fecha) : ""}${hora ? ` a las ${hora}` : ""}`;
+};
 
 function ConfirmarEliminar({
   hito,
@@ -42,7 +57,7 @@ function ConfirmarEliminar({
   // El diálogo se abre en el efecto de `Dialogo` (hijo), que corre antes que este: la opción segura toma el foco después.
   const cancelar = useRef<HTMLButtonElement>(null);
   useEffect(() => cancelar.current?.focus(), []);
-  const dia = hito.fecha ? fechaNumericaLarga(hito.fecha) : "";
+  const dia = etiquetaDe(hito);
   return (
     <Dialogo
       titulo={`¿Eliminar los hitos del ${dia}?`}
@@ -66,6 +81,44 @@ function ConfirmarEliminar({
   );
 }
 
+function ConfirmarSustituir({
+  fecha: dia,
+  existentes,
+  ocupado,
+  onConfirmar,
+  onCancelar,
+}: {
+  fecha: string;
+  existentes: number;
+  ocupado: boolean;
+  onConfirmar: () => void;
+  onCancelar: () => void;
+}) {
+  const cancelar = useRef<HTMLButtonElement>(null);
+  useEffect(() => cancelar.current?.focus(), []);
+  return (
+    <Dialogo
+      titulo={`¿Sustituir los hitos del ${fechaNumericaLarga(dia)}?`}
+      descripcion={
+        existentes > 1
+          ? `Ya hay ${existentes} hitos con esa fecha en este expediente. Se eliminarán y se guardará el nuevo en su lugar.`
+          : "Ya hay un hito con esa fecha en este expediente. Se eliminará y se guardará el nuevo en su lugar."
+      }
+      icono="alert"
+      onCerrar={onCancelar}
+    >
+      <div className="dfoot">
+        <button type="button" className="btn" onClick={onCancelar} ref={cancelar}>
+          Cancelar
+        </button>
+        <button type="button" className="btn pri dng" disabled={ocupado} onClick={onConfirmar}>
+          Sustituir
+        </button>
+      </div>
+    </Dialogo>
+  );
+}
+
 export function Hitos({ ficha }: { ficha: Ficha }) {
   const { hitos } = ficha;
   const cliente = useQueryClient();
@@ -77,6 +130,7 @@ export function Hitos({ ficha }: { ficha: Ficha }) {
   const base = useId();
   const [form, setForm] = useState<FormularioHito>(HITO_VACIO);
   const [quitando, setQuitando] = useState<Hito | null>(null);
+  const [sustituyendo, setSustituyendo] = useState<CuerpoHito | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -86,6 +140,7 @@ export function Hitos({ ficha }: { ficha: Ficha }) {
   useEffect(() => {
     setForm(HITO_VACIO);
     setQuitando(null);
+    setSustituyendo(null);
     setError(null);
     setAviso(null);
   }, [ficha.id]);
@@ -118,9 +173,18 @@ export function Hitos({ ficha }: { ficha: Ficha }) {
       setError(convertido.error);
       return;
     }
+    // El alta sobrescribe los hitos de esa fecha (a medianoche): primero se avisa.
+    if (hitosConFecha(hitos, instanteDelDia(form.fecha)) > 0) {
+      setSustituyendo(convertido.cuerpo);
+      return;
+    }
+    guardar(convertido.cuerpo);
+  };
+
+  const guardar = (cuerpo: CuerpoHito) => {
     // Como el legacy, el formulario se vacía tras guardar (`Form_FormExpedienteHitos.cls:72-75`).
     void escribir(
-      () => anadirHito(ficha.id, convertido.cuerpo, actuando),
+      () => anadirHito(ficha.id, cuerpo, actuando),
       "Hito guardado.",
       () => setForm(HITO_VACIO),
     );
@@ -128,11 +192,11 @@ export function Hitos({ ficha }: { ficha: Ficha }) {
 
   const eliminar = () => {
     const hito = quitando;
-    if (!hito?.fecha) return;
-    const dia = hito.fecha;
+    if (!hito?.instante) return;
+    const instante = hito.instante;
     setQuitando(null);
     void escribir(
-      () => eliminarHitos(ficha.id, dia, actuando),
+      () => eliminarHitos(ficha.id, instante, actuando),
       "Hito eliminado.",
       () => undefined,
     );
@@ -228,12 +292,12 @@ export function Hitos({ ficha }: { ficha: Ficha }) {
                 <td className="r num">{h.importe === null ? <Vacio /> : euros(h.importe)}</td>
                 {puedeEditar && (
                   <td className="r">
-                    {h.fecha && (
+                    {h.instante && (
                       <button
                         type="button"
                         className="btn mini"
                         disabled={ocupado}
-                        aria-label={`Eliminar el hito del ${fechaNumericaLarga(h.fecha)}`}
+                        aria-label={`Eliminar el hito del ${etiquetaDe(h)}`}
                         onClick={() => setQuitando(h)}
                       >
                         Eliminar
@@ -249,10 +313,23 @@ export function Hitos({ ficha }: { ficha: Ficha }) {
       {quitando && (
         <ConfirmarEliminar
           hito={quitando}
-          otros={hitosConFecha(hitos, quitando.fecha)}
+          otros={hitosConFecha(hitos, quitando.instante)}
           ocupado={ocupado}
           onConfirmar={eliminar}
           onCancelar={() => setQuitando(null)}
+        />
+      )}
+      {sustituyendo?.fecha && (
+        <ConfirmarSustituir
+          fecha={sustituyendo.fecha}
+          existentes={hitosConFecha(hitos, instanteDelDia(sustituyendo.fecha))}
+          ocupado={ocupado}
+          onConfirmar={() => {
+            const cuerpo = sustituyendo;
+            setSustituyendo(null);
+            guardar(cuerpo);
+          }}
+          onCancelar={() => setSustituyendo(null)}
         />
       )}
     </div>

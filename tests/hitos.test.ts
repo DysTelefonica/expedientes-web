@@ -350,6 +350,52 @@ describe("baja de un hito por fecha (EliminarHito)", () => {
     expect(avisos).toEqual([{ expediente: EXP, hitosVisibles: 2 }]);
   });
 
+  describe("un hito con hora en FechaHito", () => {
+    beforeEach(async () => {
+      await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito)
+        VALUES (${EXP}, 'Con hora', '2026-09-09 10:30:00'), (${EXP}, 'A medianoche', '2026-09-09')`.execute(
+        bd.db,
+      );
+    });
+
+    it("se borra por su valor exacto y solo ese", async () => {
+      const res = await baja(EXP, "2026-09-09T10:30:00");
+      expect(res.statusCode, res.body).toBe(204);
+      expect(resumen((await hitos(EXP)).slice(2))).toEqual([
+        ["A medianoche", "2026-09-09T00:00:00", null, null],
+      ]);
+      expect((await cache(EXP))?.cadenahitos).toBe(
+        "Inicio;05/03/2026|Recepción;06/06/2026|A medianoche;09/09/2026",
+      );
+      expect(avisos).toEqual([{ expediente: EXP, hitosVisibles: 3 }]);
+      expect(await ultimoCambio()).toHaveLength(1);
+    });
+
+    it("el día sin hora es la medianoche (como el legacy) y deja el de las 10:30", async () => {
+      expect((await baja(EXP, "2026-09-09")).statusCode).toBe(204);
+      expect(resumen((await hitos(EXP)).slice(2))).toEqual([
+        ["Con hora", "2026-09-09T10:30:00", null, null],
+      ]);
+    });
+
+    it("la ficha lista el valor exacto de cada hito", async () => {
+      const res = await app.inject({
+        method: "GET",
+        url: `/api/expedientes/${EXP}`,
+        headers: cookie,
+      });
+      const { hitos: lista } = res.json() as Ficha;
+      expect(lista.map((h) => [h.descripcion, h.fecha, h.instante])).toEqual(
+        [
+          ["Inicio", "2026-03-05", "2026-03-05T00:00:00"],
+          ["Recepción", "2026-06-06", "2026-06-06T00:00:00"],
+          ["Con hora", "2026-09-09", "2026-09-09T10:30:00"],
+          ["A medianoche", "2026-09-09", "2026-09-09T00:00:00"],
+        ].sort((a, b) => String(a[2]).localeCompare(String(b[2]))),
+      );
+    });
+  });
+
   it("si el aviso a E2E falla, no es fatal", async () => {
     fallaElAviso = true;
     expect((await baja(EXP, "2026-03-05")).statusCode).toBe(204);
@@ -422,9 +468,43 @@ describe("validaciones: mensajes literales del legacy y nada cambia al rechazar"
     await rechaza(() => baja(9999999, "2026-03-05"), 404, "Expediente no encontrado.");
   });
 
+  it("la baja con un valor que no es una fecha ni una fecha con hora válida: 400 y no cambia nada", async () => {
+    for (const valor of [
+      "2026-09-09T25:00:00",
+      "2026-09-09T10:30",
+      "2026-09-09 10:30:00",
+      "0050-01-01",
+    ]) {
+      await rechaza(() => baja(EXP, valor), 400, "La fecha del hito no es válida.");
+    }
+  });
+
+  it("una fecha de fin de garantía anterior al año 100 (fuera del rango de Access): 400 y no cambia nada", async () => {
+    await rechaza(
+      () => alta(EXP, { ...HITO, finGarantia: "0050-01-01" }),
+      400,
+      "La fecha de fin de garantía del hito no es válida.",
+    );
+  });
+
   it("la baja con una fecha que no existe: 400 y no cambia nada", async () => {
     await rechaza(() => baja(EXP, "2026-02-30"), 400, "La fecha del hito no es válida.");
     await rechaza(() => baja(EXP, "ayer"), 400, "La fecha del hito no es válida.");
+  });
+});
+
+describe("concurrencia", () => {
+  it("tres altas simultáneas en la misma fecha dejan exactamente un hito", async () => {
+    const respuestas = await Promise.all(
+      ["Uno", "Dos", "Tres"].map((descripcion) => alta(EXP, { descripcion, fecha: "2026-10-10" })),
+    );
+    expect(respuestas.map((r) => r.statusCode)).toEqual([204, 204, 204]);
+    const ese = (await hitos(EXP)).filter((h) => h.fechahito === "2026-10-10T00:00:00");
+    expect(ese).toHaveLength(1);
+    expect(["Uno", "Dos", "Tres"]).toContain(ese[0]?.descripcion);
+    expect((await cache(EXP))?.cadenahitos).toBe(
+      `Inicio;05/03/2026|Recepción;06/06/2026|${ese[0]?.descripcion};10/10/2026`,
+    );
   });
 });
 
@@ -472,6 +552,11 @@ describe("permisos y suplantación", () => {
     await rechaza(() => baja(EXP, "2026-03-05", headers), 403, /Solo las personas tramitadoras/);
   });
 
+  it("un perfil Consulta que añade a un expediente que no existe recibe 403, no 404", async () => {
+    const headers = await sesionDe(app, CONSULTA);
+    await rechaza(() => alta(9999999, HITO, headers), 403, /Solo las personas tramitadoras/);
+  });
+
   it("una cuenta con perfil Responsable (permiso Tramitador) también puede", async () => {
     const headers = await sesionDe(app, MARTA);
     expect((await alta(EXP, HITO, headers)).statusCode).toBe(204);
@@ -515,6 +600,15 @@ describe("permisos y suplantación", () => {
       { idexpediente: EXP, fechacambio: "2026-12-14T11:00:00", idusuariocambio: CARLA.lanzadera },
     ]);
     expect((await baja(EXP, "2026-03-05", confirmado)).statusCode).toBe(204);
+  });
+
+  it("«Actuar como»: TbExpedientes registra el id de Lanzadera del sujeto, no el de quien actúa", async () => {
+    const headers = { ...(await suplantar("actuar")), "x-confirmar-actuar": "1" };
+    expect((await alta(EXP, HITO, headers)).statusCode).toBe(204);
+    const { rows } = await sql<Fila>`SELECT idusuarioultimocambio
+      FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${EXP}`.execute(bd.db);
+    expect(rows).toEqual([{ idusuarioultimocambio: String(CARLA.lanzadera) }]);
+    expect(CARLA.lanzadera).not.toBe(MARTA_ID.lanzadera);
   });
 
   it("sin id de Lanzadera guarda igual y no registra el último cambio", async () => {

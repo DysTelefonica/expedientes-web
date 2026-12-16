@@ -5,6 +5,7 @@ import { idExpedienteSchema } from "../shared/ficha.js";
 import {
   type CuerpoHito,
   esDiaDeHito,
+  esInstanteDeHito,
   hitoSchema,
   MAX_DESCRIPCION_HITO,
   MENSAJES_HITOS,
@@ -65,7 +66,7 @@ const identidadDe = (request: FastifyRequest) => {
 const parametrosSchema = z.object({ id: idExpedienteSchema });
 const parametrosBajaSchema = z.object({
   id: idExpedienteSchema,
-  fecha: z.string().refine(esDiaDeHito),
+  fecha: z.string().refine(esInstanteDeHito),
 });
 
 /** Bloquea la fila del expediente durante la transacción (serializa altas y bajas del mismo expediente). */
@@ -75,7 +76,7 @@ async function bloquear(trx: Trx, id: number): Promise<void> {
   if (rows.length === 0) throw new Rechazo(404, "Expediente no encontrado.");
 }
 
-/** `FechaHito=#d#` de Jet: la fecha exacta, a medianoche. */
+/** `FechaHito=#d#` de Jet: la fecha exacta; un día sin hora es medianoche. */
 const dia = (fecha: string) => sql`${fecha}::timestamp`;
 
 export function registrarHitos(
@@ -101,7 +102,7 @@ export function registrarHitos(
   /** `RegistrarHito` con sus validaciones, en la transacción de quien llama. */
   async function registrarHito(trx: Trx, id: number, cuerpo: CuerpoHito): Promise<void> {
     const fecha = cuerpo.fecha ?? "";
-    // El formulario comprueba la fecha antes que la descripción (Form_FormExpedienteHitos.cls:19-22).
+    // El formulario comprueba la fecha antes que la descripción (Form_FormExpedienteHitos.cls:21-24).
     if (!esDiaDeHito(fecha)) throw new Rechazo(409, MENSAJES_HITOS.fechaObligatoria);
     const descripcion = cuerpo.descripcion ?? "";
     if (descripcion === "") throw new Rechazo(409, MENSAJES_HITOS.descripcionObligatoria);
@@ -118,7 +119,12 @@ export function registrarHitos(
     await registrarExpEntidades(trx, [id]);
   }
 
-  /** `EliminarHito`, en la transacción de quien llama. */
+  /**
+   * `EliminarHito`, en la transacción de quien llama. `fecha` es el valor exacto del hito (día o día y
+   * hora). La lista del legacy lleva la hora, pero `EliminarHito` la descarta al formatear
+   * (`Format(p_FechaHito, "mm/dd/yyyy")`, `classes/ExpedienteOperaciones.cls:1856`): un hito con hora
+   * no se borraba y no daba error (docs/defectos-legacy.md).
+   */
   async function eliminarHito(trx: Trx, id: number, fecha: string): Promise<void> {
     await bloquear(trx, id);
     await sql`DELETE FROM expedientes_legacy.tbexpedienteshitos

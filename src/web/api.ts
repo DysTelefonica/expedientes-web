@@ -322,14 +322,17 @@ export async function anadirHito(
   });
 }
 
-/** Baja de los hitos de una fecha (`YYYY-MM-DD`). «Actuar como» exige su confirmación. */
+/**
+ * Baja de los hitos con ese valor exacto de `FechaHito` (`YYYY-MM-DD` o `YYYY-MM-DDTHH:MM:SS`).
+ * «Actuar como» exige su confirmación.
+ */
 export async function eliminarHitos(
   expediente: number,
-  fecha: string,
+  instante: string,
   actuando: boolean,
 ): Promise<void> {
   await enviar(
-    `/api/expedientes/${encodeURIComponent(String(expediente))}/hitos/${encodeURIComponent(fecha)}`,
+    `/api/expedientes/${encodeURIComponent(String(expediente))}/hitos/${encodeURIComponent(instante)}`,
     { method: "DELETE", headers: actuando ? { "X-Confirmar-Actuar": "1" } : undefined },
   );
 }

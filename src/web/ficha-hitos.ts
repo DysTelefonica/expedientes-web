@@ -29,6 +29,20 @@ export function cuerpoHito(f: FormularioHito): { cuerpo: CuerpoHito } | { error:
   };
 }
 
-/** Cuántos hitos comparten la fecha de `fecha`: la baja los borra todos (`EliminarHito` identifica por fecha). */
-export const hitosConFecha = (hitos: { fecha: string | null }[], fecha: string | null): number =>
-  hitos.filter((h) => h.fecha === fecha).length;
+/**
+ * Cuántos hitos tienen exactamente el valor `instante` de `FechaHito` (`YYYY-MM-DDTHH:MM:SS`): la baja
+ * borra todos los que lo comparten y el alta sobrescribe los de la fecha escrita (a medianoche).
+ */
+export const hitosConFecha = (
+  hitos: { instante: string | null }[],
+  instante: string | null,
+): number => hitos.filter((h) => h.instante === instante).length;
+
+/** El valor de `FechaHito` que guarda el alta de un día: medianoche. */
+export const instanteDelDia = (dia: string): string => `${dia}T00:00:00`;
+
+/** La hora (`HH:MM:SS`) de un valor exacto de `FechaHito`, o `null` si es medianoche. */
+export const horaDelInstante = (instante: string): string | null => {
+  const hora = instante.slice(11, 19);
+  return hora === "" || hora === "00:00:00" ? null : hora;
+};
