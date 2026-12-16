@@ -1,17 +1,17 @@
 ---
 name: uat-certificacion
-description: "Trigger: pruebas UAT, UAT de certificación, certificar una pantalla o pestaña, criterios de aceptación, evidencias de pruebas, Playwright UAT, pnpm uat, docs/uat. Prepara, automatiza y ejecuta la UAT de cada parte de Expedientes web que haya que certificar frente al legacy de Access."
+description: "Trigger: pruebas UAT, certificar una pantalla o pestaña, criterios de aceptación, pnpm uat, docs/uat. Prepara, automatiza y ejecuta la UAT de cada parte certificable de Expedientes web frente al legacy."
 license: Apache-2.0
 metadata:
   author: expedientes-web
   version: "1.0"
 ---
 
-## Activation Contract
+## Contrato de activación
 
 Úsese cuando una parte de la aplicación (pantalla, pestaña, acción o capacidad del `docs/roadmap.md`) está implementada y hay que certificarla, o cuando se pide preparar o repetir sus pruebas UAT. No sustituye a los tests de Vitest ni a la verificación de cada PR.
 
-## Hard Rules
+## Reglas duras
 
 - Formato obligatorio: skill `feature-acceptance-uat` del blueprint (`git -C <blueprint> show origin/main:skills/feature-acceptance-uat/SKILL.md` y su `assets/uat-acceptance-web.template.html`). Nunca se modifica el blueprint.
 - Fuente única de casos: `docs/uat/casos-<parte>.json` (id, area, titulo, audiencia `usuario|desarrollo`, origen `solicitado|derivado`, criterio DADO/CUANDO/ENTONCES, pasos, esperado, ref). Las webs y la suite salen de ahí.
@@ -23,7 +23,7 @@ metadata:
 - Un caso que falla frente a la regla del legacy queda en FALLA y se informa. Nunca se debilita una aserción para que pase.
 - Añadir o cambiar la suite toca dependencias: verificador independiente y review nativa antes del merge.
 
-## Decision Gates
+## Decisiones
 
 | Situación | Acción |
 | --- | --- |
@@ -33,7 +33,7 @@ metadata:
 | Datos de la semilla no cubren el caso | Ajuste en `preparacion-<parte>.sql`, nunca en la semilla compartida |
 | Caso depende de la fecha | Indicar la fecha de validez en el caso y en el informe |
 
-## Execution Steps
+## Pasos
 
 1. Delimitar la parte: capacidades del `docs/roadmap.md`, reglas y mensajes del código, defectos de `docs/defectos-legacy.md`.
 2. Proponer la lista de casos al propietario (tabla editable) y anotar su respuesta.
@@ -44,11 +44,11 @@ metadata:
    `pnpm uat` genera además `docs/uat/ejecucion-<fecha>.html` con las capturas enlazadas (reporter `uat/informe-html.ts` y `docs/uat/generar-informe.mjs`); tras escribir o corregir el `.md`, regenérelo con `node docs/uat/generar-informe.mjs --md docs/uat/ejecucion-<fecha>.md` para que recoja las observaciones.
 7. PR pequeño con `docs/uat/` y `uat/`; tras el merge, enviar a SANEAMIENTO el resultado para la ficha de certificación (`docs/07-migracion/certificacion/expedientes.md` del blueprint).
 
-## Output Contract
+## Salida
 
 Devolver: parte certificada y casos por audiencia; discrepancias entre los casos y la app; totales PASA/FALLA con la causa de cada fallo; rutas de las webs, del informe (`.md` y `.html`) y de las evidencias (número y tamaño); PR y aviso a SANEAMIENTO.
 
-## References
+## Referencias
 
 - `docs/uat/README.md`: generación de las webs y ejecución de `pnpm uat`.
 - `docs/uat/casos-ficha.json` y `docs/uat/ejecucion-2026-12-16.md`: primer ejemplo completo (ficha del expediente).
