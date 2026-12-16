@@ -227,6 +227,22 @@ export function fechaFinGarantia(c: CabeceraExpediente): string | null {
   return sumarMeses(texto(base), aNumero(c.garantiameses));
 }
 
+/**
+ * La fecha de fin de garantía que lleva el formulario al registrar: la recalculan los `BeforeUpdate`
+ * de Fin de contrato, Meses de garantía y Recepción (`forms/Form_FormExpedienteFechas.cls:51-120`,
+ * `:259-290`) con la regla de `fechaFinGarantia`; si no se toca ninguno de los tres, el campo
+ * conserva la fecha guardada (que `estadoCalculado` usa tal cual, `Operaciones:79-80`). Vacía como `""`.
+ */
+export function finGarantiaDelFormulario(
+  inicial: CabeceraExpediente,
+  formulario: CabeceraExpediente,
+): string {
+  const cambia = (["fechafincontrato", "garantiameses", "fechacertificacion"] as const).some(
+    (k) => texto(inicial[k]).toLowerCase() !== texto(formulario[k]).toLowerCase(),
+  );
+  return cambia ? (fechaFinGarantia(formulario) ?? "") : texto(inicial.fechafingarantia);
+}
+
 // ── Tipo ───────────────────────────────────────────────────────────────────────────────────────
 
 /** `EnumTipoExpediente` (`modules/Variables Globales.bas:176`), sin `EXPHPS`, que nunca se calcula. */
