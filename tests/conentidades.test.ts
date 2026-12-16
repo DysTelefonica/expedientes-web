@@ -1,5 +1,5 @@
 import { sql } from "kysely";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   type Ambito,
   registrarEnlaceE2E,
@@ -463,7 +463,10 @@ describe("registrarEnlaceE2E: fila que falta", () => {
  * y con un aviso en el log.
  */
 describe("registrarExpEntidades: Cadena* de más de 255 caracteres", () => {
-  type Aviso = { objeto: object; mensaje: string };
+  type Aviso = {
+    objeto: { expediente?: number; columna?: string; longitud?: number; maximo?: number };
+    mensaje: string;
+  };
   const avisos: Aviso[] = [];
   const log = { warn: (objeto: object, mensaje: string) => avisos.push({ objeto, mensaje }) };
   beforeEach(() => {
@@ -577,5 +580,119 @@ describe("registrarExpEntidades: Cadena* de más de 255 caracteres", () => {
       );
       await sql`DELETE FROM expedientes_legacy.tbracs WHERE idrac >= 21`.execute(bd.db);
     }
+  });
+
+  /** Comerciales con los nombres dados, vinculados a EXP en ese orden (ids 31+, retirados al acabar). */
+  const comerciales = async (nombres: string[]) => {
+    await sql`DELETE FROM expedientes_legacy.tbexpedientescomerciales WHERE idexpediente = ${EXP}`.execute(
+      bd.db,
+    );
+    for (const [i, nombre] of nombres.entries()) {
+      await sql`INSERT INTO expedientes_legacy.tbcomerciales (idcomercial, comercial)
+        VALUES (${31 + i}, ${nombre})`.execute(bd.db);
+      await sql`INSERT INTO expedientes_legacy.tbexpedientescomerciales (idexpediente, idcomercial)
+        VALUES (${EXP}, ${31 + i})`.execute(bd.db);
+    }
+  };
+  afterEach(async () => {
+    await sql`DELETE FROM expedientes_legacy.tbexpedientescomerciales WHERE idexpediente = ${EXP}`.execute(
+      bd.db,
+    );
+    await sql`DELETE FROM expedientes_legacy.tbcomerciales WHERE idcomercial >= 31`.execute(bd.db);
+  });
+  const cadenaComerciales = async () => (await fila(EXP))?.cadenacomerciales as string | null;
+
+  it("un elemento que acaba justo en el 255 se conserva aunque el separador sea el carácter 256", async () => {
+    await comerciales(["a".repeat(150), "b".repeat(104), "c".repeat(10)]);
+    await registrar("Comerciales");
+    const c = await cadenaComerciales();
+    expect(c).toBe(`${"a".repeat(150)}|${"b".repeat(104)}`);
+    expect(c).toHaveLength(255);
+    expect(avisos.map((a) => a.objeto)).toEqual([
+      { expediente: EXP, columna: "cadenacomerciales", longitud: 266, maximo: 255 },
+    ]);
+  });
+
+  it("si el siguiente elemento empieza antes del 256, se corta en el elemento anterior (254)", async () => {
+    await comerciales(["a".repeat(150), "b".repeat(103), "c".repeat(10)]);
+    await registrar("Comerciales");
+    const c = await cadenaComerciales();
+    expect(c).toBe(`${"a".repeat(150)}|${"b".repeat(103)}`);
+    expect(c).toHaveLength(254);
+  });
+
+  it("la longitud se cuenta en caracteres, no en bytes: 255 con acentos no se recorta", async () => {
+    await comerciales(["á".repeat(127), "ñ".repeat(127)]);
+    await registrar("Comerciales");
+    expect(await cadenaComerciales()).toBe(`${"á".repeat(127)}|${"ñ".repeat(127)}`);
+    expect(avisos).toEqual([]);
+  });
+
+  it("con acentos y un carácter de más se recorta al primer elemento y se avisa con 256", async () => {
+    await comerciales(["á".repeat(127), "ñ".repeat(128)]);
+    await registrar("Comerciales");
+    expect(await cadenaComerciales()).toBe("á".repeat(127));
+    expect(avisos.map((a) => a.objeto)).toEqual([
+      { expediente: EXP, columna: "cadenacomerciales", longitud: 256, maximo: 255 },
+    ]);
+  });
+
+  it("hitos con fecha: no queda un hito a medias aunque contenga ';'", async () => {
+    await sql`DELETE FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = ${EXP}`.execute(
+      bd.db,
+    );
+    await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito)
+      VALUES (${EXP}, ${"a".repeat(200)}, '2026-01-01 00:00:00'),
+             (${EXP}, ${`zz;${"q".repeat(60)}`}, '2026-01-02 00:00:00')`.execute(bd.db);
+    await registrar("Hitos");
+    expect(await cadenaHitos()).toBe(`${"a".repeat(200)};01/01/2026`);
+  });
+
+  it("dos cadenas demasiado largas dan un aviso cada una", async () => {
+    await comerciales(["a".repeat(150), "b".repeat(150)]);
+    await hitos([100, 100, 100]);
+    await registrar("Todo");
+    expect(avisos.map((a) => a.objeto.columna).sort()).toEqual([
+      "cadenacomerciales",
+      "cadenahitos",
+    ]);
+    expect(avisos.every((a) => a.objeto.expediente === EXP)).toBe(true);
+  });
+
+  it("CadenaCorreoRACs 127+127+20: quedan los dos primeros unidos con ';' (255) y CadenaRACs es completa", async () => {
+    const correo = (c: string, n: number) => `${c.repeat(n - "@x.test".length)}@x.test`;
+    await sql`INSERT INTO expedientes_legacy.tbracs (idrac, rac, correo)
+      VALUES (21, 'R1', ${correo("u", 127)}), (22, 'R2', ${correo("v", 127)}),
+             (23, 'R3', ${correo("w", 20)})`.execute(bd.db);
+    try {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientesracs WHERE idexpediente = ${EXP}`.execute(
+        bd.db,
+      );
+      await sql`INSERT INTO expedientes_legacy.tbexpedientesracs (idexpediente, idrac)
+        VALUES (${EXP}, 21), (${EXP}, 22), (${EXP}, 23)`.execute(bd.db);
+      await registrar("RACs");
+      const f = await fila(EXP);
+      expect(f?.cadenacorreoracs).toBe(`${correo("u", 127)};${correo("v", 127)}`);
+      expect(f?.cadenacorreoracs).toHaveLength(255);
+      expect(f?.cadenaracs).toBe("R1|R2|R3");
+    } finally {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientesracs WHERE idexpediente = ${EXP}`.execute(
+        bd.db,
+      );
+      await sql`DELETE FROM expedientes_legacy.tbracs WHERE idrac >= 21`.execute(bd.db);
+    }
+  });
+
+  it("un error posterior en la misma transacción deshace también la caché recortada", async () => {
+    await hitos([100, 100, 100]);
+    class Fallo extends Error {}
+    await expect(
+      bd.db.transaction().execute(async (trx) => {
+        await registrarExpEntidades(trx, [EXP], "Todo", log);
+        throw new Fallo();
+      }),
+    ).rejects.toBeInstanceOf(Fallo);
+    expect(await fila(EXP)).toBeUndefined();
+    expect(await nHitos()).toBe(3);
   });
 });
