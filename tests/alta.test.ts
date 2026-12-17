@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { CLAVE_BLOQUEO_ALTA } from "../src/server/alta.js";
 import { buildApp } from "../src/server/app.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import type { PuertoAvisoCambioE2E } from "../src/server/notificar-e2e.js";
@@ -33,7 +34,8 @@ const AM = 9411;
 const LOTE_1 = 9412;
 const LOTE_2 = 9413;
 const IND = 9414;
-const IDS = [AM, LOTE_1, LOTE_2, IND];
+const AJENO = 9419;
+const IDS = [AM, LOTE_1, LOTE_2, IND, AJENO];
 const HIJAS = [
   "tbexpedientescomerciales",
   "tbexpedientescpvs",
@@ -609,8 +611,9 @@ describe("más reglas del alta", () => {
     expect(avisos).toEqual([]);
   });
 
-  it("un derivado adjudicado de un padre con PECAL y sin Responsable de Calidad se da de alta (TienePECAL es No en el alta)", async () => {
+  it("un derivado adjudicado que hereda PECAL exige Responsable de Calidad (defecto del legacy corregido)", async () => {
     const { cuerpo } = (await propuesta(`tipo=lote&padre=${AM}`)).json();
+    const antes = await total();
     const res = await alta({
       ...cuerpo,
       tipoAlta: "lote",
@@ -620,8 +623,44 @@ describe("más reglas del alta", () => {
       fechaadjudicacion: "2026-11-01",
       idresponsablecalidad: null,
     });
-    expect(res.statusCode, res.body).toBe(201);
-    expect(await cabecera(res.json().id)).toMatchObject({ pecal: "Sí", estado: "Adjudicada" });
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toEqual({
+      error: "Expediente adjudicado con PECAL requiere un Responsable de Calidad",
+    });
+    expect(await total()).toBe(antes);
+  });
+
+  it("un alta espera a la que está en curso y ve su título: se rechaza como duplicado", async () => {
+    let listo!: () => void;
+    let liberar!: () => void;
+    const tomado = new Promise<void>((r) => {
+      listo = r;
+    });
+    const soltar = new Promise<void>((r) => {
+      liberar = r;
+    });
+    const enCurso = bd.db.transaction().execute(async (trx) => {
+      await sql`SELECT pg_advisory_xact_lock(hashtext(${CLAVE_BLOQUEO_ALTA}))`.execute(trx);
+      await sql`INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, titulo, esam, eslote,
+          esbasado, esexpediente) VALUES (${AJENO}, 'Simultáneo', 'Sí', 'No', 'No', 'No')`.execute(
+        trx,
+      );
+      listo();
+      await soltar;
+    });
+    await tomado;
+    let resuelta = false;
+    const peticion = alta({ ...AM_NUEVO, titulo: "Simultáneo" }).then((r) => {
+      resuelta = true;
+      return r;
+    });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(resuelta).toBe(false);
+    liberar();
+    await enCurso;
+    const res = await peticion;
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toEqual({ error: `El Título ya existe en el Expediente ID: ${AJENO}` });
   });
 
   it("un basado del AM por POST: normalización, valores heredados escritos, aviso y creación", async () => {

@@ -70,6 +70,9 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  * colecciones heredadas) y las demás pestañas se editan después en la ficha, con las mismas filas.
  */
 
+/** La clave del bloqueo de aviso que serializa las altas. */
+export const CLAVE_BLOQUEO_ALTA = "expedientes_legacy.tbexpedientes.alta";
+
 class Rechazo extends Error {
   constructor(
     readonly estado: 400 | 404 | 409,
@@ -179,6 +182,23 @@ function cuerpoDerivado(
     postagedo: "Sí",
     aplicatareas4h: siNoCombo(p.aplicatareas4h),
   };
+}
+
+/**
+ * `TienePECAL` del derivado: el PECAL que hereda del padre, sin «N/A». El legacy lo evalúa en el alta
+ * sobre el expediente aún sin id y da «No» (`constructor.bas:4842-4843`); es un defecto
+ * (`docs/defectos-legacy.md`) y la web aplica la regla con el PECAL heredado.
+ */
+async function padreTienePecal(trx: Trx, padre: number): Promise<boolean> {
+  const { rows } = await sql<{ pecal: string }>`
+    SELECT DISTINCT p.pecal FROM expedientes_legacy.tbexpedientespecal x
+    JOIN expedientes_legacy.tbpecal p ON p.idpecal = x.idpecal
+    WHERE x.idexpediente = ${padre} ORDER BY p.pecal`.execute(trx);
+  const cadena = rows
+    .map((r) => r.pecal)
+    .filter((v) => v !== "")
+    .join("|");
+  return cadena !== "" && cadena.toLowerCase() !== "n/a";
 }
 
 /** Las colecciones del padre que el DTO copia (`EstablecerDTODeExpediente`, :2152-2190). */
@@ -354,6 +374,9 @@ export function registrarAlta(
 
   /** `Registrar` de un alta, dentro de la transacción de quien llama. */
   async function aplicar(trx: Trx, original: CuerpoAlta): Promise<RespuestaAlta> {
+    // Las altas se serializan para que dos simultáneas no pasen a la vez la comprobación de unicidad
+    // (el legacy no lo evita; decisión del propietario 2026-12-17). Se libera al cerrar la transacción.
+    await sql`SELECT pg_advisory_xact_lock(hashtext(${CLAVE_BLOQUEO_ALTA}))`.execute(trx);
     const { tipoAlta, idexpedientepadre, ...resto } = original;
     const cuerpo = recortado(resto);
     const padre = idexpedientepadre === null ? null : await leerPadre(trx, idexpedientepadre, true);
@@ -392,16 +415,17 @@ export function registrarAlta(
     const c = normalizarCabecera(formulario) as Record<string, Valor>;
 
     const reglasPadre = padre ? { esam: padre.esam, eslote: padre.eslote } : null;
-    // `TienePECAL` en un alta es «No»: `MotivoNoOK` lo evalúa sobre el expediente nuevo, sin id, y
-    // `getExpedientePECALES("")` sale sin leer nada (`constructor.bas:4842-4843`), así que la regla
-    // «adjudicado con PECAL requiere Responsable de Calidad» no se aplica en el alta, tampoco con el
-    // PECAL heredado del padre. Se calca el resultado; si es un defecto lo decide el propietario.
+    // «Adjudicado con PECAL requiere Responsable de Calidad» también en el alta, con el PECAL que el
+    // derivado hereda (defecto del legacy corregido, decisión del propietario 2026-12-17). Sin padre
+    // no hay PECAL todavía: las entidades se añaden después en la ficha.
+    const tienePecal =
+      idexpedientepadre === null ? false : await padreTienePecal(trx, idexpedientepadre);
     const duplicados = await buscarDuplicados(trx, c);
     const motivo = motivoNoOK(c, {
       inicial: null,
       padre: reglasPadre,
       tieneDpds: false,
-      tienePecal: false,
+      tienePecal,
       duplicados,
     });
     if (motivo !== null) throw new Rechazo(409, motivo);
