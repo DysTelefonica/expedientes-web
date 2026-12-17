@@ -13,7 +13,7 @@ Expedientes web: versión web de la aplicación de expedientes (panel, bandeja, 
 
 ## Reglas siempre vigentes
 
-- La aplicación Expedientes de Access y la web han de poder convivir: lo que la web escribe en tablas legacy queda exactamente como lo dejaría el Access, y las diferencias de modelo se resuelven con una traducción interna, nunca cambiando los datos.
+- La aplicación Expedientes de Access y la web no conviven: al dar por buena la web se cierra Expedientes de Access. Pero la web escribe en las mismas tablas (`expedientes_legacy` en el PostgreSQL común) que siguen leyendo y escribiendo las demás aplicaciones Access (HPS, Solicitudes HPS, AGEDYS, Condor, Riesgos, No Conformidades y Automatización): lo que la web escribe queda exactamente como lo dejaría el Access, para que esas aplicaciones lean y escriban sin romperse, y las diferencias de modelo se resuelven con una traducción interna, nunca cambiando los datos.
 - La estructura de PostgreSQL sigue el contrato pactado con SANEAMIENTO ([docs/contrato-postgresql.md](docs/contrato-postgresql.md)): solo aditiva; cambiar lo existente exige un plan previo con SANEAMIENTO.
 - Las reglas de negocio son las del legacy: la web no las inventa ni las relaja; solo corrige defectos evidentes sin cambiar el formato de los datos y los anota en [docs/defectos-legacy.md](docs/defectos-legacy.md).
 - Las operaciones de datos que el legacy ya hace sobre sus registros se hacen igual en la web; cualquier otra se consulta antes con SANEAMIENTO.
