@@ -1,6 +1,6 @@
 ---
 name: entrega-pr
-description: "Trigger: abrir un PR, commit, merge, comprobaciones previas, limpieza tras merge. Entrega cambios pequeños a main con CI en verde y las comprobaciones locales obligatorias."
+description: "Trigger: abrir un PR, commit, merge, comprobaciones previas, limpieza tras merge, PRs encadenados. Entrega cambios pequeños a main con CI en verde y las comprobaciones locales obligatorias."
 license: Apache-2.0
 metadata:
   author: expedientes-web
@@ -29,13 +29,21 @@ metadata:
 | --- | --- |
 | Cambia comportamiento, estructura o comandos | Aplicar `documentacion-al-dia` en el mismo PR |
 | Merge hecho | Borrar el worktree y la rama local; conservar la remota |
+| Cambio de más de ~400 líneas | PRs encadenados (véase «PRs encadenados») |
 | Petición no planificada | PR directo, sin issue |
 
 ## Pasos
 
 1. Antes del PR, ejecutar `pnpm check`, `pnpm typecheck`, `pnpm test`, `pnpm build` y `pnpm docs:check`.
 2. Abrir el PR con título Conventional Commit y activar el squash con auto-merge.
-3. Tras el merge, retirar el worktree y la rama local.
+3. Tras el merge, retirar el worktree y la rama local. La rama remota se conserva: el repositorio tiene desactivado el borrado automático de ramas al fusionar (`delete_branch_on_merge = false`); no la borre a mano.
+
+## PRs encadenados
+
+1. Una rama por PR, cada una sobre la anterior, siguiendo los commits; el código de riesgo, en un commit separado de las evidencias generadas.
+2. El primero apunta a `main` y lleva auto-merge con squash; cada uno de los siguientes apunta a la rama del anterior, sin auto-merge.
+3. Cuando se fusiona uno, el siguiente se apunta a `main` (`gh pr edit <n> --base main`), se fusiona `main` en su rama (`git merge origin/main`, sin rebase ni `push --force`, que la política de seguridad bloquea), se sube y se le activa el auto-merge. El squash ya contiene esos cambios, así que la fusión es limpia y el diff queda solo con lo suyo.
+4. Antes de subir, comprobar `git diff --stat origin/main HEAD`: solo debe aparecer lo del PR.
 
 ## Salida
 
