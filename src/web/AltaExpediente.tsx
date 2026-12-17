@@ -183,30 +183,6 @@ function FormularioAlta({
 
   return (
     <section className="card fi">
-      {propuesta.data.tituloPadre !== null && (
-        <p className="hint al-padre">Deriva de: {propuesta.data.tituloPadre}</p>
-      )}
-      <div className="fi-edicion">
-        <div className="fi-barra-edicion">
-          <button type="button" className="btn pri" disabled={alta.isPending} onClick={registrar}>
-            Registrar
-          </button>
-          <button
-            type="button"
-            className="btn"
-            disabled={alta.isPending}
-            onClick={() => navegar(-1)}
-          >
-            Cancelar
-          </button>
-          <span className="hint">Las pestañas General y Fechas se registran juntas.</span>
-        </div>
-        {error && (
-          <p className="err fi-error" role="alert">
-            <Icon nombre="alert" tam="sm" /> {error}
-          </p>
-        )}
-      </div>
       <div className="fi-tabs" role="tablist" aria-label="Datos del expediente nuevo">
         {pestanas.map((p) => (
           <button
@@ -235,6 +211,30 @@ function FormularioAlta({
         id="alta-panel"
         aria-labelledby={`alta-tab-${pestana}`}
       >
+        {propuesta.data.tituloPadre !== null && (
+          <p className="hint al-padre">Deriva de: {propuesta.data.tituloPadre}</p>
+        )}
+        <div className="fi-edicion">
+          <div className="fi-barra-edicion">
+            <button type="button" className="btn pri" disabled={alta.isPending} onClick={registrar}>
+              Registrar
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={alta.isPending}
+              onClick={() => navegar(-1)}
+            >
+              Cancelar
+            </button>
+            <span className="hint">Las pestañas General y Fechas se registran juntas.</span>
+          </div>
+          {error && (
+            <p className="err fi-error" role="alert">
+              <Icon nombre="alert" tam="sm" /> {error}
+            </p>
+          )}
+        </div>
         {pestana === "general" ? <EdicionGeneral {...props} /> : <EdicionFechas {...props} />}
       </div>
     </section>
