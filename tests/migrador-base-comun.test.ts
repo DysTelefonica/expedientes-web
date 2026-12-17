@@ -168,6 +168,81 @@ describe("migraciones en el PostgreSQL común: la web nunca ejecuta DDL sobre *_
     }
   }, 60_000);
 
+  it.each([
+    ["la réplica", crearMigratorReplica],
+    ["la web", crearMigratorWeb],
+  ])(
+    "tres procesos a la vez sobre una base con el registro antiguo (%s): ninguno deshace ni rechaza",
+    async (_n, crear) => {
+      const bd = await baseCadenaUnica();
+      const extra = [createDb(bd.url), createDb(bd.url), createDb(bd.url)];
+      try {
+        await sql`CREATE SCHEMA auditoria_ddl`.execute(bd.db);
+        await sql`CREATE TABLE auditoria_ddl.drops (objeto text)`.execute(bd.db);
+        await sql`CREATE FUNCTION auditoria_ddl.anotar() RETURNS event_trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          INSERT INTO auditoria_ddl.drops SELECT object_identity FROM pg_event_trigger_dropped_objects();
+        END $$`.execute(bd.db);
+        await sql`CREATE EVENT TRIGGER anotar_drop ON sql_drop EXECUTE FUNCTION auditoria_ddl.anotar()`.execute(
+          bd.db,
+        );
+        const antes = await huella(bd);
+        const antiguo = (
+          await sql<{
+            name: string;
+            timestamp: string;
+          }>`SELECT name, timestamp FROM public.kysely_migration ORDER BY name`.execute(bd.db)
+        ).rows;
+
+        const r = await Promise.allSettled(extra.map((d) => crear(d).migrateToLatest()));
+        expect(r.map((x) => x.status)).toEqual(["fulfilled", "fulfilled", "fulfilled"]);
+        for (const x of r) {
+          if (x.status !== "fulfilled") continue;
+          expect(x.value.error).toBeUndefined();
+          expect(x.value.results?.filter((m) => m.direction === "Down") ?? []).toEqual([]);
+        }
+        expect((await sql`SELECT objeto FROM auditoria_ddl.drops`.execute(bd.db)).rows).toEqual([]);
+        expect(
+          (
+            await sql<{
+              name: string;
+              timestamp: string;
+            }>`SELECT name, timestamp FROM expedientes.kysely_migration ORDER BY name`.execute(
+              bd.db,
+            )
+          ).rows,
+        ).toEqual(antiguo);
+        expect(antiguo).toHaveLength(12);
+        expect(await huella(bd)).toEqual(antes);
+      } finally {
+        for (const d of extra) await d.destroy();
+        await bd.cerrar();
+      }
+    },
+    60_000,
+  );
+
+  it("adopta el registro antiguo aunque el nuevo exista vacío", async () => {
+    for (const crear of [crearMigratorReplica, crearMigratorWeb]) {
+      const bd = await baseCadenaUnica();
+      try {
+        await sql`CREATE TABLE expedientes.kysely_migration (name varchar(255) NOT NULL PRIMARY KEY, timestamp varchar(255) NOT NULL)`.execute(
+          bd.db,
+        );
+        const r = await crear(bd.db).migrateToLatest();
+        expect(r.error).toBeUndefined();
+        expect(r.results).toEqual([]);
+        const n = (
+          await sql<{ n: number }>`SELECT count(*)::int AS n FROM expedientes.kysely_migration k
+            JOIN public.kysely_migration p USING (name, timestamp)`.execute(bd.db)
+        ).rows[0]?.n;
+        expect(n).toBe(12);
+      } finally {
+        await bd.cerrar();
+      }
+    }
+  }, 60_000);
+
   it("toda operación de la réplica está protegida en una base común", async () => {
     const bd = await baseComun();
     try {

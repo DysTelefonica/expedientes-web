@@ -8,7 +8,6 @@ import {
   type MigrationProvider,
   type MigrationResultSet,
   Migrator,
-  NO_MIGRATIONS,
 } from "kysely/migration";
 
 /*
@@ -63,28 +62,31 @@ async function nombresRegistrados<DB>(db: Kysely<DB>): Promise<string[]> {
   return rows.map((r) => r.name);
 }
 
+/** Clave fija del cerrojo de sesión que serializa la adopción del registro antiguo entre procesos. */
+const CLAVE_ADOPCION = 7421903110;
+
 /**
  * Una base migrada con la cadena única tiene el registro en `public`. Si el registro nuevo está
  * vacío se copian sus filas con sus marcas de tiempo originales (Kysely ordena por ellas); el
- * antiguo queda intacto. Las tablas del registro nuevas las crea Kysely.
+ * antiguo queda intacto. Todo ocurre en una transacción con un cerrojo consultivo, de modo que
+ * procesos concurrentes copian una sola vez. Las tablas se crean aquí, con el DDL de Kysely 0.29.9
+ * (nunca con una operación de migración, que podría deshacer lo registrado); la fila del cerrojo
+ * de Kysely la añade él mismo.
  */
-async function adoptarRegistroAntiguo<DB>(
-  db: Kysely<DB>,
-  crearRegistro: CrearRegistro,
-): Promise<void> {
-  if (!(await existeTabla(db, REGISTRO_ANTIGUO))) return;
-  if (await existeTabla(db, REGISTRO)) {
-    const { rows } = await sql<{
-      n: number;
-    }>`SELECT count(*)::int AS n FROM expedientes.kysely_migration`.execute(db);
-    if ((rows[0]?.n ?? 0) > 0) return;
-  }
-  // Con el registro nuevo vacío, migrar hasta NO_MIGRATIONS solo crea las tablas (no hay nada que deshacer).
-  await crearRegistro();
-  await sql`
-    INSERT INTO expedientes.kysely_migration (name, timestamp)
-    SELECT name, timestamp FROM public.kysely_migration
-    WHERE NOT EXISTS (SELECT 1 FROM expedientes.kysely_migration)`.execute(db);
+async function adoptarRegistroAntiguo<DB>(db: Kysely<DB>): Promise<void> {
+  await db.transaction().execute(async (trx) => {
+    await sql`SELECT pg_advisory_xact_lock(${CLAVE_ADOPCION})`.execute(trx);
+    await sql`CREATE SCHEMA IF NOT EXISTS expedientes`.execute(trx);
+    if (!(await existeTabla(trx, REGISTRO_ANTIGUO))) return;
+    await sql`CREATE TABLE IF NOT EXISTS expedientes.kysely_migration (
+      name varchar(255) NOT NULL PRIMARY KEY, timestamp varchar(255) NOT NULL)`.execute(trx);
+    await sql`CREATE TABLE IF NOT EXISTS expedientes.kysely_migration_lock (
+      id varchar(255) NOT NULL PRIMARY KEY, is_locked integer NOT NULL DEFAULT 0)`.execute(trx);
+    await sql`
+      INSERT INTO expedientes.kysely_migration (name, timestamp)
+      SELECT name, timestamp FROM public.kysely_migration
+      WHERE NOT EXISTS (SELECT 1 FROM expedientes.kysely_migration)`.execute(trx);
+  });
 }
 
 /**
@@ -110,9 +112,7 @@ function proveedorWeb<DB>(db: Kysely<DB>): MigrationProvider {
 
 const proveedorReplica: MigrationProvider = { getMigrations: () => cargar("web", "replica") };
 
-/** Hace que Kysely cree el registro (esquema y tablas) sin ejecutar ninguna migración. */
-type CrearRegistro = () => Promise<void>;
-type Previo = (crearRegistro: CrearRegistro) => Promise<Error | undefined>;
+type Previo = () => Promise<Error | undefined>;
 
 /** Migrator que ejecuta una comprobación previa y no toca nada si esta devuelve un error. */
 class MigratorConPrevio extends Migrator {
@@ -124,11 +124,13 @@ class MigratorConPrevio extends Migrator {
   }
 
   async #si(accion: () => Promise<MigrationResultSet>): Promise<MigrationResultSet> {
-    const error = await this.#previo(async () => {
-      const r = await super.migrateTo(NO_MIGRATIONS);
-      if (r.error) throw r.error;
-    });
-    return error ? { error } : accion();
+    // Como Kysely, nunca lanza: cualquier fallo vuelve como `{ error }`.
+    try {
+      const error = await this.#previo();
+      return error ? { error } : await accion();
+    } catch (error) {
+      return { error };
+    }
   }
   override migrateToLatest() {
     return this.#si(() => super.migrateToLatest());
@@ -148,9 +150,8 @@ class MigratorConPrevio extends Migrator {
 export function crearMigratorWeb<DB>(db: Kysely<DB>): Migrator {
   return new MigratorConPrevio(
     { db, provider: proveedorWeb(db), migrationTableSchema: "expedientes" },
-    async (crearRegistro) => {
-      await sql`CREATE SCHEMA IF NOT EXISTS expedientes`.execute(db);
-      await adoptarRegistroAntiguo(db, crearRegistro);
+    async () => {
+      await adoptarRegistroAntiguo(db);
       return undefined;
     },
   );
@@ -192,10 +193,10 @@ export async function comprobarBaseDesechable<DB>(db: Kysely<DB>): Promise<Error
 export function crearMigratorReplica<DB>(db: Kysely<DB>): Migrator {
   return new MigratorConPrevio(
     { db, provider: proveedorReplica, migrationTableSchema: "expedientes" },
-    async (crearRegistro) => {
+    async () => {
       const error = await comprobarBaseDesechable(db);
       if (error) return error;
-      await adoptarRegistroAntiguo(db, crearRegistro);
+      await adoptarRegistroAntiguo(db);
       return undefined;
     },
   );
