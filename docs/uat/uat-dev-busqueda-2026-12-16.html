@@ -201,7 +201,7 @@
     <section class="tf-meta" aria-label="Datos de la funcionalidad">
       <dl>
         <dt>Funcionalidad</dt><dd>Buscador de expedientes (<span id="featId">EXPWEB-BUSQUEDA</span>)</dd>
-        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-busqueda.json sha256:4022a3f8a333)</span> · checksum <code id="critSum">—</code></dd>
+        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-busqueda.json sha256:893f1c650c74)</span> · checksum <code id="critSum">—</code></dd>
         <dt>Aplicación en staging</dt><dd><a href="http://localhost:8000/expedientes" target="_blank" rel="noopener">Abrir la aplicación con la nueva funcionalidad ↗</a></dd>
       </dl>
     </section>
@@ -252,7 +252,7 @@ const LOGO_B64_TELEFONICA = "iVBORw0KGgoAAAANSUhEUgAAB4AAAAQ4CAYAAADo08FDAAAACXB
 const UAT_META = {
   featureId: "EXPWEB-BUSQUEDA",
   featureName: "Buscador de expedientes",
-  criteriaVersion: "2026-12-16 (casos-busqueda.json sha256:4022a3f8a333)",
+  criteriaVersion: "2026-12-16 (casos-busqueda.json sha256:893f1c650c74)",
   recipient: "",
   audience: "desarrollo",   // "usuario" | "desarrollo"
   // logo_path: undefined,   // descomentar y setear para override externo
@@ -302,33 +302,33 @@ const UAT_DATA = [
   },
   {
     "id": "BD03",
-    "ref": "docs/defectos-legacy.md («Al cambiar un basado de un AM a un lote, el texto de TIpo se calcula con el padre anterior») · src/server/cambiar-tipo.ts · tests/cambiar-tipo.test.ts",
+    "ref": "docs/defectos-legacy.md («Al cambiar un basado de un AM a un lote, el texto de TIpo se calcula con el padre anterior») · docs/estado-mvp.md (Sin caché TbExpedientesConEntidades) · src/server/cambiar-tipo.ts · tests/cambiar-tipo.test.ts",
     "validador": "desarrollo",
     "origen": "derivado",
     "area": "Cambiar Tipo y legado",
-    "titulo": "Cambiar Tipo escribe las columnas legacy, calcula TIpo según el nuevo padre, refresca la caché y registra TbUltimoCambio",
+    "titulo": "Cambiar Tipo escribe las columnas legacy, calcula TIpo según el nuevo padre, no toca la caché de entidades y registra TbUltimoCambio",
     "pasos": [
-      "Comprueba en SQL el estado previo de idexpediente = 103 en tbexpedientes y desfasa su caché (ejercito='DESFASADO', tipoparalista='AM').",
+      "Comprueba en SQL el estado previo de idexpediente = 103 en tbexpedientes y siembra una fila desfasada en su caché (ejercito='DESFASADO', tipoparalista='AM', y 'DESFASADO' en cadenapecal, cadenahitos y cadenacontratistas).",
       "Invoca POST /api/expedientes/103/cambiar-tipo con { tipo: 'basado', idpadre: 22 } como tramitadora.",
-      "Consulta tbexpedientes (esam, eslote, esbasado, esexpediente, idexpedientepadre, tipo), tbexpedientesconentidades (ejercito, tipoparalista) y tbultimocambio (idusuariocambio = 900003).",
+      "Consulta tbexpedientes (esam, eslote, esbasado, esexpediente, idexpedientepadre, tipo), tbexpedientesconentidades (ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas) y tbultimocambio (idusuariocambio = 900003). Retira la fila sembrada de la caché.",
       "Ejecuta `node_modules/.bin/vitest run tests/cambiar-tipo.test.ts`."
     ],
-    "esperado": "DADO el contrato basado EXP-2026-0103 (hijo del Acuerdo Marco 1), CUANDO se convierte a Basado del lote número 22, ENTONCES TbExpedientes guarda esbasado='Sí', idexpedientepadre=22 y tipo='Contrato Basado de Lote' (corrigiendo el defecto del legacy), TbExpedientesConEntidades se recalcula con ámbito Todo (tipoparalista nulo para Basado) y TbUltimoCambio registra el cambio. Resultado esperado: TbExpedientes tiene esam='No', eslote='No', esbasado='Sí', esexpediente='No', idexpedientepadre=22 y tipo='Contrato Basado de Lote'; tbexpedientesconentidades se recalcula (restaura ejercito y deja tipoparalista en NULL); tbultimocambio tiene idexpediente=103 para 900003; todas las pruebas de tests/cambiar-tipo.test.ts pasan."
+    "esperado": "DADO el contrato basado EXP-2026-0103 (hijo del Acuerdo Marco 1), CUANDO se convierte a Basado del lote número 22, ENTONCES TbExpedientes guarda esbasado='Sí', idexpedientepadre=22 y tipo='Contrato Basado de Lote' (corrigiendo el defecto del legacy), TbExpedientesConEntidades no se toca (la web ya no la mantiene) y TbUltimoCambio registra el cambio. Resultado esperado: TbExpedientes tiene esam='No', eslote='No', esbasado='Sí', esexpediente='No', idexpedientepadre=22 y tipo='Contrato Basado de Lote'; la fila de tbexpedientesconentidades sigue exactamente igual (ejercito, cadenapecal, cadenahitos y cadenacontratistas 'DESFASADO' y tipoparalista 'AM'); tbultimocambio tiene idexpediente=103 para 900003; todas las pruebas de tests/cambiar-tipo.test.ts pasan."
   },
   {
     "id": "BD04",
-    "ref": "docs/defectos-legacy.md («El ordinal E2E es MAX(OrdinalE2E)+posición calculado sin bloqueo») · docs/estado-mvp.md (límite #42) · src/server/e2e.ts · tests/e2e.test.ts",
+    "ref": "docs/defectos-legacy.md («El ordinal E2E es MAX(OrdinalE2E)+posición calculado sin bloqueo») · docs/estado-mvp.md (límite #42; Sin caché TbExpedientesConEntidades) · src/server/e2e.ts · tests/e2e.test.ts",
     "validador": "desarrollo",
     "origen": "derivado",
     "area": "E2E y legado",
-    "titulo": "E2E recorre la familia en BFS con bloqueo, asigna OrdinalE2E, actualiza solo columnas E2E en caché y no toca TbUltimoCambio (límite MVP #42)",
+    "titulo": "E2E recorre la familia en BFS con bloqueo, asigna OrdinalE2E, no toca la caché de entidades ni TbUltimoCambio (límite MVP #42)",
     "pasos": [
-      "Desfasa una columna no-E2E (ejercito='MARCA_BD04') en tbexpedientesconentidades para el expediente 8 y anota el estado actual de tbultimocambio para 900003.",
+      "Siembra una fila desfasada en tbexpedientesconentidades para el expediente 8 (ejercito='DESFASADO', tipoparalista='AM', y 'DESFASADO' en cadenapecal, cadenahitos y cadenacontratistas), anota el máximo de ordinale2e de tbexpedientes y el estado actual de tbultimocambio para 900003.",
       "Enlaza el expediente 8 mediante POST /api/expedientes/8/e2e como tramitadora.",
-      "Comprueba en SQL las filas activas en tbe2eenlaces para la familia {8, 101, 142}, que ejercito sigue siendo 'MARCA_BD04' en tbexpedientesconentidades y que tbultimocambio no cambió.",
+      "Comprueba en SQL las filas activas en tbe2eenlaces y el ordinale2e de tbexpedientes para la familia {8, 101, 142}, que la fila de la caché sigue igual y que tbultimocambio no cambió. Retira la fila sembrada de la caché.",
       "Desvincula el expediente 8 mediante POST /api/expedientes/8/e2e y ejecuta `node_modules/.bin/vitest run tests/e2e.test.ts`."
     ],
-    "esperado": "DADO una familia de expedientes, CUANDO se enlaza a E2E, ENTONCES recorre toda la familia en BFS bloqueando filas por id, asigna OrdinalE2E consecutivo, inserta en TbE2EEnlaces, actualiza solo las columnas E2E de TbExpedientesConEntidades sin sobrescribir el resto ni escribir en TbUltimoCambio; en el MVP la exportación a E2E/TbE2ECola queda documentada como límite #42. Resultado esperado: Se crean enlaces activos en tbe2eenlaces con ordinale2e correlativo para toda la familia; la caché mantiene ejercito='MARCA_BD04'; tbultimocambio no se modifica; al desvincular se rellena fechabaja e idusuariobaja=900003; todas las pruebas de tests/e2e.test.ts pasan."
+    "esperado": "DADO una familia de expedientes, CUANDO se enlaza a E2E, ENTONCES recorre toda la familia en BFS bloqueando filas por id, asigna OrdinalE2E consecutivo (máximo actual más la posición en la familia), inserta en TbE2EEnlaces y no escribe en TbExpedientesConEntidades ni en TbUltimoCambio; en el MVP la exportación a E2E/TbE2ECola queda documentada como límite #42. Resultado esperado: Se crean enlaces activos en tbe2eenlaces para toda la familia, con ordinale2e correlativo (máximo anotado + 1, + 2 y + 3, en el orden 8, 101, 142) y el mismo valor en tbexpedientes; la fila de la caché sigue igual; tbultimocambio no se modifica; al desvincular se rellena fechabaja e idusuariobaja=900003, ninguna fila de la familia queda con enlace activo y su ordinale2e vuelve a NULL en tbexpedientes; todas las pruebas de tests/e2e.test.ts pasan."
   },
   {
     "id": "BD05",

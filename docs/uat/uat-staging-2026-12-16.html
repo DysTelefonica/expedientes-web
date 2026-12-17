@@ -201,7 +201,7 @@
     <section class="tf-meta" aria-label="Datos de la funcionalidad">
       <dl>
         <dt>Funcionalidad</dt><dd>Ficha del expediente (<span id="featId">EXPWEB-FICHA</span>)</dd>
-        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-ficha.json sha256:68412edcd406)</span> · checksum <code id="critSum">—</code></dd>
+        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-ficha.json sha256:b3aa95c14936)</span> · checksum <code id="critSum">—</code></dd>
         <dt>Aplicación en staging</dt><dd><a href="http://localhost:8000" target="_blank" rel="noopener">Abrir la aplicación con la nueva funcionalidad ↗</a></dd>
       </dl>
     </section>
@@ -252,7 +252,7 @@ const LOGO_B64_TELEFONICA = "iVBORw0KGgoAAAANSUhEUgAAB4AAAAQ4CAYAAADo08FDAAAACXB
 const UAT_META = {
   featureId: "EXPWEB-FICHA",
   featureName: "Ficha del expediente",
-  criteriaVersion: "2026-12-16 (casos-ficha.json sha256:68412edcd406)",
+  criteriaVersion: "2026-12-16 (casos-ficha.json sha256:b3aa95c14936)",
   recipient: "",
   audience: "usuario",   // "usuario" | "desarrollo"
   // logo_path: undefined,   // descomentar y setear para override externo
@@ -289,7 +289,7 @@ const UAT_DATA = [
   },
   {
     "id": "U02",
-    "ref": "00_EXPEDIENTES src/forms/Form_FormExpediente.cls:119-134 · docs/roadmap.md (EXP-CAP-002, EXP-CAP-008, EXP-CAP-009) · PR #51, #53, #54, #28",
+    "ref": "00_EXPEDIENTES src/forms/Form_FormExpediente.cls:119-134 · docs/roadmap.md (EXP-CAP-002, EXP-CAP-008, EXP-CAP-009, EXP-CAP-011 a EXP-CAP-013) · PR #51, #53, #54, #28, #66",
     "validador": "usuario",
     "origen": "solicitado",
     "area": "Permisos",
@@ -301,9 +301,9 @@ const UAT_DATA = [
       "En la pestaña Hitos, localiza el formulario con el botón «Añadir hito» y un botón «Eliminar» en cada fila.",
       "En la pestaña Modificados, localiza el formulario con el botón «Registrar» y los botones «Editar» y «Eliminar» en cada fila.",
       "En la pestaña Suministradores, localiza «Añadir empresa» y los botones «Mover» y «Quitar» de cada empresa.",
-      "En la pestaña Entidades, comprueba que no hay botones de edición."
+      "En la pestaña Entidades, localiza los cinco botones «Añadir» (PECAL, CPV, lugares de ejecución, comerciales y RAC), «Añadir responsable», «Añadir anualidad» y los botones «Quitar» de cada elemento."
     ],
-    "esperado": "DADO una persona con permiso Tramitador, CUANDO abre la ficha de un expediente, ENTONCES dispone de «Editar» en General y Fechas, del alta y la baja de hitos, del alta, la edición y la baja de modificados y de la gestión de empresas. Resultado esperado: Todos los botones indicados están disponibles salvo en Entidades, que es de solo lectura."
+    "esperado": "DADO una persona con permiso Tramitador, CUANDO abre la ficha de un expediente, ENTONCES dispone de «Editar» en General y Fechas, del alta y la baja de hitos, del alta, la edición y la baja de modificados, de la gestión de empresas y de la edición de Entidades. Resultado esperado: Todos los botones indicados están disponibles, también en Entidades, que desde el PR #66 es editable para quien tramita (sigue siendo de solo lectura para el perfil técnico y en «Ver como»)."
   },
   {
     "id": "U03",
@@ -793,17 +793,17 @@ const UAT_DATA = [
   },
   {
     "id": "U34",
-    "ref": "docs/roadmap.md (EXP-CAP-011, EXP-CAP-012, EXP-CAP-013: «Lectura») · 00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls · PR #9",
+    "ref": "docs/roadmap.md (EXP-CAP-011, EXP-CAP-012, EXP-CAP-013: lectura y edición) · 00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls · PR #9, #66",
     "validador": "usuario",
     "origen": "derivado",
     "area": "Entidades",
-    "titulo": "La pestaña Entidades muestra los datos del expediente solo para leer",
+    "titulo": "La pestaña Entidades muestra los datos del expediente y permite editarlos a quien tramita",
     "pasos": [
       "Inicia sesión en http://localhost:8000 como tramitadora: correo carla.cervera@ejemplo.test y contraseña Expedientes-dev-2026 (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2024-0031: http://localhost:8000/expedientes/31?pestana=entidades.",
-      "Revisa cada grupo y busca botones de edición."
+      "Revisa cada grupo y comprueba que dispone de sus botones de edición."
     ],
-    "esperado": "DADO la ficha de un expediente, CUANDO se abre la pestaña Entidades, ENTONCES se ven PECAL, CPV, lugares, comerciales, RAC, responsables y anualidades sin posibilidad de editarlos. Resultado esperado: PECAL: «PECAL 2310». CPV: «32000000-3» y «32500000-8». Lugares de ejecución: «San Fernando (Cádiz)» y «Valencia». Comerciales: «Alba Almazán Fontán». RAC: «Karina Lasheras Quintana · karina.lasheras@ejemplo.test». Responsables (Nombre, Jefe de proyecto, Avisos por correo): «Olalla Palacios Dorado · Sí · Sí», «Pelayo Quintana Espinosa · No · No» y «Gala Galdós Montalbán · No · Sí». Anualidades con año, BI IVA, BI IPSI, BI IGIC, BI exenta y Presupuesto. No hay ningún botón de edición, ni siquiera para una tramitadora."
+    "esperado": "DADO la ficha de un expediente y una persona tramitadora, CUANDO se abre la pestaña Entidades, ENTONCES se ven PECAL, CPV, lugares, comerciales, RAC, responsables y anualidades, con los controles para editarlos. Resultado esperado: PECAL: «PECAL 2310». CPV: «32000000-3» y «32500000-8». Lugares de ejecución: «San Fernando (Cádiz)» y «Valencia». Comerciales: «Alba Almazán Fontán». RAC: «Karina Lasheras Quintana · karina.lasheras@ejemplo.test». Responsables (Nombre, Preventa, Jefe de proyecto y Avisos por correo, estos tres últimos como casillas): «Olalla Palacios Dorado» con Preventa sin marcar y Jefe de proyecto y Avisos por correo marcados; «Pelayo Quintana Espinosa» con las tres sin marcar; y «Gala Galdós Montalbán» con Avisos por correo marcado y Preventa y Jefe de proyecto sin marcar. Anualidades con año, BI IVA, BI IPSI, BI IGIC, BI exenta y Presupuesto. Hay cinco botones «Añadir» (PECAL, CPV, lugares, comerciales y RAC), «Añadir responsable», «Añadir anualidad» y un botón «Quitar» en cada elemento, por ejemplo «Quitar a Olalla Palacios Dorado». No se pulsa ninguno."
   }
 ];
 // ===========================================================================

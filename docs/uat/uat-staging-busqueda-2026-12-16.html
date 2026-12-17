@@ -201,7 +201,7 @@
     <section class="tf-meta" aria-label="Datos de la funcionalidad">
       <dl>
         <dt>Funcionalidad</dt><dd>Buscador de expedientes (<span id="featId">EXPWEB-BUSQUEDA</span>)</dd>
-        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-busqueda.json sha256:4022a3f8a333)</span> · checksum <code id="critSum">—</code></dd>
+        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-busqueda.json sha256:893f1c650c74)</span> · checksum <code id="critSum">—</code></dd>
         <dt>Aplicación en staging</dt><dd><a href="http://localhost:8000/expedientes" target="_blank" rel="noopener">Abrir la aplicación con la nueva funcionalidad ↗</a></dd>
       </dl>
     </section>
@@ -252,7 +252,7 @@ const LOGO_B64_TELEFONICA = "iVBORw0KGgoAAAANSUhEUgAAB4AAAAQ4CAYAAADo08FDAAAACXB
 const UAT_META = {
   featureId: "EXPWEB-BUSQUEDA",
   featureName: "Buscador de expedientes",
-  criteriaVersion: "2026-12-16 (casos-busqueda.json sha256:4022a3f8a333)",
+  criteriaVersion: "2026-12-16 (casos-busqueda.json sha256:893f1c650c74)",
   recipient: "",
   audience: "usuario",   // "usuario" | "desarrollo"
   // logo_path: undefined,   // descomentar y setear para override externo
@@ -403,11 +403,11 @@ const UAT_DATA = [
     "titulo": "Los criterios se conservan en la dirección del navegador al recargar",
     "pasos": [
       "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
-      "Selecciona «Estado» = «Ejecución», «PECAL» = «Con PECAL» y escribe «armada» en «Palabra clave» pulsando Enter.",
-      "Comprueba que la dirección contiene los parámetros de búsqueda y recarga la página.",
-      "Comprueba que los controles y el contador «TOT» mantienen exactamente el mismo estado tras la recarga."
+      "Selecciona «Estado» = «Ejecución», «PECAL» = «Con PECAL» y escribe «EXP-2024» en «Palabra clave» pulsando Enter.",
+      "Espera a que la lista se refresque y anota el contador «TOT» (mayor que cero). Comprueba que la dirección contiene los parámetros de búsqueda y recarga la página.",
+      "Espera de nuevo a que la lista se refresque y comprueba que los controles y el contador «TOT» mantienen exactamente el mismo estado tras la recarga."
     ],
-    "esperado": "DADO que se han aplicado criterios distintos de los iniciales, CUANDO se recarga la página en el navegador, ENTONCES la dirección conserva los parámetros y la pantalla restaura exactamente los mismos criterios y resultados. Resultado esperado: La dirección refleja los criterios activos (q, estado, pecal) y al recargar la página se mantienen seleccionados los mismos valores y el mismo número de resultados."
+    "esperado": "DADO que se han aplicado criterios distintos de los iniciales y que dan resultados, CUANDO se recarga la página en el navegador, ENTONCES la dirección conserva los parámetros y la pantalla restaura exactamente los mismos criterios y resultados. Resultado esperado: La dirección refleja los criterios activos (q, estado, pecal) y, tras refrescarse la lista, al recargar la página se mantienen seleccionados los mismos valores y el mismo número de resultados, mayor que cero."
   },
   {
     "id": "BU10",
@@ -507,11 +507,11 @@ const UAT_DATA = [
     "titulo": "La franja «Elemento seleccionado» muestra la ruta, abrir la ficha funciona por doble clic, Enter o «Detalle» y Esc limpia la selección",
     "pasos": [
       "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
-      "Pulsa EXP-2026-0148 en Basados y comprueba en la franja inferior la ruta «EXP-2024-0002 › Lote 14 › Basado EXP-2026-0148» y los botones «Abrir ficha» y «Quitar selección».",
+      "Pulsa EXP-2026-0148 en Basados y comprueba en la franja inferior la ruta «EXP-2024-0002 › Lote NN › Basado EXP-2026-0148» (NN es el número de lote que consta en la ficha del lote: «14» con los datos iniciales y «02» si antes se ha ejecutado U12) y los botones «Abrir ficha» y «Quitar selección».",
       "Pulsa la tecla Escape sobre la fila seleccionada y comprueba que se limpia la selección y vuelven los títulos y filas iniciales.",
       "Vuelve a pulsar EXP-2025-0004 y abre su ficha primero con «Detalle», vuelve atrás, ábrela con doble clic, vuelve atrás y ábrela pulsando Enter sobre la fila."
     ],
-    "esperado": "DADO una fila seleccionada en el buscador, CUANDO se consulta la franja «Elemento seleccionado», ENTONCES se muestra su ruta jerárquica y resumen; doble clic, Enter y «Detalle» abren su ficha; pulsar Esc limpia la selección. Resultado esperado: La franja inferior muestra la ruta completa del elemento seleccionado y su resumen; Escape restaura el estado inicial sin selección; «Detalle», doble clic y Enter navegan a /expedientes/4."
+    "esperado": "DADO una fila seleccionada en el buscador, CUANDO se consulta la franja «Elemento seleccionado», ENTONCES se muestra su ruta jerárquica y resumen; doble clic, Enter y «Detalle» abren su ficha; pulsar Esc limpia la selección. Resultado esperado: La franja inferior muestra la ruta completa del elemento seleccionado (Acuerdo Marco EXP-2024-0002, lote con el número de su ficha y Basado EXP-2026-0148) y su resumen; Escape restaura el estado inicial sin selección; «Detalle», doble clic y Enter navegan a /expedientes/4."
   },
   {
     "id": "BU17",

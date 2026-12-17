@@ -2,47 +2,59 @@ Evidencia del caso AD01 (UAT del alta de expedientes). Base y aplicación desech
 
 == Paso 1: propuesta y alta de un lote derivado del AM 9501 por la API
 
-$ POST /api/expedientes -> 201
-{"id":157,"estado":"Oferta","avisos":[]}
+$ POST /api/expedientes (lote UATALTA_AD01) -> 201
+{"id":159,"estado":"Oferta","avisos":[]}
 
 == Paso 2: colecciones del lote frente a las del AM 9501
 
 $ psql -U postgres -d expedientes -c "SELECT
-        (SELECT count(*) FROM expedientes_legacy.tbexpedientescomerciales WHERE idexpediente = 9501),
-        (SELECT count(*) FROM expedientes_legacy.tbexpedientespecal WHERE idexpediente = 9501),
-        (SELECT count(*) FROM expedientes_legacy.tbexpedientesresponsables WHERE idexpediente = 9501),
-        (SELECT count(*) FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 9501),
-        (SELECT count(*) FROM expedientes_legacy.tbexpedientesmodificados WHERE idexpediente = 9501),
-        (SELECT count(*) FROM expedientes_legacy.tbexpedientesanualidades WHERE idexpediente = 9501)"
+      (SELECT count(*) FROM expedientes_legacy.tbexpedientescomerciales WHERE idexpediente = 9501),
+      (SELECT count(*) FROM expedientes_legacy.tbexpedientespecal WHERE idexpediente = 9501),
+      (SELECT count(*) FROM expedientes_legacy.tbexpedientesresponsables WHERE idexpediente = 9501),
+      (SELECT count(*) FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 9501),
+      (SELECT count(*) FROM expedientes_legacy.tbexpedientesmodificados WHERE idexpediente = 9501),
+      (SELECT count(*) FROM expedientes_legacy.tbexpedientesanualidades WHERE idexpediente = 9501)"
 count¦count¦count¦count¦count¦count
 2¦1¦1¦0¦0¦0
 
 $ psql -U postgres -d expedientes -c "SELECT
-        (SELECT count(*) FROM expedientes_legacy.tbexpedientescomerciales WHERE idexpediente = 157),
-        (SELECT count(*) FROM expedientes_legacy.tbexpedientespecal WHERE idexpediente = 157),
-        (SELECT count(*) FROM expedientes_legacy.tbexpedientesresponsables WHERE idexpediente = 157),
-        (SELECT count(*) FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 157),
-        (SELECT count(*) FROM expedientes_legacy.tbexpedientesmodificados WHERE idexpediente = 157),
-        (SELECT count(*) FROM expedientes_legacy.tbexpedientesanualidades WHERE idexpediente = 157)"
+      (SELECT count(*) FROM expedientes_legacy.tbexpedientescomerciales WHERE idexpediente = 159),
+      (SELECT count(*) FROM expedientes_legacy.tbexpedientespecal WHERE idexpediente = 159),
+      (SELECT count(*) FROM expedientes_legacy.tbexpedientesresponsables WHERE idexpediente = 159),
+      (SELECT count(*) FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 159),
+      (SELECT count(*) FROM expedientes_legacy.tbexpedientesmodificados WHERE idexpediente = 159),
+      (SELECT count(*) FROM expedientes_legacy.tbexpedientesanualidades WHERE idexpediente = 159)"
 count¦count¦count¦count¦count¦count
 2¦1¦1¦0¦0¦0
 
 $ psql -U postgres -d expedientes -c "SELECT esjefeproyecto, correosiempre, espreventa FROM expedientes_legacy.tbexpedientesresponsables
-     WHERE idexpediente = 157"
+     WHERE idexpediente = 159"
 esjefeproyecto¦correosiempre¦espreventa
 Sí¦No¦No
 
-$ psql -U postgres -d expedientes -c "SELECT x.descripcon, coalesce(p.descripcon, '') AS padre
+== Paso 3: forma del árbol de empresas (padre, rol y empresa de cada nodo)
+
+$ psql -U postgres -d expedientes -c "SELECT coalesce(p.descripcon, '') AS padre, x.descripcon AS rol, x.idsuministrador AS empresa
      FROM expedientes_legacy.tbexpedientessuministradores x
      LEFT JOIN expedientes_legacy.tbexpedientessuministradores p
        ON p.idexpedientesuministrador = x.idpadre
-     WHERE x.idexpediente = 157 ORDER BY x.idexpedientesuministrador"
-descripcon¦padre
-Adjudicatario¦
-Participación Telefónica¦
-Subcontratista¦Adjudicatario
+     WHERE x.idexpediente = 9501 ORDER BY padre, rol, empresa"
+padre¦rol¦empresa
+¦Adjudicatario¦1
+¦Participación Telefónica¦3
+Adjudicatario¦Subcontratista¦2
 
-== Paso 3: pruebas automáticas del alta
+$ psql -U postgres -d expedientes -c "SELECT coalesce(p.descripcon, '') AS padre, x.descripcon AS rol, x.idsuministrador AS empresa
+     FROM expedientes_legacy.tbexpedientessuministradores x
+     LEFT JOIN expedientes_legacy.tbexpedientessuministradores p
+       ON p.idexpedientesuministrador = x.idpadre
+     WHERE x.idexpediente = 159 ORDER BY padre, rol, empresa"
+padre¦rol¦empresa
+¦Adjudicatario¦1
+¦Participación Telefónica¦3
+Adjudicatario¦Subcontratista¦2
+
+== Paso 4: pruebas automáticas del alta
 
 $ node_modules/.bin/vitest run tests/alta.test.ts
 
@@ -51,5 +63,5 @@ $ node_modules/.bin/vitest run tests/alta.test.ts
 
  Test Files  1 passed (1)
       Tests  21 passed (21)
-   Start at  12:10:59
-   Duration  8.86s (tests 62%, import 35%, transform 4%)
+   Start at  15:57:58
+   Duration  7.91s (tests 65%, import 32%, transform 3%)

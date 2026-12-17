@@ -1,0 +1,7 @@
+Evidencia del caso AU09 (UAT del alta de expedientes). Base y aplicación desechables, datos sintéticos.
+
+$ POST /api/expedientes (AM UAT-AU09) -> 201
+{"id":156,"estado":"Oferta","avisos":[]}
+
+$ POST /api/expedientes (lote UATAU09_05) -> 201
+{"id":157,"estado":"Oferta","avisos":[]}
