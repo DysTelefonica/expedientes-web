@@ -14,7 +14,7 @@ metadata:
 ## Reglas duras
 
 - La aplicación solo depende del puerto `src/server/identidad/puerto.ts` (`request.identidad`, con sujeto y actor en una suplantación).
-- `identidad/provisional` es un adaptador temporal; lo sustituirá uno `lanzadera`.
+- `identidad/provisional` es un adaptador temporal; lo sustituirá uno `lanzadera`. Contrato aprobado (2026-12-17): la Lanzadera web autentica una vez con el correo corporativo y entrega correo, `id_lanzadera` y `usuario_red`; el mecanismo (OIDC, JWT o cabecera de confianza) sigue abierto, así que nada se acopla a uno concreto.
 - «Ver como» / «Actuar como»: solo administradores y nunca sobre otro administrador.
 - «Ver» es de solo lectura; se audita la identidad del sujeto y la del actor.
 - En producción la suplantación se inicia solo desde Lanzadera.

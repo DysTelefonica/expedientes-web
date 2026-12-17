@@ -1,12 +1,12 @@
 # Contrato de la base de datos PostgreSQL
 
-Este documento fija cómo ha de quedar la base de datos al terminar el saneamiento del legacy y qué se puede y qué no se puede cambiar mientras el front de Access y la web convivan. Es un contrato: se cumple en cada PR y lo vigila un test (véase «Vigilancia en CI»).
+Este documento fija cómo ha de quedar la base de datos al terminar el saneamiento del legacy y qué se puede y qué no se puede cambiar mientras queden aplicaciones Access que usen las tablas de Expedientes. Es un contrato: se cumple en cada PR y lo vigila un test (véase «Vigilancia en CI»).
 
 ## Destino
 
-Cuando termine el saneamiento (la limpieza del legacy), cada backend de Access pasa a PostgreSQL, con **una base de datos por aplicación**. Dentro de ella hay esquemas `<propietario>_legacy` con los nombres de tablas y columnas de Access en minúsculas. El front de Access (mediante vínculos psqlODBC) y la web leen y escriben **las mismas tablas** mientras convivan.
+Cuando termine el saneamiento (la limpieza del legacy), cada backend de Access pasa a PostgreSQL, con **una base de datos por aplicación**. Dentro de ella hay esquemas `<propietario>_legacy` con los nombres de tablas y columnas de Access en minúsculas. Los fronts de Access (mediante vínculos psqlODBC) y las aplicaciones web leen y escriben **las mismas tablas**.
 
-La convivencia es el enfoque que se está estudiando; la alternativa es un único corte final. El contrato es el mismo en ambos casos, porque es también lo que permite migrar los datos sin pérdida.
+La migración es progresiva sobre ese backend PostgreSQL común (decisión del propietario, 2026-12-17, comunicada por SANEAMIENTO): primero todas las aplicaciones Access pasan a PostgreSQL; después se certifica Expedientes web y, al darla por buena, se cierra Expedientes de Access y se levanta una Lanzadera web con Expedientes como única aplicación; el resto migra una a una y, al final, se cierra la Lanzadera legacy. Expedientes de Access y la web no funcionan a la vez, pero las demás aplicaciones Access (HPS, Solicitudes HPS, AGEDYS, Condor, Riesgos, No Conformidades y Automatización) siguen leyendo y escribiendo las tablas de `expedientes_legacy`: lo que escribe la web no debe romperlas. Los datos de las tablas compartidas no se trasladan a un esquema propio de la web mientras quede una aplicación legacy que las use.
 
 ## `expedientes_legacy`
 
