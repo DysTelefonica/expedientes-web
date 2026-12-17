@@ -13,6 +13,7 @@ metadata:
 
 ## Reglas duras
 
+- La UAT verifica que la web se comporta exactamente igual que el legacy en sus funcionalidades y capacidades: mismo resultado esperado (datos que quedan en la base, validaciones, mensajes y efectos), aunque la interfaz o el flujo de la web sean distintos. Solo se exceptúa lo que es propio de la web y no existe en el legacy (requisitos transversales como el log canónico o el modo oscuro), que se certifica contra su propio requisito.
 - Formato obligatorio: skill `feature-acceptance-uat` del blueprint (`git -C <blueprint> show origin/main:skills/feature-acceptance-uat/SKILL.md` y su `assets/uat-acceptance-web.template.html`). Nunca se modifica el blueprint.
 - Fuente única de casos: `docs/uat/casos-<parte>.json` (id, area, titulo, audiencia `usuario|desarrollo`, origen `solicitado|derivado`, criterio DADO/CUANDO/ENTONCES, pasos, esperado, ref). Las webs y la suite salen de ahí.
 - Cada caso deriva de una regla real: mensaje literal tomado del código (`src/shared`, `src/server`), referencia `ruta:línea` del legacy, fila de `docs/defectos-legacy.md` o PR. Si el caso no coincide con la app, se adapta a la app real y se anota la discrepancia; nunca se inventa comportamiento.
