@@ -201,7 +201,7 @@
     <section class="tf-meta" aria-label="Datos de la funcionalidad">
       <dl>
         <dt>Funcionalidad</dt><dd>Ficha del expediente (<span id="featId">EXPWEB-FICHA</span>)</dd>
-        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-ficha.json sha256:68412edcd406)</span> · checksum <code id="critSum">—</code></dd>
+        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-ficha.json sha256:b3aa95c14936)</span> · checksum <code id="critSum">—</code></dd>
         <dt>Aplicación en staging</dt><dd><a href="http://localhost:8000" target="_blank" rel="noopener">Abrir la aplicación con la nueva funcionalidad ↗</a></dd>
       </dl>
     </section>
@@ -252,7 +252,7 @@ const LOGO_B64_TELEFONICA = "iVBORw0KGgoAAAANSUhEUgAAB4AAAAQ4CAYAAADo08FDAAAACXB
 const UAT_META = {
   featureId: "EXPWEB-FICHA",
   featureName: "Ficha del expediente",
-  criteriaVersion: "2026-12-16 (casos-ficha.json sha256:68412edcd406)",
+  criteriaVersion: "2026-12-16 (casos-ficha.json sha256:b3aa95c14936)",
   recipient: "",
   audience: "desarrollo",   // "usuario" | "desarrollo"
   // logo_path: undefined,   // descomentar y setear para override externo
@@ -274,51 +274,53 @@ function resolveWordmarkSrc() {
 const UAT_DATA = [
   {
     "id": "D01",
-    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:563 y :655-656 (la fachada recalcula siempre Todo) · src/server/conentidades.ts · PR #47, #50 · tests/registrar.test.ts «TbExpedientesConEntidades»",
-    "validador": "desarrollo",
-    "origen": "solicitado",
-    "area": "Desarrollo",
-    "titulo": "Registrar recalcula toda la caché de entidades del expediente (ámbito Todo)",
-    "pasos": [
-      "Con la app y la base sembradas, anota la caché del expediente 105: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 105;\"",
-      "Desfásala: docker compose exec db psql -U expedientes -d expedientes -c \"UPDATE expedientes_legacy.tbexpedientesconentidades SET ejercito = 'DESFASADO', cadenapecal = 'DESFASADO', cadenahitos = 'DESFASADO' WHERE idexpediente = 105;\"",
-      "En la web, como carla.cervera@ejemplo.test (contraseña Expedientes-dev-2026), abre http://localhost:8000/expedientes/105, pulsa «Editar», escribe «UAT D01» en Observaciones y pulsa «Registrar».",
-      "Repite el primer SELECT.",
-      "Ejecuta las pruebas automáticas: node_modules/.bin/vitest run tests/registrar.test.ts -t \"TbExpedientesConEntidades\" y node_modules/.bin/vitest run tests/conentidades.test.ts"
-    ],
-    "esperado": "DADO una fila de la caché de entidades desfasada, CUANDO se registra la cabecera desde la web, ENTONCES se recalculan todas sus columnas (no solo las de la cabecera). Resultado esperado: Paso 1 (semilla): ejercito «Órgano Central», cadenapecal vacío, cadenahitos «Entrega de la primera unidad;13/04/2025|Formación de usuarios;07/06/2025|Revisión crítica de diseño;15/08/2025», tipoparalista «C» y cadenacontratistas «GEI». Paso 3: «Expediente registrado.». Paso 4: los mismos valores del paso 1, incluidas cadenapecal y cadenahitos, que no son del ámbito de la cabecera. Pruebas: 2 passed (94 skipped por el filtro) y 55 passed."
-  },
-  {
-    "id": "D02",
-    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1743-1836 (hitos recalculan) y :1877-1960 (modificados no) · README.md (Ficha: las dos recalculan TbExpedientesConEntidades en el ámbito Todo; ninguna operación de modificados la recalcula) · PR #53, #54 · tests/hitos.test.ts · tests/modificados.test.ts",
-    "validador": "desarrollo",
-    "origen": "solicitado",
-    "area": "Desarrollo",
-    "titulo": "Hitos recalcula la caché; Modificados no la toca",
-    "pasos": [
-      "Anota: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT cadenahitos, ejercito FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 106;\"",
-      "Desfásala: docker compose exec db psql -U expedientes -d expedientes -c \"UPDATE expedientes_legacy.tbexpedientesconentidades SET cadenahitos = 'MARCA', ejercito = 'MARCA' WHERE idexpediente = 106;\"",
-      "En la web, como tramitadora, abre http://localhost:8000/expedientes/106?pestana=modificados, escribe Nº 1 y Descripción «D02 UAT» y pulsa «Registrar». Repite el SELECT.",
-      "Abre http://localhost:8000/expedientes/106?pestana=hitos, escribe Descripción «D02 UAT hito» y Fecha 15/01/2027 y pulsa «Añadir hito». Repite el SELECT.",
-      "Ejecuta: node_modules/.bin/vitest run tests/hitos.test.ts y node_modules/.bin/vitest run tests/modificados.test.ts"
-    ],
-    "esperado": "DADO una caché desfasada, CUANDO se añade un modificado, ENTONCES la caché no cambia; CUANDO se añade un hito, ENTONCES se recalcula (el alta de hito usa el ámbito Todo, no solo su cadena). Resultado esperado: Paso 1 (semilla): cadenahitos «Formación de usuarios;24/12/2026|Revisión crítica de diseño;18/05/2026|Puesta en servicio;09/10/2026» y ejercito «Ejército del Aire y del Espacio». Tras el modificado («Modificado guardado.»): cadenahitos «MARCA» y ejercito «MARCA» (sin cambios). Tras el hito («Hito guardado.»): cadenahitos «Formación de usuarios;24/12/2026|Revisión crítica de diseño;18/05/2026|Puesta en servicio;09/10/2026|D02 UAT hito;15/01/2027» y ejercito «Ejército del Aire y del Espacio». Pruebas: 54 passed y 71 passed."
-  },
-  {
-    "id": "D03",
-    "ref": "docs/defectos-legacy.md fila «Caché de entidades» (cadenas > 255) · 00_EXPEDIENTES src/classes/ExpedienteEntidadOperaciones.cls:72-139 · src/server/conentidades.ts (recortada, MAXIMO) · PR #52 · tests/conentidades.test.ts «Cadena* de más de 255 caracteres»",
+    "ref": "docs/estado-mvp.md (Sin caché TbExpedientesConEntidades, opción B de SANEAMIENTO, 16/12/2026) · src/server/registrar.ts · PR #65 · tests/registrar.test.ts",
     "validador": "desarrollo",
     "origen": "derivado",
     "area": "Desarrollo",
-    "titulo": "Una cadena de la caché de más de 255 caracteres se recorta al último elemento completo y se avisa",
+    "titulo": "Registrar guarda la cabecera sin tocar la caché de entidades",
     "pasos": [
-      "En la web, como tramitadora, abre http://localhost:8000/expedientes/107?pestana=hitos y añade tres hitos con Descripción de 100 letras «A» (pégalas) y Fechas 01/02/2027, 02/02/2027 y 03/02/2027.",
-      "Comprueba la caché: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT length(cadenahitos) AS largo, (length(cadenahitos) - length(replace(cadenahitos, '|', ''))) + 1 AS elementos, right(cadenahitos, 30) AS final FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 107;\"",
-      "Comprueba que los hitos se guardaron: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT count(*) AS hitos FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 107;\"",
-      "Revisa el registro de la aplicación: docker compose logs app | grep \"Cadena de la caché recortada\"",
-      "Ejecuta: node_modules/.bin/vitest run tests/conentidades.test.ts -t \"255\""
+      "Con la app y la base sembradas, comprueba que la caché está vacía: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT count(*) FROM expedientes_legacy.tbexpedientesconentidades;\"",
+      "Siembra una fila desfasada del expediente 105, como la dejaría otra aplicación de Access: docker compose exec db psql -U expedientes -d expedientes -c \"INSERT INTO expedientes_legacy.tbexpedientesconentidades (idexpediente, ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas) VALUES (105, 'DESFASADO', 'DESFASADO', 'DESFASADO', 'AM', 'DESFASADO');\"",
+      "En la web, como tramitadora, como carla.cervera@ejemplo.test (contraseña Expedientes-dev-2026), abre http://localhost:8000/expedientes/105, pulsa «Editar», escribe «UAT D01» en Observaciones y pulsa «Registrar».",
+      "Consulta la cabecera y la caché: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT observaciones FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 105;\" y docker compose exec db psql -U expedientes -d expedientes -c \"SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 105;\"",
+      "Retira la fila sembrada: docker compose exec db psql -U expedientes -d expedientes -c \"DELETE FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 105;\"",
+      "Ejecuta las pruebas automáticas: node_modules/.bin/vitest run tests/registrar.test.ts"
     ],
-    "esperado": "DADO un expediente cuyos hitos superan los 255 caracteres en la caché, CUANDO se añade el hito que los desborda, ENTONCES el hito se guarda, la caché se recorta al último elemento completo que cabe y se deja un aviso en el registro. Resultado esperado: Los tres altas muestran «Hito guardado.». largo = 144 (≤ 255), elementos = 2 y final «AAAAAAAAAAAAAAAAAAA;01/02/2027» (el tercer hito no cabe entero y se descarta de la caché, sin cortar un elemento por la mitad). hitos = 4 (el que ya tenía más los tres nuevos). El registro contiene dos avisos con «\"columna\":\"cadenahitos\"», «\"longitud\":256» y «\"longitud\":368» y «\"maximo\":255». Pruebas: 15 passed (40 skipped por el filtro)."
+    "esperado": "DADO una fila de la caché de entidades de un expediente desfasada, CUANDO se registra la cabecera desde la web, ENTONCES se guarda la cabecera y la fila de la caché sigue exactamente igual, porque la web ya no mantiene esa tabla. Resultado esperado: Paso 1: count = 0 (la semilla no puebla la caché). Paso 3: «Expediente registrado.». Paso 4: observaciones «UAT D01» y la fila de la caché sin ningún cambio: ejercito, cadenapecal, cadenahitos y cadenacontratistas «DESFASADO» y tipoparalista «AM»; la tabla sigue teniendo una sola fila. Pruebas: pasan todas."
+  },
+  {
+    "id": "D02",
+    "ref": "docs/estado-mvp.md (Sin caché TbExpedientesConEntidades, opción B de SANEAMIENTO, 16/12/2026) · src/server/hitos.ts · src/server/modificados.ts · PR #53, #54, #65 · tests/hitos.test.ts · tests/modificados.test.ts",
+    "validador": "desarrollo",
+    "origen": "derivado",
+    "area": "Desarrollo",
+    "titulo": "Hitos y Modificados no tocan la caché de entidades",
+    "pasos": [
+      "Siembra una fila desfasada del expediente 106: docker compose exec db psql -U expedientes -d expedientes -c \"INSERT INTO expedientes_legacy.tbexpedientesconentidades (idexpediente, ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas) VALUES (106, 'DESFASADO', 'DESFASADO', 'DESFASADO', 'AM', 'DESFASADO');\"",
+      "En la web, como tramitadora, abre http://localhost:8000/expedientes/106?pestana=modificados, escribe Nº 1 y Descripción «D02 UAT» y pulsa «Registrar». Consulta la caché: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 106;\"",
+      "Abre http://localhost:8000/expedientes/106?pestana=hitos, escribe Descripción «D02 UAT hito» y Fecha 15/01/2027 y pulsa «Añadir hito». Repite la consulta de la caché.",
+      "Retira la fila sembrada: docker compose exec db psql -U expedientes -d expedientes -c \"DELETE FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 106;\"",
+      "Ejecuta: node_modules/.bin/vitest run tests/hitos.test.ts y node_modules/.bin/vitest run tests/modificados.test.ts"
+    ],
+    "esperado": "DADO una fila de la caché de entidades desfasada, CUANDO se añade un modificado o un hito desde la web, ENTONCES se guardan y la fila de la caché no cambia. Resultado esperado: Tras el modificado («Modificado guardado.») y tras el hito («Hito guardado.»), la fila de la caché sigue igual: ejercito, cadenapecal, cadenahitos y cadenacontratistas «DESFASADO» y tipoparalista «AM». El hito queda guardado con fecha «2027-01-15 00:00:00». Pruebas: pasan todas."
+  },
+  {
+    "id": "D03",
+    "ref": "docs/defectos-legacy.md fila «Caché de entidades» (cadenas > 255; sin caché, el defecto desaparece) · docs/estado-mvp.md (Sin caché TbExpedientesConEntidades) · src/server/hitos.ts · PR #65 · tests/hitos.test.ts «muchos hitos y longitud de descripción»",
+    "validador": "desarrollo",
+    "origen": "derivado",
+    "area": "Desarrollo",
+    "titulo": "Los hitos con descripciones largas se guardan enteros: ya no hay una caché de 255 caracteres que recortar",
+    "pasos": [
+      "Siembra una fila desfasada del expediente 107: docker compose exec db psql -U expedientes -d expedientes -c \"INSERT INTO expedientes_legacy.tbexpedientesconentidades (idexpediente, ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas) VALUES (107, 'DESFASADO', 'DESFASADO', 'DESFASADO', 'AM', 'DESFASADO');\"",
+      "En la web, como tramitadora, abre http://localhost:8000/expedientes/107?pestana=hitos y añade tres hitos con Descripción de 100 letras «A» (pégalas) y Fechas 01/02/2027, 02/02/2027 y 03/02/2027.",
+      "Comprueba que los hitos se guardaron enteros: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT count(*) AS hitos, count(*) FILTER (WHERE length(descripcion) = 100) AS enteros FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 107;\"",
+      "Comprueba la caché: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 107;\"",
+      "Retira la fila sembrada: docker compose exec db psql -U expedientes -d expedientes -c \"DELETE FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 107;\"",
+      "Ejecuta: node_modules/.bin/vitest run tests/hitos.test.ts -t \"longitud de descripción\""
+    ],
+    "esperado": "DADO un expediente al que se añaden hitos cuyas descripciones suman más de 255 caracteres, CUANDO se guardan, ENTONCES todos se guardan enteros y la caché de entidades no se toca ni se recorta. Resultado esperado: Las tres altas muestran «Hito guardado.». hitos = 4 (el que ya tenía más los tres nuevos) y enteros = 3. La fila de la caché sigue igual: ejercito, cadenapecal, cadenahitos y cadenacontratistas «DESFASADO» y tipoparalista «AM». Pruebas: pasan (una descripción de 255 caracteres se guarda y una de 256 se rechaza con «La descripción del hito no puede superar los 255 caracteres.»)."
   },
   {
     "id": "D04",
@@ -347,11 +349,11 @@ const UAT_DATA = [
     "titulo": "El aviso a E2E se envía tras confirmar y no es fatal",
     "pasos": [
       "En la web, como tramitadora, registra un cambio (por ejemplo, Observaciones «UAT D05» en http://localhost:8000/expedientes/111) y provoca un rechazo (por ejemplo, borra el título de http://localhost:8000/expedientes/111 y pulsa «Registrar»).",
-      "Revisa el registro de la aplicación: docker compose logs app | grep \"Aviso a E2E sin enviar\"",
+      "Comprueba que lo confirmado quedó guardado y que el rechazo no cambió el título: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT observaciones, titulo <> '' AS con_titulo FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 111;\"",
       "Comprueba que el adaptador del MVP no escribe el hash: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE hashactual IS NOT NULL;\"",
       "Ejecuta: node_modules/.bin/vitest run tests/registrar.test.ts -t \"el aviso a E2E\""
     ],
-    "esperado": "DADO una escritura de la ficha, CUANDO se confirma, ENTONCES se avisa una vez a E2E por el puerto y un fallo del aviso no deshace lo guardado; una escritura rechazada no avisa. Resultado esperado: El registro contiene una línea por escritura confirmada con «\"expediente\":111» y el mensaje «Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)»; ninguna por el rechazo. count = 0 (el adaptador del MVP no escribe HashActual: no vale contra datos reales). Pruebas: 4 passed (92 skipped por el filtro), entre ellas «si el aviso falla, el guardado se mantiene, no es fatal y se registra el último cambio»."
+    "esperado": "DADO una escritura de la ficha, CUANDO se confirma, ENTONCES se avisa una vez a E2E por el puerto y un fallo del aviso no deshace lo guardado; una escritura rechazada no avisa. Resultado esperado: Paso 2: observaciones «UAT D05» y con_titulo = t (el rechazo no cambió nada). Paso 3: count = 0 (el adaptador del MVP no escribe HashActual: no vale contra datos reales). Pruebas: pasan todas las seleccionadas, entre ellas «se avisa una vez, con los datos ya confirmados», «si el aviso falla, el guardado se mantiene, no es fatal y se registra el último cambio» y «no se avisa si no había cambios ni si se rechaza»."
   },
   {
     "id": "D06",
@@ -368,7 +370,7 @@ const UAT_DATA = [
       "Comprueba los Sí/No: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT DISTINCT aplicaestado, esam, eslote FROM expedientes_legacy.tbexpedientes ORDER BY 1, 2, 3;\"",
       "Ejecuta: node_modules/.bin/vitest run tests/registrar.test.ts -t \"el ordinal numérico se guarda con dos cifras\" y node_modules/.bin/vitest run tests/registrar.test.ts -t \"conserva tabuladores\""
     ],
-    "esperado": "DADO una escritura de la ficha, CUANDO se confirma, ENTONCES las fechas se guardan a medianoche, los opcionales vacíos van a NULL, los Sí/No son texto como en Access y los tabuladores y saltos de línea se conservan. Resultado esperado: Paso 2: objeto_nulo = t y saltos_y_tab_ok = t (los espacios finales se recortan; el tabulador y los saltos se conservan). Paso 3: fechahito «2027-05-05 00:00:00», fechagarantiahito y importe vacíos (NULL). Paso 4: con_hora = 0. Paso 5: solo las combinaciones «No/No/No», «Sí/No/No», «Sí/No/Sí» y «Sí/Sí/No» (texto «Sí»/«No», nunca vacío ni 0/-1). Pruebas: 1 passed y 1 passed (95 skipped por cada filtro), que cubren que un ordinal «2» se guarda «02» (inalcanzable desde el combo de la web)."
+    "esperado": "DADO una escritura de la ficha, CUANDO se confirma, ENTONCES las fechas se guardan a medianoche, los opcionales vacíos van a NULL, los Sí/No son texto como en Access y los tabuladores y saltos de línea se conservan. Resultado esperado: Paso 2: objeto_nulo = t y saltos_y_tab_ok = t (los espacios finales se recortan; el tabulador y los saltos se conservan). Paso 3: fechahito «2027-05-05 00:00:00», fechagarantiahito y importe vacíos (NULL). Paso 4: con_hora = 0. Paso 5: solo las combinaciones «No/No/No», «Sí/No/No», «Sí/No/Sí» y «Sí/Sí/No» (texto «Sí»/«No», nunca vacío ni 0/-1). Pruebas: pasa la seleccionada por cada filtro (el resto de la suite se omite y su total no se fija), y entre las dos cubren que un ordinal «2» se guarda «02» (inalcanzable desde el combo de la web)."
   },
   {
     "id": "D07",

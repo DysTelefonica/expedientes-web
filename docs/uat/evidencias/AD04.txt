@@ -9,5 +9,5 @@ $ node_modules/.bin/vitest run tests/alta.test.ts -t un alta espera
 
  Test Files  1 passed (1)
       Tests  1 passed | 20 skipped (21)
-   Start at  12:11:13
-   Duration  6.08s (import 55%, tests 39%, transform 5%)
+   Start at  15:58:09
+   Duration  5.11s (import 54%, tests 40%, transform 5%)

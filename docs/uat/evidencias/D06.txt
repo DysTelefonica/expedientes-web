@@ -37,9 +37,9 @@ $ node_modules/.bin/vitest run tests/registrar.test.ts -t el ordinal numérico s
 
 
  Test Files  1 passed (1)
-      Tests  1 passed | 95 skipped (96)
-   Start at  11:35:59
-   Duration  21.26s (tests 52%, import 44%, transform 4%)
+      Tests  1 passed | 92 skipped (93)
+   Start at  15:55:29
+   Duration  4.98s (import 63%, tests 30%, transform 7%)
 
 $ node_modules/.bin/vitest run tests/registrar.test.ts -t conserva tabuladores
 
@@ -47,6 +47,6 @@ $ node_modules/.bin/vitest run tests/registrar.test.ts -t conserva tabuladores
 
 
  Test Files  1 passed (1)
-      Tests  1 passed | 95 skipped (96)
-   Start at  11:36:23
-   Duration  12.03s (tests 55%, import 42%, transform 3%)
+      Tests  1 passed | 92 skipped (93)
+   Start at  15:55:35
+   Duration  4.85s (import 61%, tests 32%, transform 7%)

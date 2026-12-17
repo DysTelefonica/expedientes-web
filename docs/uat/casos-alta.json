@@ -138,14 +138,15 @@
     "audiencia": "usuario",
     "origen": "derivado",
     "titulo": "Un número de lote ya usado avisa pero no impide el alta",
-    "criterio": "DADO el AM de pruebas con los lotes 01 y 02, CUANDO se da de alta otro lote con el número 02, ENTONCES se crea y se avisa de que el número ya está usado.",
+    "criterio": "DADO un Acuerdo Marco con un lote de número 05, CUANDO se da de alta otro lote con el número 05, ENTONCES se crea y se avisa de que el número ya está usado.",
     "pasos": [
       "Inicia sesión en http://localhost:8000 como tramitadora: correo carla.cervera@ejemplo.test y contraseña Expedientes-dev-2026 (cuenta de pruebas, solo en local).",
-      "Abre http://localhost:8000/expedientes/nuevo?tipo=lote&padre=9501.",
-      "Elige el N.º de lote «02», escribe el nemotécnico «UATALTA_L02B» y el título «Lote UAT AU09», y vacía «N.º de pedido» y «Código de proyecto».",
+      "Crea un Acuerdo Marco propio («AM UAT AU09», código «UAT-AU09») y dale de alta un lote con N.º de lote «05», nemotécnico «UATAU09_05» y título «Lote UAT AU09 existente».",
+      "Abre http://localhost:8000/expedientes/nuevo?tipo=lote&padre=<id del AM creado>.",
+      "Elige el N.º de lote «05», escribe el nemotécnico «UATAU09_05B» y el título «Lote UAT AU09».",
       "Pulsa «Registrar»."
     ],
-    "esperado": "Aparece «Expediente dado de alta» con el aviso «El número ya ha sido usado para el Expediente : UATALTA_L02» y el enlace «Abrir la ficha».",
+    "esperado": "Aparece «Expediente dado de alta» con el aviso «El número ya ha sido usado para el Expediente : UATAU09_05» y el enlace «Abrir la ficha».",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedienteGeneral.cls:779-830 (Ordinal_AfterUpdate)"
   },
   {
@@ -175,9 +176,9 @@
     "pasos": [
       "Inicia sesión como técnico: nuno.ordonez@ejemplo.test con la contraseña de pruebas.",
       "Comprueba la entrada «Alta AM/Lote/Exp» del menú y las barras del buscador; abre http://localhost:8000/expedientes/nuevo.",
-      "Inicia sesión como administradora (marta.iglesias@ejemplo.test), empieza «Ver como Carla» y comprueba de nuevo el menú."
+      "Inicia sesión como administradora (marta.iglesias@ejemplo.test), empieza «Ver como Carla», comprueba de nuevo el menú y abre el buscador (http://localhost:8000/expedientes) para comprobar sus barras."
     ],
-    "esperado": "Técnico: la entrada aparece deshabilitada con «Solo personas tramitadoras», el buscador no muestra «Alta» ni «Alta Deriv.» y /expedientes/nuevo dice «Solo para personas tramitadoras». «Ver como»: la entrada dice «No disponible en «Ver como»».",
+    "esperado": "Técnico: la entrada aparece deshabilitada con «Solo personas tramitadoras», el buscador no muestra «Alta» ni «Alta Deriv.» y /expedientes/nuevo dice «Solo para personas tramitadoras». «Ver como»: la entrada dice «No disponible en «Ver como»» y el buscador tampoco muestra «Alta» ni «Alta Deriv.».",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (EsAdministrador) · src/web/Sidebar.tsx · src/web/AltaExpediente.tsx"
   },
   {
@@ -186,13 +187,13 @@
     "audiencia": "desarrollo",
     "origen": "derivado",
     "titulo": "Lo que un derivado copia del padre",
-    "criterio": "DADO el AM 9501 con comerciales, PECAL, un responsable y un árbol de tres empresas, CUANDO se da de alta un lote derivado por la API, ENTONCES el lote tiene esas colecciones (responsable normalizado, árbol con sus tres roles) y ninguna fila de hitos, modificados ni anualidades.",
+    "criterio": "DADO el AM 9501 con comerciales, PECAL, un responsable y un árbol de tres empresas, CUANDO se da de alta un lote derivado por la API, ENTONCES el lote tiene esas colecciones (con al menos una fila de comerciales, PECAL y responsable, responsable normalizado, y un árbol con la misma forma: padre, rol y empresa de cada nodo) y ninguna fila de hitos, modificados ni anualidades.",
     "pasos": [
       "Con sesión de tramitadora, GET /api/expedientes/alta/propuesta?tipo=lote&padre=9501 y POST /api/expedientes con esa propuesta (sin N.º de pedido ni código de proyecto).",
-      "Consulta con SQL las tablas hijas del lote nuevo.",
+      "Consulta con SQL las tablas hijas del AM 9501 y del lote nuevo, y compara el árbol de empresas por (rol del padre, rol, empresa), no por el orden de inserción.",
       "Ejecuta tests/alta.test.ts."
     ],
-    "esperado": "Mismos comerciales y PECAL que el AM; el responsable con EsJefeProyecto «Sí», CorreoSiempre «No» y esPreventa «No»; árbol: «Adjudicatario» (raíz), «Subcontratista» (bajo ella) y «Participación Telefónica» (raíz); cero filas en hitos, modificados y anualidades; las pruebas pasan.",
+    "esperado": "Mismo número de comerciales, PECAL y responsables que el AM, y distinto de cero; el responsable con EsJefeProyecto «Sí», CorreoSiempre «No» y esPreventa «No»; árbol igual que el del AM por forma y empresas: «Adjudicatario» (raíz), «Participación Telefónica» (raíz) y «Subcontratista» (bajo «Adjudicatario»); cero filas en hitos, modificados y anualidades; las pruebas pasan.",
     "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:2120-2192 · 00_EXPEDIENTES modules/constructor.bas:4129, 4487, 4830 · 00_EXPEDIENTES classes/ExpedienteSuministradorServicio.cls:330-448 · src/server/alta.ts"
   },
   {
@@ -201,12 +202,12 @@
     "audiencia": "desarrollo",
     "origen": "derivado",
     "titulo": "La creación queda registrada a nombre de quien da el alta",
-    "criterio": "DADO una persona tramitadora, CUANDO da de alta un expediente, ENTONCES FechaCreacion e IDUsuarioCreacion quedan escritos con su id de la Lanzadera y TbUltimoCambio tiene su fila.",
+    "criterio": "DADO una persona tramitadora, CUANDO da de alta un expediente, ENTONCES FechaCreacion e IDUsuarioCreacion quedan escritos con su id de la Lanzadera y TbUltimoCambio, que guarda una fila por persona, apunta a ese expediente.",
     "pasos": [
       "Con sesión de tramitadora, POST /api/expedientes de un Acuerdo Marco.",
       "Consulta TbExpedientes y TbUltimoCambio."
     ],
-    "esperado": "FechaCreacion no nula, IDUsuarioCreacion «900003» y una fila de TbUltimoCambio con ese expediente y el usuario 900003.",
+    "esperado": "FechaCreacion no nula, IDUsuarioCreacion «900003» y una única fila de TbUltimoCambio para el usuario 900003 (la tabla guarda una fila por persona), con el expediente recién creado y su fecha de cambio.",
     "ref": "00_EXPEDIENTES classes/UltimoCambioOperaciones.cls:15-110 (RegistrarUltimoCambio) · src/server/ultimo-cambio.ts"
   },
   {
@@ -216,8 +217,11 @@
     "origen": "derivado",
     "titulo": "La cadena PECAL de la cabecera",
     "criterio": "DADO un alta con y sin PECAL heredado, CUANDO termina, ENTONCES CadenaPecal y Pecal quedan como los deja ActualizarCadenaPECAL.",
-    "pasos": ["Consulta CadenaPecal y Pecal del lote creado en AD01 y del Acuerdo Marco de AD02."],
-    "esperado": "Lote derivado: CadenaPecal con el PECAL del AM y Pecal «Sí». Acuerdo Marco sin padre: CadenaPecal nula y Pecal «No».",
+    "pasos": [
+      "Con sesión de tramitadora, da de alta por la API un Acuerdo Marco nuevo y un lote derivado del AM 9501.",
+      "Consulta CadenaPecal y Pecal del lote y del Acuerdo Marco creados."
+    ],
+    "esperado": "Lote derivado: CadenaPecal con el PECAL del AM 9501 (no vacío) y Pecal «Sí». Acuerdo Marco sin padre: CadenaPecal nula y Pecal «No».",
     "ref": "00_EXPEDIENTES classes/ExpedienteOperaciones.cls:1581-1650 (ActualizarCadenaPECAL)"
   },
   {

@@ -1,28 +1,31 @@
 Evidencia del caso BD03 (UAT del buscador de expedientes). Base y aplicación desechables, datos sintéticos.
 
-== Paso 1: estado previo de idexpediente = 103 (basado de AM 1) y desfase de caché
+== Paso 1: estado previo de idexpediente = 103 (basado de AM 1) y fila desfasada de la caché
 
 $ psql -U postgres -d expedientes -c "SELECT esam, eslote, esbasado, esexpediente, idexpedientepadre, tipo FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 103;"
 esam¦eslote¦esbasado¦esexpediente¦idexpedientepadre¦tipo
 No¦No¦Sí¦No¦1¦Contrato basado
 
-$ psql -U postgres -d expedientes -c "UPDATE expedientes_legacy.tbexpedientesconentidades SET ejercito = 'DESFASADO', tipoparalista = 'AM' WHERE idexpediente = 103;"
-UPDATE 1
+$ psql -U postgres -d expedientes -c "INSERT INTO expedientes_legacy.tbexpedientesconentidades (idexpediente, ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas) VALUES (103, 'DESFASADO', 'DESFASADO', 'DESFASADO', 'AM', 'DESFASADO');"
+INSERT 0 1
 
 == Paso 2: cambiar 103 a basado del lote 22
 
 $ POST /api/expedientes/103/cambiar-tipo -> 200
 {"id":103,"tipo":"B","idpadre":22}
 
-== Paso 3: columnas legacy, TIpo según nuevo padre, caché recalculada y TbUltimoCambio
+== Paso 3: columnas legacy, TIpo según nuevo padre, caché sin tocar y TbUltimoCambio
 
 $ psql -U postgres -d expedientes -c "SELECT esam, eslote, esbasado, esexpediente, idexpedientepadre, tipo FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 103;"
 esam¦eslote¦esbasado¦esexpediente¦idexpedientepadre¦tipo
 No¦No¦Sí¦No¦22¦Contrato Basado de Lote
 
-$ psql -U postgres -d expedientes -c "SELECT ejercito, coalesce(tipoparalista, '<NULL>') AS tipoparalista FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 103;"
-ejercito¦tipoparalista
-Órgano Central¦<NULL>
+$ psql -U postgres -d expedientes -c "SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 103;"
+ejercito¦cadenapecal¦cadenahitos¦tipoparalista¦cadenacontratistas
+DESFASADO¦DESFASADO¦DESFASADO¦AM¦DESFASADO
+
+$ psql -U postgres -d expedientes -c "DELETE FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 103;"
+DELETE 1
 
 $ psql -U postgres -d expedientes -c "SELECT idusuariocambio, idexpediente FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;"
 idusuariocambio¦idexpediente
@@ -36,6 +39,6 @@ $ node_modules/.bin/vitest run tests/cambiar-tipo.test.ts
 
 
  Test Files  1 passed (1)
-      Tests  55 passed (55)
-   Start at  16:38:56
-   Duration  18.30s (tests 80%, import 18%, transform 2%)
+      Tests  51 passed (51)
+   Start at  15:57:00
+   Duration  11.31s (tests 81%, import 17%, transform 2%)

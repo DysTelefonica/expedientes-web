@@ -70,3 +70,16 @@ FROM empresas e, raiz r WHERE e.n = 2
 UNION ALL
 SELECT 9501, e.idsuministrador, NULL, 'No', 'Sí', 'Participación Telefónica'
 FROM empresas e, raiz r WHERE e.n = 3;
+
+-- P3: la preparación falla si el AM 9501 se queda sin alguna de las colecciones que AD01 y AD03 comparan
+-- con las de su derivado: sin filas, esas comparaciones serían una igualdad vacía.
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM expedientes_legacy.tbexpedientescomerciales WHERE idexpediente = 9501) = 0
+     OR (SELECT count(*) FROM expedientes_legacy.tbexpedientespecal WHERE idexpediente = 9501) = 0
+     OR (SELECT count(*) FROM expedientes_legacy.tbexpedientesresponsables WHERE idexpediente = 9501) = 0
+     OR (SELECT count(*) FROM expedientes_legacy.tbexpedientessuministradores WHERE idexpediente = 9501) <> 3
+  THEN
+    RAISE EXCEPTION 'La preparación del alta no dejó comerciales, PECAL, responsable y tres empresas en el AM 9501';
+  END IF;
+END $$;

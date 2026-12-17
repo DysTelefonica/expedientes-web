@@ -201,7 +201,7 @@
     <section class="tf-meta" aria-label="Datos de la funcionalidad">
       <dl>
         <dt>Funcionalidad</dt><dd>Alta de expedientes (<span id="featId">EXPWEB-ALTA</span>)</dd>
-        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-alta.json sha256:dc689e2369bc)</span> · checksum <code id="critSum">—</code></dd>
+        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-alta.json sha256:6ec29feee751)</span> · checksum <code id="critSum">—</code></dd>
         <dt>Aplicación en staging</dt><dd><a href="http://localhost:8000/expedientes/nuevo" target="_blank" rel="noopener">Abrir la aplicación con la nueva funcionalidad ↗</a></dd>
       </dl>
     </section>
@@ -252,7 +252,7 @@ const LOGO_B64_TELEFONICA = "iVBORw0KGgoAAAANSUhEUgAAB4AAAAQ4CAYAAADo08FDAAAACXB
 const UAT_META = {
   featureId: "EXPWEB-ALTA",
   featureName: "Alta de expedientes",
-  criteriaVersion: "2026-12-16 (casos-alta.json sha256:dc689e2369bc)",
+  criteriaVersion: "2026-12-16 (casos-alta.json sha256:6ec29feee751)",
   recipient: "",
   audience: "desarrollo",   // "usuario" | "desarrollo"
   // logo_path: undefined,   // descomentar y setear para override externo
@@ -281,10 +281,10 @@ const UAT_DATA = [
     "titulo": "Lo que un derivado copia del padre",
     "pasos": [
       "Con sesión de tramitadora, GET /api/expedientes/alta/propuesta?tipo=lote&padre=9501 y POST /api/expedientes con esa propuesta (sin N.º de pedido ni código de proyecto).",
-      "Consulta con SQL las tablas hijas del lote nuevo.",
+      "Consulta con SQL las tablas hijas del AM 9501 y del lote nuevo, y compara el árbol de empresas por (rol del padre, rol, empresa), no por el orden de inserción.",
       "Ejecuta tests/alta.test.ts."
     ],
-    "esperado": "DADO el AM 9501 con comerciales, PECAL, un responsable y un árbol de tres empresas, CUANDO se da de alta un lote derivado por la API, ENTONCES el lote tiene esas colecciones (responsable normalizado, árbol con sus tres roles) y ninguna fila de hitos, modificados ni anualidades. Resultado esperado: Mismos comerciales y PECAL que el AM; el responsable con EsJefeProyecto «Sí», CorreoSiempre «No» y esPreventa «No»; árbol: «Adjudicatario» (raíz), «Subcontratista» (bajo ella) y «Participación Telefónica» (raíz); cero filas en hitos, modificados y anualidades; las pruebas pasan."
+    "esperado": "DADO el AM 9501 con comerciales, PECAL, un responsable y un árbol de tres empresas, CUANDO se da de alta un lote derivado por la API, ENTONCES el lote tiene esas colecciones (con al menos una fila de comerciales, PECAL y responsable, responsable normalizado, y un árbol con la misma forma: padre, rol y empresa de cada nodo) y ninguna fila de hitos, modificados ni anualidades. Resultado esperado: Mismo número de comerciales, PECAL y responsables que el AM, y distinto de cero; el responsable con EsJefeProyecto «Sí», CorreoSiempre «No» y esPreventa «No»; árbol igual que el del AM por forma y empresas: «Adjudicatario» (raíz), «Participación Telefónica» (raíz) y «Subcontratista» (bajo «Adjudicatario»); cero filas en hitos, modificados y anualidades; las pruebas pasan."
   },
   {
     "id": "AD02",
@@ -297,7 +297,7 @@ const UAT_DATA = [
       "Con sesión de tramitadora, POST /api/expedientes de un Acuerdo Marco.",
       "Consulta TbExpedientes y TbUltimoCambio."
     ],
-    "esperado": "DADO una persona tramitadora, CUANDO da de alta un expediente, ENTONCES FechaCreacion e IDUsuarioCreacion quedan escritos con su id de la Lanzadera y TbUltimoCambio tiene su fila. Resultado esperado: FechaCreacion no nula, IDUsuarioCreacion «900003» y una fila de TbUltimoCambio con ese expediente y el usuario 900003."
+    "esperado": "DADO una persona tramitadora, CUANDO da de alta un expediente, ENTONCES FechaCreacion e IDUsuarioCreacion quedan escritos con su id de la Lanzadera y TbUltimoCambio, que guarda una fila por persona, apunta a ese expediente. Resultado esperado: FechaCreacion no nula, IDUsuarioCreacion «900003» y una única fila de TbUltimoCambio para el usuario 900003 (la tabla guarda una fila por persona), con el expediente recién creado y su fecha de cambio."
   },
   {
     "id": "AD03",
@@ -307,9 +307,10 @@ const UAT_DATA = [
     "area": "Creación",
     "titulo": "La cadena PECAL de la cabecera",
     "pasos": [
-      "Consulta CadenaPecal y Pecal del lote creado en AD01 y del Acuerdo Marco de AD02."
+      "Con sesión de tramitadora, da de alta por la API un Acuerdo Marco nuevo y un lote derivado del AM 9501.",
+      "Consulta CadenaPecal y Pecal del lote y del Acuerdo Marco creados."
     ],
-    "esperado": "DADO un alta con y sin PECAL heredado, CUANDO termina, ENTONCES CadenaPecal y Pecal quedan como los deja ActualizarCadenaPECAL. Resultado esperado: Lote derivado: CadenaPecal con el PECAL del AM y Pecal «Sí». Acuerdo Marco sin padre: CadenaPecal nula y Pecal «No»."
+    "esperado": "DADO un alta con y sin PECAL heredado, CUANDO termina, ENTONCES CadenaPecal y Pecal quedan como los deja ActualizarCadenaPECAL. Resultado esperado: Lote derivado: CadenaPecal con el PECAL del AM 9501 (no vacío) y Pecal «Sí». Acuerdo Marco sin padre: CadenaPecal nula y Pecal «No»."
   },
   {
     "id": "AD04",

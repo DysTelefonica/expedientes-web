@@ -2,16 +2,18 @@ Evidencia del caso AD02 (UAT del alta de expedientes). Base y aplicación desech
 
 == Paso 1: alta de un Acuerdo Marco por la API
 
-$ POST /api/expedientes -> 201
-{"id":158,"estado":"Oferta","avisos":[]}
+$ POST /api/expedientes (AM UAT-AD02) -> 201
+{"id":160,"estado":"Oferta","avisos":[]}
 
-== Paso 2: creación y último cambio
+== Paso 2: creación a nombre de quien da el alta
 
 $ psql -U postgres -d expedientes -c "SELECT fechacreacion IS NOT NULL, idusuariocreacion FROM expedientes_legacy.tbexpedientes
-     WHERE idexpediente = 158"
+     WHERE idexpediente = 160"
 ?column?¦idusuariocreacion
 t¦900003
 
-$ psql -U postgres -d expedientes -c "SELECT idexpediente FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003"
-idexpediente
-158
+== Paso 3: TbUltimoCambio guarda una fila por persona (ultimo-cambio.ts): la de 900003 apunta al alta
+
+$ psql -U postgres -d expedientes -c "SELECT count(*), max(idexpediente), max(fechacambio) IS NOT NULL FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003"
+count¦max¦?column?
+1¦160¦t

@@ -1,33 +1,35 @@
 Evidencia del caso D03 (UAT de la ficha del expediente). Base y aplicación desechables, datos sintéticos.
 
-== Paso 1: tres hitos con descripción de 100 letras «A»
+== Paso 1: se siembra una fila desfasada de la caché del expediente 107
 
-== Paso 2: caché de hitos recortada
+$ psql -U postgres -d expedientes -c "INSERT INTO expedientes_legacy.tbexpedientesconentidades (idexpediente, ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas) VALUES (107, 'DESFASADO', 'DESFASADO', 'DESFASADO', 'AM', 'DESFASADO');"
+INSERT 0 1
 
-$ psql -U postgres -d expedientes -c "SELECT length(cadenahitos) AS largo, (length(cadenahitos) - length(replace(cadenahitos, '|', ''))) + 1 AS elementos, right(cadenahitos, 30) AS final FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 107;"
-largo¦elementos¦final
-144¦2¦AAAAAAAAAAAAAAAAAAA;01/02/2027
+== Paso 2: tres hitos con descripción de 100 letras «A»
 
-== Paso 3: los hitos se guardaron
+== Paso 3: los tres hitos se guardan enteros, sin límite de 255 caracteres entre todos
 
-$ psql -U postgres -d expedientes -c "SELECT count(*) AS hitos FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 107;"
-hitos
-4
+$ psql -U postgres -d expedientes -c "SELECT count(*) AS hitos, count(*) FILTER (WHERE length(descripcion) = 100) AS enteros FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 107;"
+hitos¦enteros
+4¦3
 
-== Paso 4: registro de la aplicación
+== Paso 4: la caché sigue exactamente igual (no se recorta ni se recalcula)
 
-$ grep "Cadena de la caché recortada" <registro de la aplicación>  (sin level, time, pid, hostname ni reqId)
-{"expediente":107,"columna":"cadenahitos","longitud":256,"maximo":255,"msg":"Cadena de la caché recortada al último elemento completo que cabe en la columna"}
-{"expediente":107,"columna":"cadenahitos","longitud":368,"maximo":255,"msg":"Cadena de la caché recortada al último elemento completo que cabe en la columna"}
+$ psql -U postgres -d expedientes -c "SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 107;"
+ejercito¦cadenapecal¦cadenahitos¦tipoparalista¦cadenacontratistas
+DESFASADO¦DESFASADO¦DESFASADO¦AM¦DESFASADO
+
+$ psql -U postgres -d expedientes -c "DELETE FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 107;"
+DELETE 1
 
 == Paso 5: pruebas automáticas
 
-$ node_modules/.bin/vitest run tests/conentidades.test.ts -t 255
+$ node_modules/.bin/vitest run tests/hitos.test.ts -t longitud de descripción
 
  RUN  v5.1.2 <repo>
 
 
  Test Files  1 passed (1)
-      Tests  15 passed | 40 skipped (55)
-   Start at  11:35:00
-   Duration  20.14s (tests 87%, import 12%, transform 1%)
+      Tests  3 passed | 47 skipped (50)
+   Start at  15:55:03
+   Duration  5.06s (import 53%, tests 41%, transform 6%)

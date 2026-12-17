@@ -1,29 +1,38 @@
 Evidencia del caso D02 (UAT de la ficha del expediente). Base y aplicación desechables, datos sintéticos.
 
-== Paso 1: caché de la semilla del expediente 106
+== Paso 1: se siembra una fila desfasada de la caché del expediente 106
 
-$ psql -U postgres -d expedientes -c "SELECT cadenahitos, ejercito FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 106;"
-cadenahitos¦ejercito
-Formación de usuarios;24/12/2026|Revisión crítica de diseño;18/05/2026|Puesta en servicio;09/10/2026¦Ejército del Aire y del Espacio
+$ psql -U postgres -d expedientes -c "INSERT INTO expedientes_legacy.tbexpedientesconentidades (idexpediente, ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas) VALUES (106, 'DESFASADO', 'DESFASADO', 'DESFASADO', 'AM', 'DESFASADO');"
+INSERT 0 1
 
-== Paso 2: se desfasa la caché
+$ psql -U postgres -d expedientes -c "SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 106;"
+ejercito¦cadenapecal¦cadenahitos¦tipoparalista¦cadenacontratistas
+DESFASADO¦DESFASADO¦DESFASADO¦AM¦DESFASADO
 
-$ psql -U postgres -d expedientes -c "UPDATE expedientes_legacy.tbexpedientesconentidades SET cadenahitos = 'MARCA', ejercito = 'MARCA' WHERE idexpediente = 106;"
-UPDATE 1
+== Paso 2: un modificado no toca la caché
 
-== Paso 3: un modificado no toca la caché
+$ psql -U postgres -d expedientes -c "SELECT descripcion FROM expedientes_legacy.tbexpedientesmodificados WHERE idexpediente = 106 AND descripcion = 'D02 UAT';"
+descripcion
+D02 UAT
 
-$ psql -U postgres -d expedientes -c "SELECT cadenahitos, ejercito FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 106;"
-cadenahitos¦ejercito
-MARCA¦MARCA
+$ psql -U postgres -d expedientes -c "SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 106;"
+ejercito¦cadenapecal¦cadenahitos¦tipoparalista¦cadenacontratistas
+DESFASADO¦DESFASADO¦DESFASADO¦AM¦DESFASADO
 
-== Paso 4: un hito recalcula la cadena de hitos y el resto de la caché
+== Paso 3: un hito tampoco toca la caché
 
-$ psql -U postgres -d expedientes -c "SELECT cadenahitos, ejercito FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 106;"
-cadenahitos¦ejercito
-Formación de usuarios;24/12/2026|Revisión crítica de diseño;18/05/2026|Puesta en servicio;09/10/2026|D02 UAT hito;15/01/2027¦Ejército del Aire y del Espacio
+$ psql -U postgres -d expedientes -c "SELECT fechahito FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 106 AND descripcion = 'D02 UAT hito';"
+fechahito
+2027-01-15 00:00:00
 
-== Paso 5: pruebas automáticas
+$ psql -U postgres -d expedientes -c "SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 106;"
+ejercito¦cadenapecal¦cadenahitos¦tipoparalista¦cadenacontratistas
+DESFASADO¦DESFASADO¦DESFASADO¦AM¦DESFASADO
+
+$ psql -U postgres -d expedientes -c "DELETE FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 106;"
+DELETE 1
+
+== Paso 4: pruebas automáticas
 
 $ node_modules/.bin/vitest run tests/hitos.test.ts
 
@@ -31,9 +40,9 @@ $ node_modules/.bin/vitest run tests/hitos.test.ts
 
 
  Test Files  1 passed (1)
-      Tests  54 passed (54)
-   Start at  11:33:40
-   Duration  36.55s (tests 91%, import 8%, transform 1%)
+      Tests  50 passed (50)
+   Start at  15:54:35
+   Duration  10.43s (tests 85%, import 14%, transform 2%)
 
 $ node_modules/.bin/vitest run tests/modificados.test.ts
 
@@ -42,5 +51,5 @@ $ node_modules/.bin/vitest run tests/modificados.test.ts
 
  Test Files  1 passed (1)
       Tests  71 passed (71)
-   Start at  11:34:19
-   Duration  36.49s (tests 90%, import 9%, transform 1%)
+   Start at  15:54:46
+   Duration  13.97s (tests 84%, import 15%, transform 1%)

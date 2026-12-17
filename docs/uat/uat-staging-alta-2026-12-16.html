@@ -201,7 +201,7 @@
     <section class="tf-meta" aria-label="Datos de la funcionalidad">
       <dl>
         <dt>Funcionalidad</dt><dd>Alta de expedientes (<span id="featId">EXPWEB-ALTA</span>)</dd>
-        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-alta.json sha256:dc689e2369bc)</span> · checksum <code id="critSum">—</code></dd>
+        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-alta.json sha256:6ec29feee751)</span> · checksum <code id="critSum">—</code></dd>
         <dt>Aplicación en staging</dt><dd><a href="http://localhost:8000/expedientes/nuevo" target="_blank" rel="noopener">Abrir la aplicación con la nueva funcionalidad ↗</a></dd>
       </dl>
     </section>
@@ -252,7 +252,7 @@ const LOGO_B64_TELEFONICA = "iVBORw0KGgoAAAANSUhEUgAAB4AAAAQ4CAYAAADo08FDAAAACXB
 const UAT_META = {
   featureId: "EXPWEB-ALTA",
   featureName: "Alta de expedientes",
-  criteriaVersion: "2026-12-16 (casos-alta.json sha256:dc689e2369bc)",
+  criteriaVersion: "2026-12-16 (casos-alta.json sha256:6ec29feee751)",
   recipient: "",
   audience: "usuario",   // "usuario" | "desarrollo"
   // logo_path: undefined,   // descomentar y setear para override externo
@@ -406,11 +406,12 @@ const UAT_DATA = [
     "titulo": "Un número de lote ya usado avisa pero no impide el alta",
     "pasos": [
       "Inicia sesión en http://localhost:8000 como tramitadora: correo carla.cervera@ejemplo.test y contraseña Expedientes-dev-2026 (cuenta de pruebas, solo en local).",
-      "Abre http://localhost:8000/expedientes/nuevo?tipo=lote&padre=9501.",
-      "Elige el N.º de lote «02», escribe el nemotécnico «UATALTA_L02B» y el título «Lote UAT AU09», y vacía «N.º de pedido» y «Código de proyecto».",
+      "Crea un Acuerdo Marco propio («AM UAT AU09», código «UAT-AU09») y dale de alta un lote con N.º de lote «05», nemotécnico «UATAU09_05» y título «Lote UAT AU09 existente».",
+      "Abre http://localhost:8000/expedientes/nuevo?tipo=lote&padre=<id del AM creado>.",
+      "Elige el N.º de lote «05», escribe el nemotécnico «UATAU09_05B» y el título «Lote UAT AU09».",
       "Pulsa «Registrar»."
     ],
-    "esperado": "DADO el AM de pruebas con los lotes 01 y 02, CUANDO se da de alta otro lote con el número 02, ENTONCES se crea y se avisa de que el número ya está usado. Resultado esperado: Aparece «Expediente dado de alta» con el aviso «El número ya ha sido usado para el Expediente : UATALTA_L02» y el enlace «Abrir la ficha»."
+    "esperado": "DADO un Acuerdo Marco con un lote de número 05, CUANDO se da de alta otro lote con el número 05, ENTONCES se crea y se avisa de que el número ya está usado. Resultado esperado: Aparece «Expediente dado de alta» con el aviso «El número ya ha sido usado para el Expediente : UATAU09_05» y el enlace «Abrir la ficha»."
   },
   {
     "id": "AU10",
@@ -438,9 +439,9 @@ const UAT_DATA = [
     "pasos": [
       "Inicia sesión como técnico: nuno.ordonez@ejemplo.test con la contraseña de pruebas.",
       "Comprueba la entrada «Alta AM/Lote/Exp» del menú y las barras del buscador; abre http://localhost:8000/expedientes/nuevo.",
-      "Inicia sesión como administradora (marta.iglesias@ejemplo.test), empieza «Ver como Carla» y comprueba de nuevo el menú."
+      "Inicia sesión como administradora (marta.iglesias@ejemplo.test), empieza «Ver como Carla», comprueba de nuevo el menú y abre el buscador (http://localhost:8000/expedientes) para comprobar sus barras."
     ],
-    "esperado": "DADO una persona con perfil técnico, o una administradora en «Ver como», CUANDO mira el menú y el buscador, ENTONCES no puede dar de alta: el menú de alta está deshabilitado y no hay «Alta» ni «Alta Deriv.». Resultado esperado: Técnico: la entrada aparece deshabilitada con «Solo personas tramitadoras», el buscador no muestra «Alta» ni «Alta Deriv.» y /expedientes/nuevo dice «Solo para personas tramitadoras». «Ver como»: la entrada dice «No disponible en «Ver como»»."
+    "esperado": "DADO una persona con perfil técnico, o una administradora en «Ver como», CUANDO mira el menú y el buscador, ENTONCES no puede dar de alta: el menú de alta está deshabilitado y no hay «Alta» ni «Alta Deriv.». Resultado esperado: Técnico: la entrada aparece deshabilitada con «Solo personas tramitadoras», el buscador no muestra «Alta» ni «Alta Deriv.» y /expedientes/nuevo dice «Solo para personas tramitadoras». «Ver como»: la entrada dice «No disponible en «Ver como»» y el buscador tampoco muestra «Alta» ni «Alta Deriv.»."
   }
 ];
 // ===========================================================================

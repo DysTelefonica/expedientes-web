@@ -6,8 +6,8 @@ Casos de aceptación de Expedientes web para su certificación frente al legacy 
 
 | Parte                   | Casos                             | Fuente única                                 | Webs de aceptación                                                                                                                                     | Informe de ejecución                                                                                                                               |
 | ----------------------- | --------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ficha del expediente    | 41 (`U01`–`U34`, `D01`–`D07`)     | [`casos-ficha.json`](casos-ficha.json)       | [`uat-staging-2026-12-16.html`](uat-staging-2026-12-16.html), [`uat-dev-2026-12-16.html`](uat-dev-2026-12-16.html)                                     | [`ejecucion-2026-12-16.md`](ejecucion-2026-12-16.md), [`ejecucion-2026-12-16.html`](ejecucion-2026-12-16.html)                                     |
-| Buscador de expedientes | 35 (`BU01`–`BU29`, `BD01`–`BD06`) | [`casos-busqueda.json`](casos-busqueda.json) | [`uat-staging-busqueda-2026-12-16.html`](uat-staging-busqueda-2026-12-16.html), [`uat-dev-busqueda-2026-12-16.html`](uat-dev-busqueda-2026-12-16.html) | [`ejecucion-busqueda-2026-12-16.md`](ejecucion-busqueda-2026-12-16.md), [`ejecucion-busqueda-2026-12-16.html`](ejecucion-busqueda-2026-12-16.html) |
+| Ficha del expediente    | 41 (`U01`–`U34`, `D01`–`D07`)     | [`casos-ficha.json`](casos-ficha.json)       | [`uat-staging-2026-12-16.html`](uat-staging-2026-12-16.html), [`uat-dev-2026-12-16.html`](uat-dev-2026-12-16.html)                                     | [`ejecucion-2026-12-17.md`](ejecucion-2026-12-17.md), [`ejecucion-2026-12-17.html`](ejecucion-2026-12-17.html)                                     |
+| Buscador de expedientes | 35 (`BU01`–`BU29`, `BD01`–`BD06`) | [`casos-busqueda.json`](casos-busqueda.json) | [`uat-staging-busqueda-2026-12-16.html`](uat-staging-busqueda-2026-12-16.html), [`uat-dev-busqueda-2026-12-16.html`](uat-dev-busqueda-2026-12-16.html) | [`ejecucion-busqueda-2026-12-17.md`](ejecucion-busqueda-2026-12-17.md), [`ejecucion-busqueda-2026-12-17.html`](ejecucion-busqueda-2026-12-17.html) |
 | Alta de expedientes     | 15 (`AU01`–`AU11`, `AD01`–`AD04`) | [`casos-alta.json`](casos-alta.json)         | [`uat-staging-alta-2026-12-16.html`](uat-staging-alta-2026-12-16.html), [`uat-dev-alta-2026-12-16.html`](uat-dev-alta-2026-12-16.html)                 | [`ejecucion-alta-2026-12-17.md`](ejecucion-alta-2026-12-17.md), [`ejecucion-alta-2026-12-17.html`](ejecucion-alta-2026-12-17.html)                 |
 
 ## Contenido
@@ -76,8 +76,8 @@ Al terminar, `pnpm uat` guarda el resultado de cada caso en `uat/.resultados/cas
 Para regenerarlos sin volver a ejecutar la suite, a partir de la tabla del informe Markdown:
 
 ```sh
-node docs/uat/generar-informe.mjs --md docs/uat/ejecucion-2026-12-16.md
-node docs/uat/generar-informe.mjs --parte busqueda --md docs/uat/ejecucion-busqueda-2026-12-16.md
+node docs/uat/generar-informe.mjs --md docs/uat/ejecucion-2026-12-17.md
+node docs/uat/generar-informe.mjs --parte busqueda --md docs/uat/ejecucion-busqueda-2026-12-17.md
 ```
 
 ## Cómo ejecutar los casos a mano (en local)

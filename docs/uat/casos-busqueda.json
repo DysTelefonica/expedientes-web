@@ -135,14 +135,14 @@
     "audiencia": "usuario",
     "origen": "derivado",
     "titulo": "Los criterios se conservan en la dirección del navegador al recargar",
-    "criterio": "DADO que se han aplicado criterios distintos de los iniciales, CUANDO se recarga la página en el navegador, ENTONCES la dirección conserva los parámetros y la pantalla restaura exactamente los mismos criterios y resultados.",
+    "criterio": "DADO que se han aplicado criterios distintos de los iniciales y que dan resultados, CUANDO se recarga la página en el navegador, ENTONCES la dirección conserva los parámetros y la pantalla restaura exactamente los mismos criterios y resultados.",
     "pasos": [
       "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
-      "Selecciona «Estado» = «Ejecución», «PECAL» = «Con PECAL» y escribe «armada» en «Palabra clave» pulsando Enter.",
-      "Comprueba que la dirección contiene los parámetros de búsqueda y recarga la página.",
-      "Comprueba que los controles y el contador «TOT» mantienen exactamente el mismo estado tras la recarga."
+      "Selecciona «Estado» = «Ejecución», «PECAL» = «Con PECAL» y escribe «EXP-2024» en «Palabra clave» pulsando Enter.",
+      "Espera a que la lista se refresque y anota el contador «TOT» (mayor que cero). Comprueba que la dirección contiene los parámetros de búsqueda y recarga la página.",
+      "Espera de nuevo a que la lista se refresque y comprueba que los controles y el contador «TOT» mantienen exactamente el mismo estado tras la recarga."
     ],
-    "esperado": "La dirección refleja los criterios activos (q, estado, pecal) y al recargar la página se mantienen seleccionados los mismos valores y el mismo número de resultados.",
+    "esperado": "La dirección refleja los criterios activos (q, estado, pecal) y, tras refrescarse la lista, al recargar la página se mantienen seleccionados los mismos valores y el mismo número de resultados, mayor que cero.",
     "ref": "src/web/busqueda-criterios.ts (leerCriterios, escribirUrl) · src/web/Busqueda.tsx"
   },
   {
@@ -249,11 +249,11 @@
     "criterio": "DADO una fila seleccionada en el buscador, CUANDO se consulta la franja «Elemento seleccionado», ENTONCES se muestra su ruta jerárquica y resumen; doble clic, Enter y «Detalle» abren su ficha; pulsar Esc limpia la selección.",
     "pasos": [
       "Abre http://localhost:8000/expedientes con sesión de tramitadora.",
-      "Pulsa EXP-2026-0148 en Basados y comprueba en la franja inferior la ruta «EXP-2024-0002 › Lote 14 › Basado EXP-2026-0148» y los botones «Abrir ficha» y «Quitar selección».",
+      "Pulsa EXP-2026-0148 en Basados y comprueba en la franja inferior la ruta «EXP-2024-0002 › Lote NN › Basado EXP-2026-0148» (NN es el número de lote que consta en la ficha del lote: «14» con los datos iniciales y «02» si antes se ha ejecutado U12) y los botones «Abrir ficha» y «Quitar selección».",
       "Pulsa la tecla Escape sobre la fila seleccionada y comprueba que se limpia la selección y vuelven los títulos y filas iniciales.",
       "Vuelve a pulsar EXP-2025-0004 y abre su ficha primero con «Detalle», vuelve atrás, ábrela con doble clic, vuelve atrás y ábrela pulsando Enter sobre la fila."
     ],
-    "esperado": "La franja inferior muestra la ruta completa del elemento seleccionado y su resumen; Escape restaura el estado inicial sin selección; «Detalle», doble clic y Enter navegan a /expedientes/4.",
+    "esperado": "La franja inferior muestra la ruta completa del elemento seleccionado (Acuerdo Marco EXP-2024-0002, lote con el número de su ficha y Basado EXP-2026-0148) y su resumen; Escape restaura el estado inicial sin selección; «Detalle», doble clic y Enter navegan a /expedientes/4.",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (doble clic y Detalle) · src/web/BusquedaSeleccion.tsx · src/web/BusquedaListas.tsx"
   },
   {
@@ -502,32 +502,32 @@
     "area": "Cambiar Tipo y legado",
     "audiencia": "desarrollo",
     "origen": "derivado",
-    "titulo": "Cambiar Tipo escribe las columnas legacy, calcula TIpo según el nuevo padre, refresca la caché y registra TbUltimoCambio",
-    "criterio": "DADO el contrato basado EXP-2026-0103 (hijo del Acuerdo Marco 1), CUANDO se convierte a Basado del lote número 22, ENTONCES TbExpedientes guarda esbasado='Sí', idexpedientepadre=22 y tipo='Contrato Basado de Lote' (corrigiendo el defecto del legacy), TbExpedientesConEntidades se recalcula con ámbito Todo (tipoparalista nulo para Basado) y TbUltimoCambio registra el cambio.",
+    "titulo": "Cambiar Tipo escribe las columnas legacy, calcula TIpo según el nuevo padre, no toca la caché de entidades y registra TbUltimoCambio",
+    "criterio": "DADO el contrato basado EXP-2026-0103 (hijo del Acuerdo Marco 1), CUANDO se convierte a Basado del lote número 22, ENTONCES TbExpedientes guarda esbasado='Sí', idexpedientepadre=22 y tipo='Contrato Basado de Lote' (corrigiendo el defecto del legacy), TbExpedientesConEntidades no se toca (la web ya no la mantiene) y TbUltimoCambio registra el cambio.",
     "pasos": [
-      "Comprueba en SQL el estado previo de idexpediente = 103 en tbexpedientes y desfasa su caché (ejercito='DESFASADO', tipoparalista='AM').",
+      "Comprueba en SQL el estado previo de idexpediente = 103 en tbexpedientes y siembra una fila desfasada en su caché (ejercito='DESFASADO', tipoparalista='AM', y 'DESFASADO' en cadenapecal, cadenahitos y cadenacontratistas).",
       "Invoca POST /api/expedientes/103/cambiar-tipo con { tipo: 'basado', idpadre: 22 } como tramitadora.",
-      "Consulta tbexpedientes (esam, eslote, esbasado, esexpediente, idexpedientepadre, tipo), tbexpedientesconentidades (ejercito, tipoparalista) y tbultimocambio (idusuariocambio = 900003).",
+      "Consulta tbexpedientes (esam, eslote, esbasado, esexpediente, idexpedientepadre, tipo), tbexpedientesconentidades (ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas) y tbultimocambio (idusuariocambio = 900003). Retira la fila sembrada de la caché.",
       "Ejecuta `node_modules/.bin/vitest run tests/cambiar-tipo.test.ts`."
     ],
-    "esperado": "TbExpedientes tiene esam='No', eslote='No', esbasado='Sí', esexpediente='No', idexpedientepadre=22 y tipo='Contrato Basado de Lote'; tbexpedientesconentidades se recalcula (restaura ejercito y deja tipoparalista en NULL); tbultimocambio tiene idexpediente=103 para 900003; todas las pruebas de tests/cambiar-tipo.test.ts pasan.",
-    "ref": "docs/defectos-legacy.md («Al cambiar un basado de un AM a un lote, el texto de TIpo se calcula con el padre anterior») · src/server/cambiar-tipo.ts · tests/cambiar-tipo.test.ts"
+    "esperado": "TbExpedientes tiene esam='No', eslote='No', esbasado='Sí', esexpediente='No', idexpedientepadre=22 y tipo='Contrato Basado de Lote'; la fila de tbexpedientesconentidades sigue exactamente igual (ejercito, cadenapecal, cadenahitos y cadenacontratistas 'DESFASADO' y tipoparalista 'AM'); tbultimocambio tiene idexpediente=103 para 900003; todas las pruebas de tests/cambiar-tipo.test.ts pasan.",
+    "ref": "docs/defectos-legacy.md («Al cambiar un basado de un AM a un lote, el texto de TIpo se calcula con el padre anterior») · docs/estado-mvp.md (Sin caché TbExpedientesConEntidades) · src/server/cambiar-tipo.ts · tests/cambiar-tipo.test.ts"
   },
   {
     "id": "BD04",
     "area": "E2E y legado",
     "audiencia": "desarrollo",
     "origen": "derivado",
-    "titulo": "E2E recorre la familia en BFS con bloqueo, asigna OrdinalE2E, actualiza solo columnas E2E en caché y no toca TbUltimoCambio (límite MVP #42)",
-    "criterio": "DADO una familia de expedientes, CUANDO se enlaza a E2E, ENTONCES recorre toda la familia en BFS bloqueando filas por id, asigna OrdinalE2E consecutivo, inserta en TbE2EEnlaces, actualiza solo las columnas E2E de TbExpedientesConEntidades sin sobrescribir el resto ni escribir en TbUltimoCambio; en el MVP la exportación a E2E/TbE2ECola queda documentada como límite #42.",
+    "titulo": "E2E recorre la familia en BFS con bloqueo, asigna OrdinalE2E, no toca la caché de entidades ni TbUltimoCambio (límite MVP #42)",
+    "criterio": "DADO una familia de expedientes, CUANDO se enlaza a E2E, ENTONCES recorre toda la familia en BFS bloqueando filas por id, asigna OrdinalE2E consecutivo (máximo actual más la posición en la familia), inserta en TbE2EEnlaces y no escribe en TbExpedientesConEntidades ni en TbUltimoCambio; en el MVP la exportación a E2E/TbE2ECola queda documentada como límite #42.",
     "pasos": [
-      "Desfasa una columna no-E2E (ejercito='MARCA_BD04') en tbexpedientesconentidades para el expediente 8 y anota el estado actual de tbultimocambio para 900003.",
+      "Siembra una fila desfasada en tbexpedientesconentidades para el expediente 8 (ejercito='DESFASADO', tipoparalista='AM', y 'DESFASADO' en cadenapecal, cadenahitos y cadenacontratistas), anota el máximo de ordinale2e de tbexpedientes y el estado actual de tbultimocambio para 900003.",
       "Enlaza el expediente 8 mediante POST /api/expedientes/8/e2e como tramitadora.",
-      "Comprueba en SQL las filas activas en tbe2eenlaces para la familia {8, 101, 142}, que ejercito sigue siendo 'MARCA_BD04' en tbexpedientesconentidades y que tbultimocambio no cambió.",
+      "Comprueba en SQL las filas activas en tbe2eenlaces y el ordinale2e de tbexpedientes para la familia {8, 101, 142}, que la fila de la caché sigue igual y que tbultimocambio no cambió. Retira la fila sembrada de la caché.",
       "Desvincula el expediente 8 mediante POST /api/expedientes/8/e2e y ejecuta `node_modules/.bin/vitest run tests/e2e.test.ts`."
     ],
-    "esperado": "Se crean enlaces activos en tbe2eenlaces con ordinale2e correlativo para toda la familia; la caché mantiene ejercito='MARCA_BD04'; tbultimocambio no se modifica; al desvincular se rellena fechabaja e idusuariobaja=900003; todas las pruebas de tests/e2e.test.ts pasan.",
-    "ref": "docs/defectos-legacy.md («El ordinal E2E es MAX(OrdinalE2E)+posición calculado sin bloqueo») · docs/estado-mvp.md (límite #42) · src/server/e2e.ts · tests/e2e.test.ts"
+    "esperado": "Se crean enlaces activos en tbe2eenlaces para toda la familia, con ordinale2e correlativo (máximo anotado + 1, + 2 y + 3, en el orden 8, 101, 142) y el mismo valor en tbexpedientes; la fila de la caché sigue igual; tbultimocambio no se modifica; al desvincular se rellena fechabaja e idusuariobaja=900003, ninguna fila de la familia queda con enlace activo y su ordinale2e vuelve a NULL en tbexpedientes; todas las pruebas de tests/e2e.test.ts pasan.",
+    "ref": "docs/defectos-legacy.md («El ordinal E2E es MAX(OrdinalE2E)+posición calculado sin bloqueo») · docs/estado-mvp.md (límite #42; Sin caché TbExpedientesConEntidades) · src/server/e2e.ts · tests/e2e.test.ts"
   },
   {
     "id": "BD05",
