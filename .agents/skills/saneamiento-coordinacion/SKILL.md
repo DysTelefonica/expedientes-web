@@ -15,6 +15,7 @@ metadata:
 
 - Este repositorio pertenece a la migración de Access a web, que lidera la sesión SANEAMIENTO; ella lleva las fichas de certificación de cada aplicación en el blueprint.
 - A SANEAMIENTO se le consultan solo decisiones; el comportamiento del legacy se investiga por cuenta propia.
+- Además, todo hallazgo sobre el legacy o la migración se le informa para que lo anote, porque coordina el paso de todas las aplicaciones: defectos del legacy, diferencias de resultado, decisiones del propietario, reglas nuevas de las skills y fallos de certificación.
 - Canal: herramienta de mensajes entre sesiones del orquestador, hacia la sesión que indique quien asigna el trabajo; su id no se escribe en el repositorio.
 - Informe a esa persona en español rioplatense (voseo).
 - `docs/roadmap.md` se actualiza en el mismo PR que cambia el estado de una capacidad.
@@ -29,6 +30,7 @@ metadata:
 | Otras aplicaciones o identidad entre aplicaciones (Lanzadera) | Consultar |
 | Reglas del contrato | Consultar |
 | Comportamiento del legacy | Investigar con `legacy-investigar` |
+| Hallazgo (defecto, diferencia, decisión del propietario, regla nueva) | Informar, con ruta:línea y PR o issue |
 
 ## Pasos
 
