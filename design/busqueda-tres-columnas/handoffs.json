@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "03-columnas-con-peso.html",
+  "handoffs": {
+    "03-columnas-con-peso.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-15T16:53:17.153Z",
+      "startedAt": "2026-12-15T16:53:43.853Z",
+      "implementedAt": "2026-12-15T18:55:27.765Z",
+      "note": "Implementado con la sincronía calcada del legacy; acciones que escriben como «Próximamente».",
+      "previewUrl": "http://localhost:8213/expedientes"
+    }
+  }
+}
