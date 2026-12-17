@@ -16,7 +16,9 @@ const TABLAS_WEB = [
 async function tablas(bd: BdTemporal, esquema: string): Promise<string[]> {
   const r = await sql<{ table_name: string }>`
     SELECT table_name FROM information_schema.tables
-    WHERE table_schema = ${esquema} ORDER BY table_name`.execute(bd.db);
+    WHERE table_schema = ${esquema} AND table_name NOT LIKE 'kysely\_migration%' ORDER BY table_name`.execute(
+    bd.db,
+  );
   return r.rows.map((f) => f.table_name);
 }
 

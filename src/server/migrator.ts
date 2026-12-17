@@ -8,10 +8,12 @@ import {
   type MigrationProvider,
   type MigrationResultSet,
   Migrator,
+  NO_MIGRATIONS,
 } from "kysely/migration";
 
 /*
- * Dos cadenas de migraciones con un único registro (`kysely_migration`, nombres 0001…0012):
+ * Dos cadenas de migraciones con un único registro (`expedientes.kysely_migration`, nombres 0001…0012;
+ * antes estaba en `public`, de donde se adopta):
  *  - `migrations/web/`: esquema propio `expedientes`, aditivo. Es lo único que corre en el PostgreSQL común.
  *  - `migrations/replica/`: reproduce `expedientes_legacy` y solo construye bases desechables.
  * La cadena de la réplica incluye también la web, en el orden de siempre, de modo que una base
@@ -38,12 +40,51 @@ async function cargar(...carpetas: string[]): Promise<Record<string, Migration>>
   return todas;
 }
 
+const REGISTRO = "expedientes.kysely_migration";
+/** Registro de la cadena única anterior; solo se lee, la web no crea ni toca nada en `public`. */
+const REGISTRO_ANTIGUO = "public.kysely_migration";
+
+const existeTabla = async <DB>(db: Kysely<DB>, nombre: string) =>
+  (await sql<{ e: boolean }>`SELECT to_regclass(${nombre}) IS NOT NULL AS e`.execute(db)).rows[0]
+    ?.e === true;
+
+/** Nombres registrados: los del registro nuevo y, mientras este no tenga filas, los del antiguo. */
 async function nombresRegistrados<DB>(db: Kysely<DB>): Promise<string[]> {
-  const existe = await sql<{ e: boolean }>`
-    SELECT to_regclass('kysely_migration') IS NOT NULL AS e`.execute(db);
-  if (!existe.rows[0]?.e) return [];
-  const { rows } = await sql<{ name: string }>`SELECT name FROM kysely_migration`.execute(db);
+  if (await existeTabla(db, REGISTRO)) {
+    const { rows } = await sql<{
+      name: string;
+    }>`SELECT name FROM expedientes.kysely_migration`.execute(db);
+    if (rows.length > 0) return rows.map((r) => r.name);
+  }
+  if (!(await existeTabla(db, REGISTRO_ANTIGUO))) return [];
+  const { rows } = await sql<{ name: string }>`SELECT name FROM public.kysely_migration`.execute(
+    db,
+  );
   return rows.map((r) => r.name);
+}
+
+/**
+ * Una base migrada con la cadena única tiene el registro en `public`. Si el registro nuevo está
+ * vacío se copian sus filas con sus marcas de tiempo originales (Kysely ordena por ellas); el
+ * antiguo queda intacto. Las tablas del registro nuevas las crea Kysely.
+ */
+async function adoptarRegistroAntiguo<DB>(
+  db: Kysely<DB>,
+  crearRegistro: CrearRegistro,
+): Promise<void> {
+  if (!(await existeTabla(db, REGISTRO_ANTIGUO))) return;
+  if (await existeTabla(db, REGISTRO)) {
+    const { rows } = await sql<{
+      n: number;
+    }>`SELECT count(*)::int AS n FROM expedientes.kysely_migration`.execute(db);
+    if ((rows[0]?.n ?? 0) > 0) return;
+  }
+  // Con el registro nuevo vacío, migrar hasta NO_MIGRATIONS solo crea las tablas (no hay nada que deshacer).
+  await crearRegistro();
+  await sql`
+    INSERT INTO expedientes.kysely_migration (name, timestamp)
+    SELECT name, timestamp FROM public.kysely_migration
+    WHERE NOT EXISTS (SELECT 1 FROM expedientes.kysely_migration)`.execute(db);
 }
 
 /**
@@ -69,7 +110,9 @@ function proveedorWeb<DB>(db: Kysely<DB>): MigrationProvider {
 
 const proveedorReplica: MigrationProvider = { getMigrations: () => cargar("web", "replica") };
 
-type Previo = () => Promise<Error | undefined>;
+/** Hace que Kysely cree el registro (esquema y tablas) sin ejecutar ninguna migración. */
+type CrearRegistro = () => Promise<void>;
+type Previo = (crearRegistro: CrearRegistro) => Promise<Error | undefined>;
 
 /** Migrator que ejecuta una comprobación previa y no toca nada si esta devuelve un error. */
 class MigratorConPrevio extends Migrator {
@@ -81,7 +124,10 @@ class MigratorConPrevio extends Migrator {
   }
 
   async #si(accion: () => Promise<MigrationResultSet>): Promise<MigrationResultSet> {
-    const error = await this.#previo();
+    const error = await this.#previo(async () => {
+      const r = await super.migrateTo(NO_MIGRATIONS);
+      if (r.error) throw r.error;
+    });
     return error ? { error } : accion();
   }
   override migrateToLatest() {
@@ -100,16 +146,20 @@ class MigratorConPrevio extends Migrator {
 
 /** Cadena web: el esquema `expedientes` es de la web y se crea si falta; no toca `*_legacy`. */
 export function crearMigratorWeb<DB>(db: Kysely<DB>): Migrator {
-  return new MigratorConPrevio({ db, provider: proveedorWeb(db) }, async () => {
-    await sql`CREATE SCHEMA IF NOT EXISTS expedientes`.execute(db);
-    return undefined;
-  });
+  return new MigratorConPrevio(
+    { db, provider: proveedorWeb(db), migrationTableSchema: "expedientes" },
+    async (crearRegistro) => {
+      await sql`CREATE SCHEMA IF NOT EXISTS expedientes`.execute(db);
+      await adoptarRegistroAntiguo(db, crearRegistro);
+      return undefined;
+    },
+  );
 }
 
 /**
  * Comprobación de la cadena de la réplica (falla cerrado): se niega si la base lleva la marca de
  * base común o si `expedientes_legacy` ya tiene tablas y el registro no consta que las creara la
- * migración 0002. Solo lee; no ejecuta DDL.
+ * migración 0002, o si la base solo tiene la cadena web. Solo lee; no ejecuta DDL.
  */
 export async function comprobarBaseDesechable<DB>(db: Kysely<DB>): Promise<Error | undefined> {
   const marca = await sql<{ valor: string | null }>`
@@ -122,10 +172,17 @@ export async function comprobarBaseDesechable<DB>(db: Kysely<DB>): Promise<Error
   const tablas = await sql<{ n: number }>`
     SELECT count(*)::int AS n FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
     WHERE s.nspname = 'expedientes_legacy' AND c.relkind IN ('r', 'p')`.execute(db);
-  const propias = (await nombresRegistrados(db)).includes("0002_expedientes_legacy");
+  const registradas = await nombresRegistrados(db);
+  const propias = registradas.includes("0002_expedientes_legacy");
   if ((tablas.rows[0]?.n ?? 0) > 0 && !propias) {
     return new Error(
       "El esquema expedientes_legacy ya contiene tablas que la réplica no ha creado: las migraciones de la réplica legacy solo construyen bases desechables y no se ejecutan aquí.",
+    );
+  }
+  const web = Object.keys(await cargar("web"));
+  if (!propias && registradas.some((n) => web.includes(n))) {
+    return new Error(
+      "La base se migró solo con la cadena web y la réplica legacy no se puede añadir después: use una base nueva y ejecute `pnpm db:migrate:replica`.",
     );
   }
   return undefined;
@@ -133,7 +190,13 @@ export async function comprobarBaseDesechable<DB>(db: Kysely<DB>): Promise<Error
 
 /** Cadena completa (web y réplica, en el orden de siempre) para bases desechables; falla cerrado. */
 export function crearMigratorReplica<DB>(db: Kysely<DB>): Migrator {
-  return new MigratorConPrevio({ db, provider: proveedorReplica }, () =>
-    comprobarBaseDesechable(db),
+  return new MigratorConPrevio(
+    { db, provider: proveedorReplica, migrationTableSchema: "expedientes" },
+    async (crearRegistro) => {
+      const error = await comprobarBaseDesechable(db);
+      if (error) return error;
+      await adoptarRegistroAntiguo(db, crearRegistro);
+      return undefined;
+    },
   );
 }
