@@ -26,6 +26,8 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://expedientes:${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}@db:5432/expedientes
+      # Base desechable del entorno de pruebas: reproduce la réplica legacy (nunca en el PostgreSQL común).
+      MIGRAR_REPLICA: "1"
       SESSION_SECRET: ${SESSION_SECRET:?define SESSION_SECRET en .env}
       # Obligatorio detras de Nginx Proxy Manager (un salto de proxy).
       TRUST_PROXY: ${TRUST_PROXY:?define TRUST_PROXY en .env (1 detras de NPM)}
