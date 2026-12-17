@@ -69,6 +69,7 @@ El MVP puede escribir en tablas legacy de su base sintética, con estas condicio
 - **Efectos que cruzan a otras aplicaciones:** no se replican en el MVP y quedan pendientes de la convivencia (véase [estado-mvp.md](estado-mvp.md)).
 - **Estructura:** escribir en tablas existentes no cambia `expedientes_legacy`; ninguna de estas escrituras lleva migraciones.
 - **Contra datos reales** hará falta certificarlo: comprobar que el front de Access lee bien lo que escribió la web.
+- **Recorrido de certificación:** el recorrido versionado `scripts/cert/recorrido-escrituras.ts` (véase el README) ejecuta por la API las escrituras de la web contra la base del ensayo y comprueba el estado de las tablas legacy tras cada operación; solo escribe lo que crea, sin ids explícitos en `*_legacy`, y no ejecuta DDL sobre ella.
 
 Primera función compartida: colocar, mover y quitar empresas de un expediente (`tbexpedientessuministradores`, con `tbexpedientes.contratistaprincipal` y las cadenas `cadenacontratistas` y `cadenasubcontratistas` de `tbexpedientesconentidades` en la misma transacción).
 

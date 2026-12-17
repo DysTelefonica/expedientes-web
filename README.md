@@ -68,6 +68,29 @@ Enlazar a E2E / Desvincular de E2E: `GET /api/expedientes/:id/e2e` responde `{en
 
 `/catalogo` es el cuestionario con el que cada persona decide qué funciones del legacy se quedan, se deprecan o no sabe (143 funciones de las 185 del catálogo 2026-011: solo funcionalidad real, las 42 excluidas constan con su motivo en `excluidas`, en `src/server/catalogo/expedientes.json`): guarda cada respuesta al momento (`PUT /api/catalogo/respuestas/:id`) y permite «He terminado»; las personas administradoras ven los recuentos, comentarios y progreso en `/catalogo/resultados` y los exportan a Excel (`GET /api/catalogo/resultados.xlsx`). En «Ver como» no se puede responder.
 
+## Certificación contra el ensayo
+
+`scripts/cert/recorrido-escrituras.ts` es el recorrido con el que SANEAMIENTO certifica las escrituras de la Fase 2 contra la base del ensayo (`a2w_expedientes_webcert`, copia desechable del PostgreSQL común con la marca `expedientes.base_comun`). Ejecuta por la API (`buildApp` e `inject`, la misma aplicación que arranca `src/server/index.ts`) el alta de un AM, de un lote y de un basado derivados, registrar, las siete pestañas de entidades, suministradores, hitos, modificados, cambiar tipo, enlazar y desvincular de E2E y eliminar, y tras cada operación **comprueba** las tablas legacy (filas, `ContratistaPrincipal`, los tres campos de rol de cada empresa, Sí/No nunca nulos, `TbUltimoCambio`, ordinales E2E, identidades sin Max+1 y que lo que ya había no cambia). Imprime una línea `PASA`/`FALLA` por comprobación y `RESULTADO n/n` al final; sale con 0 solo si pasan todas (1 si alguna falla; 2 si no puede empezar).
+
+Reglas del recorrido: `DATABASE_URL` debe llevar `application_name=expedientes-web-cert` (si no, se niega antes de conectar, y no imprime nunca la URL ni la clave); aplica solo la cadena de migraciones web, sin DDL sobre `*_legacy`; crea y elimina solo expedientes propios, marcados con «CERT-<fecha UTC>» en el título, y no borra datos previos. La persona que escribe (perfil Tramitación, con una clave de la ejecución que no se muestra) y las personas «espejo» de los responsables viven en `expedientes.usuarios`; la persona se elige por consulta en `lanzadera_legacy.tbusuariosaplicaciones` (el id más bajo disponible), igual que los responsables, los de calidad y seguridad y los catálogos, y la salida solo muestra ids. Lo prueba `tests/cert-recorrido.test.ts` en una base desechable, nunca contra el servidor del ensayo.
+
+```powershell
+# Carga el fichero de la clave en el entorno sin mostrarla y compone DATABASE_URL (la variable de la clave es la que defina el fichero; aquí, PGPASSWORD).
+Get-Content "$env:USERPROFILE\.a2w\pgensayo.env" | ForEach-Object {
+  if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*) y pnpm (`corepack enable`), luego `pnpm install` y `pnpm dev` (necesita `DATABASE_URL` y `SESSION_SECRET`; migraciones de una base local desechable con `pnpm db:migrate:replica` (construye la réplica de `expedientes_legacy` y el esquema `expedientes`; se niega en una base con tablas legacy que no creó o con la marca de base común, y no se puede añadir después a una base migrada solo con `pnpm db:migrate`, que aplica únicamente el esquema `expedientes` y es lo que corre en el PostgreSQL común); datos con `ALLOW_DEV_SEED=1 pnpm db:seed`). El logging estructurado (ECS JSON en una sola línea para Elasticsearch/Kibana) se configura opcionalmente con `LOG_LEVEL` (`INFO` por defecto; `DEBUG`, `WARN`, `ERROR`, `FATAL`), `SERVICE_NAME` (`expedientes-web`), `SERVICE_ENV` (`dev`/`pro`) y `LOG_SLOW_QUERY_MS` (`200`).
+Las normas de trabajo están en [AGENTS.md](AGENTS.md); el contrato de la base de datos, en [docs/contrato-postgresql.md](docs/contrato-postgresql.md), y lo que existe y por qué, en [docs/estado-mvp.md](docs/estado-mvp.md).
+
+Dónde está cada cosa en el repositorio: [docs/guia-del-codigo.md](docs/guia-del-codigo.md).
+
+Diseños: design/<slug>/, abiertos con el canvas de gentle-design.
+) { Set-Item -Path "env:$($Matches[1])" -Value $Matches[2].Trim('"') }
+}
+$env:DATABASE_URL = "postgres://<usuario>:$([uri]::EscapeDataString($env:PGPASSWORD))@<host>:<puerto>/a2w_expedientes_webcert?application_name=expedientes-web-cert"
+pnpm cert:recorrido
+```
+
+Para S8, el recorrido imprime la franja UTC, el `application_name`, el SHA y el resultado (`RESULTADO n/n`). No sustituye a la UAT ni a Vitest, que siguen siendo la evidencia funcional en sus bases desechables.
+
 Para desarrollar: Node 24 y pnpm (`corepack enable`), luego `pnpm install` y `pnpm dev` (necesita `DATABASE_URL` y `SESSION_SECRET`; migraciones de una base local desechable con `pnpm db:migrate:replica` (construye la réplica de `expedientes_legacy` y el esquema `expedientes`; se niega en una base con tablas legacy que no creó o con la marca de base común, y no se puede añadir después a una base migrada solo con `pnpm db:migrate`, que aplica únicamente el esquema `expedientes` y es lo que corre en el PostgreSQL común); datos con `ALLOW_DEV_SEED=1 pnpm db:seed`). El logging estructurado (ECS JSON en una sola línea para Elasticsearch/Kibana) se configura opcionalmente con `LOG_LEVEL` (`INFO` por defecto; `DEBUG`, `WARN`, `ERROR`, `FATAL`), `SERVICE_NAME` (`expedientes-web`), `SERVICE_ENV` (`dev`/`pro`) y `LOG_SLOW_QUERY_MS` (`200`).
 Las normas de trabajo están en [AGENTS.md](AGENTS.md); el contrato de la base de datos, en [docs/contrato-postgresql.md](docs/contrato-postgresql.md), y lo que existe y por qué, en [docs/estado-mvp.md](docs/estado-mvp.md).
 
