@@ -1,0 +1,13 @@
+Evidencia del caso AD04 (UAT del alta de expedientes). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: prueba de concurrencia del alta
+
+$ node_modules/.bin/vitest run tests/alta.test.ts -t un alta espera
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 20 skipped (21)
+   Start at  12:11:13
+   Duration  6.08s (import 55%, tests 39%, transform 5%)
