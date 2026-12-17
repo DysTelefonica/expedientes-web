@@ -2,7 +2,7 @@
 // `feature-acceptance-uat` (repositorio access2web-blueprint, rama main):
 //
 //   git -C <ruta-del-blueprint> show origin/main:skills/feature-acceptance-uat/assets/uat-acceptance-web.template.html > plantilla.html
-//   node docs/uat/generar.mjs plantilla.html [--parte ficha|busqueda]
+//   node docs/uat/generar.mjs plantilla.html [--parte ficha|busqueda|alta]
 //
 // Por defecto usa `--parte ficha` (escribe `uat-staging-<fecha>.html` y `uat-dev-<fecha>.html`).
 // Para otras partes escribe `uat-staging-<parte>-<fecha>.html` y `uat-dev-<parte>-<fecha>.html`.
@@ -32,6 +32,13 @@ const PARTES = {
     enlace: "http://localhost:8000/expedientes",
     sufijo: "-busqueda",
   },
+  alta: {
+    archivo: "casos-alta.json",
+    funcionalidad: "Alta de expedientes",
+    id: "EXPWEB-ALTA",
+    enlace: "http://localhost:8000/expedientes/nuevo",
+    sufijo: "-alta",
+  },
 };
 
 const carpeta = dirname(fileURLToPath(import.meta.url));
@@ -50,7 +57,7 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const parte = PARTES[parteNombre];
 if (!rutaPlantilla || !parte) {
-  console.error("Uso: node docs/uat/generar.mjs <plantilla.html> [--parte ficha|busqueda]");
+  console.error("Uso: node docs/uat/generar.mjs <plantilla.html> [--parte ficha|busqueda|alta]");
   process.exit(1);
 }
 
