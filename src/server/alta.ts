@@ -181,19 +181,6 @@ function cuerpoDerivado(
   };
 }
 
-/** `TienePECAL` del DTO copiado: el padre tiene PECAL y no es solo «N/A». */
-async function padreTienePecal(trx: Trx, padre: number): Promise<boolean> {
-  const { rows } = await sql<{ pecal: string }>`
-    SELECT DISTINCT p.pecal FROM expedientes_legacy.tbexpedientespecal x
-    JOIN expedientes_legacy.tbpecal p ON p.idpecal = x.idpecal
-    WHERE x.idexpediente = ${padre} ORDER BY p.pecal`.execute(trx);
-  const cadena = rows
-    .map((r) => r.pecal)
-    .filter((v) => v !== "")
-    .join("|");
-  return cadena !== "" && cadena.toLowerCase() !== "n/a";
-}
-
 /** Las colecciones del padre que el DTO copia (`EstablecerDTODeExpediente`, :2152-2190). */
 async function copiarColecciones(trx: Trx, padre: number, nuevo: number): Promise<number> {
   // Cada colección se carga con INNER JOIN a su catálogo y como diccionario por el id del catálogo
@@ -221,17 +208,20 @@ async function copiarColecciones(trx: Trx, padre: number, nuevo: number): Promis
       GROUP BY ${col} ORDER BY min(${sql.ref(`x.${clave}`)})`.execute(trx);
   }
 
-  // Responsables: todas las filas, sin catálogo (`constructor.bas:4129`; diccionario por el id de la
-  // relación). Al insertar, `NormalizarFlagSiNo` (`modResponsableAlta.bas:8-28`, FUNCIONES UTILES.bas
-  // :2854) deja «No» lo nulo o en blanco y el resto recortado.
+  // Responsables: se cargan todas las filas, sin catálogo (`constructor.bas:4129`), pero
+  // `RegistraResponsable` (`ExpedienteOperaciones.cls:1499-1515`) no inserta un `IDUsuario` que ya
+  // está: queda la primera fila de cada persona. Al insertar, `NormalizarFlagSiNo`
+  // (`modResponsableAlta.bas:8-28`, FUNCIONES UTILES.bas:2854) deja «No» lo nulo o en blanco y el
+  // resto recortado.
   const bandera = (c: string) =>
     sql`CASE WHEN btrim(coalesce(${sql.ref(c)}, '')) = '' THEN 'No' ELSE btrim(${sql.ref(c)}) END`;
   await sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables
       (idexpediente, idusuario, esjefeproyecto, correosiempre, espreventa)
     SELECT ${nuevo}, idusuario, ${bandera("esjefeproyecto")}, ${bandera("correosiempre")},
       ${bandera("espreventa")}
-    FROM expedientes_legacy.tbexpedientesresponsables
-    WHERE idexpediente = ${padre} ORDER BY idexpedienteresponsable`.execute(trx);
+    FROM (SELECT DISTINCT ON (idusuario) * FROM expedientes_legacy.tbexpedientesresponsables
+          WHERE idexpediente = ${padre} ORDER BY idusuario, idexpedienteresponsable) r
+    ORDER BY idexpedienteresponsable`.execute(trx);
 
   return copiarArbol(trx, padre, nuevo);
 }
@@ -402,14 +392,16 @@ export function registrarAlta(
     const c = normalizarCabecera(formulario) as Record<string, Valor>;
 
     const reglasPadre = padre ? { esam: padre.esam, eslote: padre.eslote } : null;
-    const tienePecal =
-      idexpedientepadre === null ? false : await padreTienePecal(trx, idexpedientepadre);
+    // `TienePECAL` en un alta es «No»: `MotivoNoOK` lo evalúa sobre el expediente nuevo, sin id, y
+    // `getExpedientePECALES("")` sale sin leer nada (`constructor.bas:4842-4843`), así que la regla
+    // «adjudicado con PECAL requiere Responsable de Calidad» no se aplica en el alta, tampoco con el
+    // PECAL heredado del padre. Se calca el resultado; si es un defecto lo decide el propietario.
     const duplicados = await buscarDuplicados(trx, c);
     const motivo = motivoNoOK(c, {
       inicial: null,
       padre: reglasPadre,
       tieneDpds: false,
-      tienePecal,
+      tienePecal: false,
       duplicados,
     });
     if (motivo !== null) throw new Rechazo(409, motivo);

@@ -189,7 +189,8 @@ async function sembrar(): Promise<void> {
     VALUES (${AM}, 9401), (${AM}, 9401), (${AM}, 9499)`);
   await q(sql`INSERT INTO expedientes_legacy.tbexpedientesresponsables
       (idexpediente, idusuario, esjefeproyecto, correosiempre, espreventa)
-    VALUES (${AM}, ${CARLA.id}, 'Sí', NULL, ' '), (${AM}, ${MARTA_ID.id}, '', 'Sí', 'No')`);
+    VALUES (${AM}, ${CARLA.id}, 'Sí', NULL, ' '), (${AM}, ${MARTA_ID.id}, '', 'Sí', 'No'),
+           (${AM}, ${CARLA.id}, 'No', 'Sí', 'Sí')`);
   await q(sql`INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito)
     VALUES (${AM}, 'Hito AM', '2026-05-01')`);
   await q(sql`INSERT INTO expedientes_legacy.tbexpedientesmodificados (idexpediente, nmodificado)
@@ -462,7 +463,7 @@ describe("alta de un derivado: las colecciones del padre (EstablecerDTODeExpedie
     });
   });
 
-  it("los responsables pasan por NormalizarFlagSiNo", async () => {
+  it("los responsables pasan por NormalizarFlagSiNo y cada persona queda una vez (RegistraResponsable)", async () => {
     const id = await altaLote();
     const { rows } = await sql<Fila>`SELECT idusuario, esjefeproyecto, correosiempre, espreventa
       FROM expedientes_legacy.tbexpedientesresponsables WHERE idexpediente = ${id}
@@ -527,5 +528,148 @@ describe("alta de un derivado: las colecciones del padre (EstablecerDTODeExpedie
     expect(res.json().avisos).toEqual([
       "El número ya ha sido usado para el Expediente : NEM-AM_L02",
     ]);
+  });
+});
+
+describe("suplantación (el resolutor de identidad, como en Registrar)", () => {
+  async function suplantar(modo: "ver" | "actuar") {
+    const headers = await sesionDe(app, MARTA);
+    const inicio = await app.inject({
+      method: "POST",
+      url: "/api/suplantacion",
+      headers,
+      payload: { sujetoId: CARLA.id, motivo: "Revisar un alta", minutos: 30 },
+    });
+    expect(inicio.statusCode, inicio.body).toBe(201);
+    if (modo === "actuar") {
+      const a = await app.inject({
+        method: "POST",
+        url: "/api/suplantacion/actuar",
+        headers,
+        payload: { motivo: "Dar un alta" },
+      });
+      expect(a.statusCode, a.body).toBe(200);
+    }
+    return headers;
+  }
+
+  it("«Ver como» no da de alta: 403 de solo lectura, sin filas ni aviso", async () => {
+    const antes = await total();
+    const res = await alta(AM_NUEVO, await suplantar("ver"));
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error).toMatch(/^Solo lectura/);
+    expect(await total()).toBe(antes);
+    expect(avisos).toEqual([]);
+  });
+
+  it("«Actuar como» sin confirmar da 428; confirmando, crea a nombre del sujeto", async () => {
+    const headers = await suplantar("actuar");
+    const antes = await total();
+    expect((await alta(AM_NUEVO, headers)).statusCode).toBe(428);
+    expect(await total()).toBe(antes);
+    const res = await alta(AM_NUEVO, { ...headers, "x-confirmar-actuar": "1" });
+    expect(res.statusCode, res.body).toBe(201);
+    expect((await cabecera(res.json().id)).idusuariocreacion).toBe(String(CARLA.lanzadera));
+  });
+});
+
+describe("más reglas del alta", () => {
+  it("los mensajes de unicidad de los demás campos", async () => {
+    const casos: [Record<string, string>, string][] = [
+      [{ codexp: "am/9411" }, "El Código corto"],
+      [{ codexplargo: "LARGO-AM" }, "El Código Largo"],
+      [{ nemotecnico: "NEM-AM" }, "El Nemotécnico"],
+      [{ codproyecto: "PROY-AM" }, "El Código de Proyecto"],
+    ];
+    for (const [cambio, mensaje] of casos) {
+      const res = await alta({ ...AM_NUEVO, ...cambio });
+      expect(res.statusCode).toBe(409);
+      expect(res.json()).toEqual({ error: `${mensaje} ya existe en el Expediente ID: ${AM}` });
+    }
+  });
+
+  it("un derivado rechazado no deja filas hijas, último cambio ni aviso", async () => {
+    const { cuerpo } = (await propuesta(`tipo=lote&padre=${AM}`)).json();
+    const res = await alta({ ...cuerpo, tipoAlta: "lote", idexpedientepadre: AM });
+    expect(res.statusCode).toBe(409);
+    const hijos = await sql<{
+      n: string;
+    }>`SELECT count(*) AS n FROM expedientes_legacy.tbexpedientes
+      WHERE idexpedientepadre = ${AM}`.execute(bd.db);
+    expect(Number(hijos.rows[0]?.n)).toBe(2);
+    for (const t of HIJAS) {
+      const { rows } = await sql<{ n: string }>`SELECT count(*) AS n
+        FROM ${sql.table(`expedientes_legacy.${t}`)} x
+        LEFT JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = x.idexpediente
+        WHERE e.idexpediente IS NULL OR e.idexpedientepadre = ${AM}`.execute(bd.db);
+      expect(Number(rows[0]?.n), t).toBe(0);
+    }
+    const ultimo = await sql`SELECT 1 FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
+    expect(ultimo.rows).toHaveLength(0);
+    expect(avisos).toEqual([]);
+  });
+
+  it("un derivado adjudicado de un padre con PECAL y sin Responsable de Calidad se da de alta (TienePECAL es No en el alta)", async () => {
+    const { cuerpo } = (await propuesta(`tipo=lote&padre=${AM}`)).json();
+    const res = await alta({
+      ...cuerpo,
+      tipoAlta: "lote",
+      idexpedientepadre: AM,
+      npedido: "",
+      codproyecto: "",
+      fechaadjudicacion: "2026-11-01",
+      idresponsablecalidad: null,
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    expect(await cabecera(res.json().id)).toMatchObject({ pecal: "Sí", estado: "Adjudicada" });
+  });
+
+  it("un basado del AM por POST: normalización, valores heredados escritos, aviso y creación", async () => {
+    await q(sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsableseguridad = 9401
+      WHERE idexpediente = ${AM}`);
+    const { cuerpo } = (await propuesta(`tipo=basado&padre=${AM}`)).json();
+    const res = await alta({
+      ...cuerpo,
+      tipoAlta: "basado",
+      idexpedientepadre: AM,
+      npedido: "",
+      codproyecto: "",
+      codexp: "CB/1",
+      ordinal: "3",
+      ambito: "HPS",
+      hpsaplica: "No",
+      postagedo: "",
+      aplicatareas4h: "",
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    const id = res.json().id;
+    expect(await cabecera(id)).toMatchObject({
+      ...banderas("No", "No", "Sí", "No"),
+      tipo: "Contrato Basado de AM",
+      tipoinforme: "Basado",
+      ordinal: "03",
+      hpsaplica: "Sí",
+      postagedo: "Sí",
+      aplicatareas4h: null,
+      cods4h: "S4H-AM",
+      idresponsableseguridad: 9401,
+      creada: "2026-12-14 11:00:00",
+    });
+    expect(avisos).toEqual([id]);
+  });
+
+  it("por POST: padre inexistente 404, padre no válido 409 y combo fuera de lista 400, sin filas", async () => {
+    const antes = await total();
+    const inexistente = await alta({ ...AM_NUEVO, tipoAlta: "lote", idexpedientepadre: 8999 });
+    expect(inexistente.statusCode).toBe(404);
+    expect(inexistente.json()).toEqual({ error: MENSAJES_ALTA.padreNoEncontrado });
+    const noValido = await alta({ ...AM_NUEVO, tipoAlta: "basado", idexpedientepadre: IND });
+    expect(noValido.statusCode).toBe(409);
+    expect(noValido.json()).toEqual({ error: MENSAJES_ALTA.padreNoValido });
+    const combo = await alta({ ...AM_NUEVO, idorganocontratacion: 9999 });
+    expect(combo.statusCode).toBe(400);
+    expect(combo.json()).toEqual({ error: "Parámetros no válidos: idorganocontratacion." });
+    expect(await total()).toBe(antes);
+    expect(avisos).toEqual([]);
   });
 });
