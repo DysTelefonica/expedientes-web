@@ -1,0 +1,15 @@
+Evidencia del caso AD03 (UAT del alta de expedientes). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: CadenaPecal y Pecal del lote de AD01, del AM 9501 y del AM de AD02
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, coalesce(cadenapecal, ''), pecal FROM expedientes_legacy.tbexpedientes
+     WHERE idexpediente IN (9501, 157, 158) ORDER BY idexpediente"
+idexpediente¦coalesce¦pecal
+157¦PECAL 2110¦Sí
+158¦¦No
+9501¦¦
+
+$ psql -U postgres -d expedientes -c "SELECT string_agg(DISTINCT p.pecal, '|' ORDER BY p.pecal) FROM expedientes_legacy.tbexpedientespecal x
+     JOIN expedientes_legacy.tbpecal p ON p.idpecal = x.idpecal WHERE x.idexpediente = 9501"
+string_agg
+PECAL 2110

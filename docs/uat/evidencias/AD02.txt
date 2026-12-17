@@ -1,0 +1,17 @@
+Evidencia del caso AD02 (UAT del alta de expedientes). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: alta de un Acuerdo Marco por la API
+
+$ POST /api/expedientes -> 201
+{"id":158,"estado":"Oferta","avisos":[]}
+
+== Paso 2: creación y último cambio
+
+$ psql -U postgres -d expedientes -c "SELECT fechacreacion IS NOT NULL, idusuariocreacion FROM expedientes_legacy.tbexpedientes
+     WHERE idexpediente = 158"
+?column?¦idusuariocreacion
+t¦900003
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003"
+idexpediente
+158

@@ -201,7 +201,7 @@
     <section class="tf-meta" aria-label="Datos de la funcionalidad">
       <dl>
         <dt>Funcionalidad</dt><dd>Buscador de expedientes (<span id="featId">EXPWEB-BUSQUEDA</span>)</dd>
-        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-busqueda.json sha256:2b3ff7ed179f)</span> · checksum <code id="critSum">—</code></dd>
+        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-busqueda.json sha256:4022a3f8a333)</span> · checksum <code id="critSum">—</code></dd>
         <dt>Aplicación en staging</dt><dd><a href="http://localhost:8000/expedientes" target="_blank" rel="noopener">Abrir la aplicación con la nueva funcionalidad ↗</a></dd>
       </dl>
     </section>
@@ -252,7 +252,7 @@ const LOGO_B64_TELEFONICA = "iVBORw0KGgoAAAANSUhEUgAAB4AAAAQ4CAYAAADo08FDAAAACXB
 const UAT_META = {
   featureId: "EXPWEB-BUSQUEDA",
   featureName: "Buscador de expedientes",
-  criteriaVersion: "2026-12-16 (casos-busqueda.json sha256:2b3ff7ed179f)",
+  criteriaVersion: "2026-12-16 (casos-busqueda.json sha256:4022a3f8a333)",
   recipient: "",
   audience: "usuario",   // "usuario" | "desarrollo"
   // logo_path: undefined,   // descomentar y setear para override externo
@@ -283,9 +283,9 @@ const UAT_DATA = [
       "Inicia sesión en http://localhost:8000 como tramitadora: correo carla.cervera@ejemplo.test y contraseña Expedientes-dev-2026 (cuenta de pruebas, solo en local).",
       "Abre el buscador de expedientes: http://localhost:8000/expedientes.",
       "Comprueba las barras de acciones bajo las listas «Acuerdos Marco y los Expedientes individuales», «Lotes» y «Basados».",
-      "Comprueba el aviso de «Alta» y «Alta Deriv.» en Acuerdos Marco y Lotes."
+      "Comprueba «Alta» y «Alta Deriv.» en Acuerdos Marco y Lotes sin ningún expediente pulsado."
     ],
-    "esperado": "DADO una persona con permiso Tramitador, CUANDO abre el buscador de expedientes, ENTONCES ve las tres listas y todas sus barras de acciones, con «Alta» y «Alta Deriv.» marcadas como «Próximamente». Resultado esperado: En Acuerdos Marco y Lotes aparecen siete acciones en orden: «Alta», «Alta Deriv.», «Detalle», «Cambiar Tipo», «Enlazar a E2E» (o «Enlazar E2E» en Lotes), «Eliminar» y «Excel». En Basados aparecen cinco (sin «Alta» ni «Alta Deriv.»). «Alta» y «Alta Deriv.» figuran deshabilitadas con el aviso «Próximamente»."
+    "esperado": "DADO una persona con permiso Tramitador, CUANDO abre el buscador de expedientes, ENTONCES ve las tres listas y todas sus barras de acciones; «Alta» está disponible y «Alta Deriv.» espera a que se pulse un Acuerdo Marco o un lote. Resultado esperado: En Acuerdos Marco y Lotes aparecen siete acciones en orden: «Alta», «Alta Deriv.», «Detalle», «Cambiar Tipo», «Enlazar a E2E» (o «Enlazar E2E» en Lotes), «Eliminar» y «Excel». En Basados aparecen cinco (sin «Alta» ni «Alta Deriv.»). «Alta» está habilitada y «Alta Deriv.» deshabilitada hasta pulsar un Acuerdo Marco o un lote."
   },
   {
     "id": "BU02",

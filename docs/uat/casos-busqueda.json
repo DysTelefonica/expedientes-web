@@ -5,14 +5,14 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "Una persona tramitadora ve las tres listas y todas las acciones",
-    "criterio": "DADO una persona con permiso Tramitador, CUANDO abre el buscador de expedientes, ENTONCES ve las tres listas y todas sus barras de acciones, con «Alta» y «Alta Deriv.» marcadas como «Próximamente».",
+    "criterio": "DADO una persona con permiso Tramitador, CUANDO abre el buscador de expedientes, ENTONCES ve las tres listas y todas sus barras de acciones; «Alta» está disponible y «Alta Deriv.» espera a que se pulse un Acuerdo Marco o un lote.",
     "pasos": [
       "Inicia sesión en http://localhost:8000 como tramitadora: correo carla.cervera@ejemplo.test y contraseña Expedientes-dev-2026 (cuenta de pruebas, solo en local).",
       "Abre el buscador de expedientes: http://localhost:8000/expedientes.",
       "Comprueba las barras de acciones bajo las listas «Acuerdos Marco y los Expedientes individuales», «Lotes» y «Basados».",
-      "Comprueba el aviso de «Alta» y «Alta Deriv.» en Acuerdos Marco y Lotes."
+      "Comprueba «Alta» y «Alta Deriv.» en Acuerdos Marco y Lotes sin ningún expediente pulsado."
     ],
-    "esperado": "En Acuerdos Marco y Lotes aparecen siete acciones en orden: «Alta», «Alta Deriv.», «Detalle», «Cambiar Tipo», «Enlazar a E2E» (o «Enlazar E2E» en Lotes), «Eliminar» y «Excel». En Basados aparecen cinco (sin «Alta» ni «Alta Deriv.»). «Alta» y «Alta Deriv.» figuran deshabilitadas con el aviso «Próximamente».",
+    "esperado": "En Acuerdos Marco y Lotes aparecen siete acciones en orden: «Alta», «Alta Deriv.», «Detalle», «Cambiar Tipo», «Enlazar a E2E» (o «Enlazar E2E» en Lotes), «Eliminar» y «Excel». En Basados aparecen cinco (sin «Alta» ni «Alta Deriv.»). «Alta» está habilitada y «Alta Deriv.» deshabilitada hasta pulsar un Acuerdo Marco o un lote.",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (EsAdministrador y botones por lista) · src/web/busqueda-acciones.ts · docs/roadmap.md (EXP-CAP-003)"
   },
   {
