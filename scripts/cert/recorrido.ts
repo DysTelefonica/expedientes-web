@@ -17,7 +17,7 @@ import {
 } from "./comprobaciones.js";
 import { CORREO_CERT, elegirDatos, prepararPersonas } from "./datos.js";
 import { instantanea, seccionIntactos, seccionSecuencias } from "./garantias.js";
-import { seccionesDeOperaciones } from "./operaciones.js";
+import { seccionesDeOperaciones, seccionPersonas } from "./operaciones.js";
 
 /*
  * Recorrido de certificación de las escrituras de la Fase 2 (SANEAMIENTO, certificación opción (b)):
@@ -194,6 +194,7 @@ export async function ejecutarRecorrido(
       antes,
     };
     info(run, `marca de la ejecución (título de lo que se crea): ${run.marca}`);
+    await seccionPersonas(run);
     await seccionesDeOperaciones(run);
 
     // ── Identidad y lo que ya había ─────────────────────────────────────────────────────────────

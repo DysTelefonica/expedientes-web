@@ -42,8 +42,9 @@ async function baseEnsayo(): Promise<BdTemporal> {
       correousuario varchar(255), usuariored varchar(255), esadministrador varchar(2))`.execute(
     bd.db,
   );
-  await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (correousuario, usuariored, esadministrador)
-    SELECT 'persona' || n || '@ejemplo.test', 'persona' || n, 'No' FROM generate_series(1, 40) n`.execute(
+  await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (id, correousuario, usuariored, esadministrador)
+    SELECT n, 'persona' || n || '@ejemplo.test', 'persona' || n, 'No'
+    FROM (SELECT generate_series(1, 40) AS n UNION ALL SELECT 900000 + generate_series(1, 16)) x(n)`.execute(
     bd.db,
   );
   // Como en el PostgreSQL común: los responsables son personas de la Lanzadera.
@@ -57,9 +58,10 @@ async function baseEnsayo(): Promise<BdTemporal> {
     FOREIGN KEY (idresponsableseguridad) REFERENCES lanzadera_legacy.tbusuariosaplicaciones (id)`.execute(
     bd.db,
   );
+  // Los responsables son ids de la Lanzadera (issue #86): 1..40 y el rango 900001+ de la semilla.
   // La semilla no tiene responsables de seguridad.
   await sql`INSERT INTO expedientes_legacy.tbresponsablesporrol (idresponsableporrol, idusuario, rol)
-    VALUES (100, 12, 'Seguridad')`.execute(bd.db);
+    VALUES (100, 900012, 'Seguridad')`.execute(bd.db);
   const { nombre } = (
     await sql<{ nombre: string }>`SELECT current_database() AS nombre`.execute(bd.db)
   ).rows[0] as { nombre: string };
@@ -188,11 +190,15 @@ describe("recorrido de certificación de las escrituras", () => {
       expect(resultado, `${r.salida}\n${r.errores}`).not.toBeNull();
       expect(resultado?.[1]).toBe(resultado?.[2]);
       expect(Number(resultado?.[2])).toBeGreaterThanOrEqual(120);
+      expect(r.salida).toMatch(
+        /PASA\s+\[personas\] persona de la Lanzadera \d+: .*es distinto del de la Lanzadera/,
+      );
       expect(r.codigo, r.errores).toBe(0);
       // Una línea PASA por comprobación y una sección por operación de S6.
       expect(lineas.filter((l) => l.startsWith("PASA")).length).toBe(Number(resultado?.[2]));
       for (const seccion of [
         "migracion",
+        "personas",
         "alta-am",
         "registrar",
         "entidades",
@@ -263,6 +269,29 @@ describe("recorrido de certificación de las escrituras", () => {
       expect(r.salida).toMatch(/^RESULTADO (\d+)\/(\d+) /m);
       const [, pasan, total] = /^RESULTADO (\d+)\/(\d+) /m.exec(r.salida) ?? [];
       expect(Number(pasan)).toBeLessThan(Number(total));
+      expect(r.codigo).toBe(1);
+    } finally {
+      await bd.cerrar();
+    }
+  }, 600_000);
+
+  it("falla (y sale con 1) si la base guarda el id WEB de una persona en idusuario: el defecto #86 no pasa", async () => {
+    const bd = await baseEnsayo();
+    try {
+      // Reproduce el defecto: el responsable se guarda con su id de `expedientes.usuarios`, no con el de la Lanzadera
+      // (los ids web 1.. existen también en la Lanzadera de la prueba, así que la FK no lo impide).
+      await sql`CREATE FUNCTION public.id_web() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          NEW.idusuario := coalesce((SELECT u.id FROM expedientes.usuarios u WHERE u.id_lanzadera = NEW.idusuario), NEW.idusuario);
+          RETURN NEW;
+        END $$`.execute(bd.db);
+      await sql`CREATE TRIGGER id_web BEFORE INSERT ON expedientes_legacy.tbexpedientesresponsables
+        FOR EACH ROW EXECUTE FUNCTION public.id_web()`.execute(bd.db);
+      const r = ejecutar(conNombre(bd));
+      const fallos = r.salida.split("\n").filter((l) => l.startsWith("FALLA"));
+      expect(
+        fallos.some((l) => l.includes("tbexpedientesresponsables.idusuario = ids de la Lanzadera")),
+      ).toBe(true);
       expect(r.codigo).toBe(1);
     } finally {
       await bd.cerrar();

@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto";
 import { hash } from "@node-rs/argon2";
 import { type Kysely, sql } from "kysely";
 import type { Database } from "../../src/server/db.js";
-import { ajustarIdentidades } from "../../src/server/identidades.js";
 import { type Ctx, Interrumpido, info } from "./comprobaciones.js";
 
 /*
@@ -36,6 +35,8 @@ export type Datos = {
   /** Un suministrador de consorcio propio y dos que no lo son. */
   propio: number;
   ajenos: [number, number];
+  /** Id de la Lanzadera → id de su persona en `expedientes.usuarios` (distinto del primero). */
+  web: Record<number, number>;
 };
 
 const L = "expedientes_legacy";
@@ -173,6 +174,7 @@ export async function elegirDatos(ctx: Pick<Ctx, "db" | "salida">): Promise<Dato
     cadenaPecal: [(await cadena(pecal.slice(0, 1))) as string, await cadena(pecal)],
     propio,
     ajenos: [ajenos[0] as number, ajenos[1] as number],
+    web: {},
   };
   info(
     ctx,
@@ -182,33 +184,44 @@ export async function elegirDatos(ctx: Pick<Ctx, "db" | "salida">): Promise<Dato
 }
 
 /**
- * Lo mínimo que la API no puede hacer, solo en el esquema `expedientes`:
+ * Lo mínimo que la API no puede hacer, solo en el esquema `expedientes`, sin ids explícitos:
  *  - la persona de la web que escribe (perfil Tramitación), con la contraseña de esta ejecución (nunca
- *    se muestra) y mapeada a su persona de la Lanzadera;
- *  - una persona web por cada responsable con el MISMO id que en la Lanzadera: la web valida y guarda
- *    el responsable por `expedientes.usuarios.id` (entidades-ficha.ts `altaResponsable`, catalogo-combos.ts
- *    `porRol`) y la FK de la base común lo exige de la Lanzadera, así que solo coinciden si los ids coinciden.
- *    Es el único `INSERT` con id explícito del recorrido y no toca `*_legacy`; si la fila ya existe
- *    (mismo id o correo) se respeta tal cual.
- * Devuelve la contraseña de la persona que escribe.
+ *    se muestra) y mapeada a su persona de la Lanzadera (`id_lanzadera`);
+ *  - una persona web por cada responsable, de calidad o de seguridad, con su `id_lanzadera` y un id
+ *    de identidad PROPIO (se reutiliza la que ya exista para esa persona). Las columnas legacy guardan el
+ *    id de la Lanzadera (issue #86); para que ninguna comprobación pase por coincidencia, el id web de
+ *    estas personas nunca es el de la Lanzadera: si la identidad lo asigna igual, se descarta esa fila
+ *    (la creó esta ejecución) y se crea otra.
+ * Rellena `datos.web` (id de la Lanzadera → id web) y devuelve la contraseña de quien escribe.
  */
 export async function prepararPersonas(db: Kysely<Database>, datos: Datos): Promise<string> {
   const password = randomBytes(24).toString("hex");
   const hashPassword = await hash(password);
-  const espejos = new Set(
+  const hashAjeno = await hash(randomBytes(24).toString("hex"));
+  const personas = new Set(
     [...datos.responsables, datos.calidad, datos.seguridad].filter((x): x is number => x !== null),
   );
-  const hashAjeno = await hash(randomBytes(24).toString("hex"));
-  for (const id of espejos) {
-    await sql`INSERT INTO expedientes.usuarios
-        (id, email, nombre, cargo, perfil, es_admin, password_hash)
-      OVERRIDING SYSTEM VALUE
-      VALUES (${id}, ${`cert-persona-${id}@ejemplo.test`}, ${`Persona de certificación ${id}`},
-        'Certificación', 'Consulta', false, ${hashAjeno})
-      ON CONFLICT DO NOTHING`.execute(db);
+  for (const lanzadera of personas) {
+    const previa = await sql<{ id: number }>`SELECT id FROM expedientes.usuarios
+      WHERE id_lanzadera = ${lanzadera}`.execute(db);
+    let id = previa.rows[0]?.id;
+    for (let intento = 0; id === undefined && intento < 5; intento++) {
+      const nueva = (
+        await sql<{ id: number }>`INSERT INTO expedientes.usuarios
+            (email, nombre, cargo, perfil, es_admin, password_hash, id_lanzadera)
+          VALUES (${`cert-persona-${lanzadera}@ejemplo.test`}, ${`Persona de certificación ${lanzadera}`},
+            'Certificación', 'Consulta', false, ${hashAjeno}, ${lanzadera})
+          ON CONFLICT (email) DO UPDATE SET id_lanzadera = EXCLUDED.id_lanzadera
+          RETURNING id`.execute(db)
+      ).rows[0]?.id;
+      if (nueva === lanzadera) {
+        await sql`DELETE FROM expedientes.usuarios WHERE id = ${nueva}`.execute(db);
+      } else id = nueva;
+    }
+    if (id === undefined)
+      throw new Interrumpido("No se pudo crear la persona web de un responsable");
+    datos.web[lanzadera] = id;
   }
-  // Las secuencias de `expedientes` por encima de los ids explícitos (herramienta del proyecto).
-  await ajustarIdentidades(db, "expedientes");
   await sql`INSERT INTO expedientes.usuarios
       (email, nombre, cargo, perfil, es_admin, password_hash, id_lanzadera, usuario_red)
     VALUES (${CORREO_CERT}, 'Persona de certificación', 'Certificación', 'Tramitación', false,

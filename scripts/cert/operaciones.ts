@@ -106,6 +106,81 @@ const enVentana = (v: unknown, desde: string, hasta: string): unknown =>
 
 const URL_EXP = (id: number) => `/api/expedientes/${id}`;
 
+// ── Personas: ids de la Lanzadera ───────────────────────────────────────────────────────────────
+
+/** Antes de escribir: cada persona elegida existe en la Lanzadera y su id web es DISTINTO del suyo. */
+export async function seccionPersonas(run: Run): Promise<void> {
+  const S = "personas";
+  const d = run.datos;
+  const todas = [
+    ...new Set([...d.responsables, d.calidad, d.seguridad].filter((x): x is number => x !== null)),
+  ];
+  for (const l of todas) {
+    const { rows } = await sql<{ n: number }>`SELECT count(*)::int AS n
+      FROM lanzadera_legacy.tbusuariosaplicaciones WHERE id = ${l}`.execute(run.db);
+    const web = d.web[l];
+    comprobar(
+      run,
+      S,
+      `persona de la Lanzadera ${l}: existe en TbUsuariosAplicaciones y su id web (${web}) es distinto del de la Lanzadera`,
+      rows[0]?.n === 1 && web !== undefined && web !== l,
+      `en Lanzadera: ${rows[0]?.n}, id web ${web}`,
+    );
+  }
+}
+
+/**
+ * Issue #86: las columnas legacy de personas guardan el id de la Lanzadera, nunca el id web. Comprueba, con
+ * ids web distintos de los de la Lanzadera (ver `seccionPersonas`), que lo escrito en
+ * tbexpedientesresponsables.idusuario, idresponsablecalidad e idresponsableseguridad son exactamente los
+ * ids de la Lanzadera de las personas elegidas y existen en TbUsuariosAplicaciones.
+ */
+async function comprobarPersonas(
+  run: Run,
+  S: string,
+  id: number,
+  responsables: number[],
+  conCalidadYSeguridad: boolean,
+): Promise<void> {
+  const d = run.datos;
+  const { rows } = await sql<{ id: number; existe: boolean }>`SELECT r.idusuario AS id,
+      EXISTS (SELECT 1 FROM lanzadera_legacy.tbusuariosaplicaciones l WHERE l.id = r.idusuario) AS existe
+    FROM expedientes_legacy.tbexpedientesresponsables r
+    WHERE r.idexpediente = ${id} ORDER BY r.idusuario`.execute(run.db);
+  comprobar(
+    run,
+    S,
+    `tbexpedientesresponsables.idusuario = ids de la Lanzadera ${responsables.join(",") || "(ninguno)"}, existen en TbUsuariosAplicaciones y no son sus ids web`,
+    JSON.stringify(rows.map((r) => r.id)) ===
+      JSON.stringify([...responsables].sort((a, b) => a - b)) && rows.every((r) => r.existe),
+    JSON.stringify(rows),
+  );
+  const c = await cabecera(run.db, id);
+  const esperado = conCalidadYSeguridad
+    ? { calidad: d.calidad, seguridad: d.seguridad }
+    : { calidad: null, seguridad: null };
+  const comprobables = [c?.idresponsablecalidad, c?.idresponsableseguridad].filter(
+    (v): v is number => typeof v === "number",
+  );
+  const existen = comprobables.length
+    ? Number(
+        (
+          await sql<{ n: string }>`SELECT count(*) AS n FROM lanzadera_legacy.tbusuariosaplicaciones
+            WHERE id = ANY(${comprobables}::int[])`.execute(run.db)
+        ).rows[0]?.n,
+      ) === comprobables.length
+    : true;
+  comprobar(
+    run,
+    S,
+    `TbExpedientes.IDResponsableCalidad/IDResponsableSeguridad = ids de la Lanzadera (${esperado.calidad ?? "-"}/${esperado.seguridad ?? "-"}) y existen en TbUsuariosAplicaciones`,
+    (c?.idresponsablecalidad ?? null) === esperado.calidad &&
+      (c?.idresponsableseguridad ?? null) === esperado.seguridad &&
+      existen,
+    JSON.stringify({ calidad: c?.idresponsablecalidad, seguridad: c?.idresponsableseguridad }),
+  );
+}
+
 // ── Alta AM ──────────────────────────────────────────────────────────────────────────────────────
 
 type Alta = { id: number; cuerpo: Cuerpo };
@@ -221,6 +296,17 @@ async function registrar(run: Run, am: Alta): Promise<void> {
     observaciones: `${run.marca} registrar`,
     fechapreoferta: `${Y - 1}-01-10`,
   };
+  // Los combos devuelven ids de la Lanzadera (issue #86): ahí están las personas elegidas.
+  const combos = cuerpoDe(await peticion(run, "GET", `${url}/edicion`));
+  const idsCombo = (lista: unknown) => ((lista ?? []) as { id: number }[]).map((o) => o.id);
+  comprobar(
+    run,
+    S,
+    "GET edicion: los combos de calidad y seguridad ofrecen a las personas elegidas por su id de la Lanzadera",
+    (d.calidad === null || idsCombo(combos.calidad).includes(d.calidad)) &&
+      (d.seguridad === null || idsCombo(combos.seguridad).includes(d.seguridad)),
+    JSON.stringify({ calidad: idsCombo(combos.calidad), seguridad: idsCombo(combos.seguridad) }),
+  );
   const r1 = await ejecutar(
     run,
     S,
@@ -230,6 +316,7 @@ async function registrar(run: Run, am: Alta): Promise<void> {
     200,
     "registra",
   );
+  await comprobarPersonas(run, S, am.id, [], true);
   comprobarFila(run, S, "respuesta: estado «PreOferta»", cuerpoDe(r1), { estado: "PreOferta" });
   comprobarFila(
     run,
@@ -532,6 +619,15 @@ async function entidades(run: Run, id: number): Promise<void> {
   // Responsables: la web los valida por `expedientes.usuarios.id` (ver datos.ts); banderas siempre «Sí»/«No».
   const [r1, r2] = d.responsables;
   const resp = `${url}/responsables`;
+  const opciones = cuerpoDe(await peticion(run, "GET", `${url}/entidades/opciones`));
+  const ofrecidos = ((opciones.usuarios ?? []) as { id: number }[]).map((o) => o.id);
+  comprobar(
+    run,
+    S,
+    "GET entidades/opciones: ofrece a los responsables elegidos por su id de la Lanzadera",
+    r1 !== undefined && r2 !== undefined && ofrecidos.includes(r1) && ofrecidos.includes(r2),
+    `ofrecidos ${JSON.stringify(ofrecidos)}`,
+  );
   const leer = () =>
     filas(
       run.db,
@@ -567,6 +663,7 @@ async function entidades(run: Run, id: number): Promise<void> {
       { idusuario: r2, espreventa: NO, esjefeproyecto: NO, correosiempre: NO },
     ],
   );
+  await comprobarPersonas(run, S, id, [r1, r2], true);
   const rel2 = await relacionDe(
     run.db,
     "tbexpedientesresponsables",
@@ -606,6 +703,7 @@ async function entidades(run: Run, id: number): Promise<void> {
   comprobarIgual(run, S, "tbexpedientesresponsables: queda la primera persona", await leer(), [
     { idusuario: r1, espreventa: NO, esjefeproyecto: SI, correosiempre: SI },
   ]);
+  await comprobarPersonas(run, S, id, [r1], true);
   await comprobarSiNo(
     run,
     S,
@@ -1221,6 +1319,7 @@ async function altaDerivado(run: Run, e: Derivado): Promise<number> {
     ),
     [{ idusuario: d.responsables[0], espreventa: NO, esjefeproyecto: SI, correosiempre: SI }],
   );
+  await comprobarPersonas(run, S, id, [d.responsables[0]], true);
   const arbol = await arbolDe(run.db, id);
   comprobarIgual(
     run,
@@ -1369,6 +1468,7 @@ async function individual(run: Run): Promise<number> {
     ],
     [1, 1, 1, 1],
   );
+  await comprobarPersonas(run, S, id, [d.responsables[0]], false);
   return id;
 }
 
