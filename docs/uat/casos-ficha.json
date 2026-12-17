@@ -648,10 +648,11 @@
     "pasos": [
       "En la web, como tramitadora, registra un cambio (por ejemplo, Observaciones «UAT D05» en http://localhost:8000/expedientes/111) y provoca un rechazo (por ejemplo, borra el título de http://localhost:8000/expedientes/111 y pulsa «Registrar»).",
       "Comprueba que lo confirmado quedó guardado y que el rechazo no cambió el título: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT observaciones, titulo <> '' AS con_titulo FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 111;\"",
+      "Revisa el registro de la aplicación: docker compose logs app | grep \"Aviso a E2E sin enviar\"",
       "Comprueba que el adaptador del MVP no escribe el hash: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE hashactual IS NOT NULL;\"",
-      "Ejecuta: node_modules/.bin/vitest run tests/registrar.test.ts -t \"el aviso a E2E\""
+      "Ejecuta: node_modules/.bin/vitest run tests/registrar.test.ts -t \"el aviso a E2E\" y node_modules/.bin/vitest run tests/log-avisos-no-fatales.test.ts"
     ],
-    "esperado": "Paso 2: observaciones «UAT D05» y con_titulo = t (el rechazo no cambió nada). Paso 3: count = 0 (el adaptador del MVP no escribe HashActual: no vale contra datos reales). Pruebas: pasan todas las seleccionadas, entre ellas «se avisa una vez, con los datos ya confirmados», «si el aviso falla, el guardado se mantiene, no es fatal y se registra el último cambio» y «no se avisa si no había cambios ni si se rechaza».",
+    "esperado": "Paso 2: observaciones «UAT D05» y con_titulo = t (el rechazo no cambió nada). Paso 3: el registro contiene una línea JSON (ECS) por cada escritura confirmada, con «\"message\":\"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)\"» y «\"details\":{\"expediente\":111}», y ninguna por el rechazo. Paso 4: count = 0 (el adaptador del MVP no escribe HashActual: no vale contra datos reales). Pruebas: pasan todas las seleccionadas, entre ellas «se avisa una vez, con los datos ya confirmados», «si el aviso falla, el guardado se mantiene, no es fatal y se registra el último cambio» y «no se avisa si no había cambios ni si se rechaza»; y, en tests/log-avisos-no-fatales.test.ts, que un fallo del aviso a E2E o del último cambio deja su línea de error en el registro (issue #81).",
     "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:577-583 (NotifyChange, On Error Resume Next) · 00_EXPEDIENTES src/modules/modNotifyChangeE2E.bas:50-135 · src/server/notificar-e2e.ts · issue #42 · tests/registrar.test.ts «el aviso a E2E tras confirmar»"
   },
   {

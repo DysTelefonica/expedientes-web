@@ -201,7 +201,7 @@
     <section class="tf-meta" aria-label="Datos de la funcionalidad">
       <dl>
         <dt>Funcionalidad</dt><dd>Ficha del expediente (<span id="featId">EXPWEB-FICHA</span>)</dd>
-        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-ficha.json sha256:b3aa95c14936)</span> · checksum <code id="critSum">—</code></dd>
+        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-ficha.json sha256:a5f887f7f5e7)</span> · checksum <code id="critSum">—</code></dd>
         <dt>Aplicación en staging</dt><dd><a href="http://localhost:8000" target="_blank" rel="noopener">Abrir la aplicación con la nueva funcionalidad ↗</a></dd>
       </dl>
     </section>
@@ -252,7 +252,7 @@ const LOGO_B64_TELEFONICA = "iVBORw0KGgoAAAANSUhEUgAAB4AAAAQ4CAYAAADo08FDAAAACXB
 const UAT_META = {
   featureId: "EXPWEB-FICHA",
   featureName: "Ficha del expediente",
-  criteriaVersion: "2026-12-16 (casos-ficha.json sha256:b3aa95c14936)",
+  criteriaVersion: "2026-12-16 (casos-ficha.json sha256:a5f887f7f5e7)",
   recipient: "",
   audience: "desarrollo",   // "usuario" | "desarrollo"
   // logo_path: undefined,   // descomentar y setear para override externo
@@ -350,10 +350,11 @@ const UAT_DATA = [
     "pasos": [
       "En la web, como tramitadora, registra un cambio (por ejemplo, Observaciones «UAT D05» en http://localhost:8000/expedientes/111) y provoca un rechazo (por ejemplo, borra el título de http://localhost:8000/expedientes/111 y pulsa «Registrar»).",
       "Comprueba que lo confirmado quedó guardado y que el rechazo no cambió el título: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT observaciones, titulo <> '' AS con_titulo FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 111;\"",
+      "Revisa el registro de la aplicación: docker compose logs app | grep \"Aviso a E2E sin enviar\"",
       "Comprueba que el adaptador del MVP no escribe el hash: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE hashactual IS NOT NULL;\"",
-      "Ejecuta: node_modules/.bin/vitest run tests/registrar.test.ts -t \"el aviso a E2E\""
+      "Ejecuta: node_modules/.bin/vitest run tests/registrar.test.ts -t \"el aviso a E2E\" y node_modules/.bin/vitest run tests/log-avisos-no-fatales.test.ts"
     ],
-    "esperado": "DADO una escritura de la ficha, CUANDO se confirma, ENTONCES se avisa una vez a E2E por el puerto y un fallo del aviso no deshace lo guardado; una escritura rechazada no avisa. Resultado esperado: Paso 2: observaciones «UAT D05» y con_titulo = t (el rechazo no cambió nada). Paso 3: count = 0 (el adaptador del MVP no escribe HashActual: no vale contra datos reales). Pruebas: pasan todas las seleccionadas, entre ellas «se avisa una vez, con los datos ya confirmados», «si el aviso falla, el guardado se mantiene, no es fatal y se registra el último cambio» y «no se avisa si no había cambios ni si se rechaza»."
+    "esperado": "DADO una escritura de la ficha, CUANDO se confirma, ENTONCES se avisa una vez a E2E por el puerto y un fallo del aviso no deshace lo guardado; una escritura rechazada no avisa. Resultado esperado: Paso 2: observaciones «UAT D05» y con_titulo = t (el rechazo no cambió nada). Paso 3: el registro contiene una línea JSON (ECS) por cada escritura confirmada, con «\"message\":\"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)\"» y «\"details\":{\"expediente\":111}», y ninguna por el rechazo. Paso 4: count = 0 (el adaptador del MVP no escribe HashActual: no vale contra datos reales). Pruebas: pasan todas las seleccionadas, entre ellas «se avisa una vez, con los datos ya confirmados», «si el aviso falla, el guardado se mantiene, no es fatal y se registra el último cambio» y «no se avisa si no había cambios ni si se rechaza»; y, en tests/log-avisos-no-fatales.test.ts, que un fallo del aviso a E2E o del último cambio deja su línea de error en el registro (issue #81)."
   },
   {
     "id": "D06",
