@@ -10,13 +10,22 @@ La migración es progresiva sobre ese backend PostgreSQL común (decisión del p
 
 ## `expedientes_legacy`
 
-El esquema `expedientes_legacy` de este repositorio refleja el backend de Expedientes tras el saneamiento (migración `src/server/migrations/0002_expedientes_legacy.ts`). Su forma está certificada por el ensayo de cada aplicación (D1). Es **territorio compartido**: el legacy sigue escribiendo en él.
+El esquema `expedientes_legacy` de este repositorio refleja el backend de Expedientes tras el saneamiento (migración `src/server/migrations/replica/0002_expedientes_legacy.ts`). Su forma está certificada por el ensayo de cada aplicación (D1). Es **territorio compartido**: el legacy sigue escribiendo en él.
 
 La migración `0007_replica_ultimocambio_e2e.ts` completa la réplica con `TbUltimoCambio`, `TbE2EEnlaces` y `TbE2ECola`, que ya existen en el backend de Expedientes: SANEAMIENTO autorizó crearlas, con el DDL de a2w_expedientes (ensayo certificado), `pg_dump -s` del 2026-12-15, copiado literalmente.
 
 La migración `0008_replica_confmostrarestado.ts` añade `TbConfMostrarEstado` (la preferencia «Mostrar estado» por persona, clave `UsuarioRed`): SANEAMIENTO la autorizó con las mismas condiciones que la 0007, con el DDL de a2w_expedientes (ensayo certificado), `pg_dump -s` del 2026-12-15, copiado literalmente; `mostrarestado` no tiene valor por defecto y el «Sí» lo pone el código.
 
 La migración `0011_alinear_replica_ensayo.ts` alinea la réplica con el DDL de a2w_expedientes (ensayo certificado), `pg_dump -s` del 2026-12-15, solo en lo evidente: `tbexpedientes.hashactual` y `hashultimaexportacion` pasan de `varchar(64)` a `varchar(255)`, los nombres de las claves primarias (`tb…_primarykey`) y de dos índices de `tbresponsablesporrol`, y los índices que faltaban y no cambian el comportamiento (los no únicos y los únicos sobre las mismas columnas que la clave primaria). Impacto en el legacy: ninguno.
+
+### Migraciones: la web y la réplica (regla de SANEAMIENTO, 2026-12-17)
+
+En el PostgreSQL común los esquemas `*_legacy` son de saneamiento: **la web nunca ejecuta DDL sobre ellos** (ni `CREATE`, ni claves foráneas, ni índices, ni tipos, ni `DROP IDENTITY`). Cualquier cambio que la web necesite en `*_legacy` se pide a SANEAMIENTO y viaja como script PS 5.1 del backend legacy (regla (c)). Por eso las migraciones están en dos carpetas:
+
+- `src/server/migrations/web/` (0003–0006 y 0009): esquema propio `expedientes`, solo aditivas. Es lo que corre en todas partes con `pnpm db:migrate` (y con la entrada del contenedor, salvo que se pida la réplica).
+- `src/server/migrations/replica/` (0001–0002, 0007–0008 y 0010–0012): reproducen `expedientes_legacy` según el ensayo y **solo construyen bases desechables** (Vitest, UAT, base local de `docker compose`), con `pnpm db:migrate:replica` o `MIGRAR_REPLICA=1`. La comparación automática con a2w_expedientes queda como comprobación de CI o de release.
+
+Ambas cadenas comparten el registro `expedientes.kysely_migration` (y su tabla de cerrojo), dentro del esquema `expedientes`: la web no crea nada en `public`. Los nombres no cambian (`0001`…`0012`). Una base migrada con la cadena única, con el registro antiguo en `public.kysely_migration`, se reconoce sin repetir nada: si el registro nuevo está vacío se copian sus filas con sus marcas de tiempo y el antiguo se deja intacto (solo se lee); la cadena web ignora, como historial inerte, las migraciones de la réplica que consten en el registro y nunca las ejecuta ni las deshace. La cadena de la réplica aplica las doce en el orden de siempre y falla cerrado: **antes de ejecutar nada** se niega, con un error y salida distinta de cero, si `expedientes_legacy` ya tiene tablas y el registro no consta que las creara la migración 0002, o si la base lleva la marca de base común. La marca es el ajuste de base de datos `expedientes.base_comun`, que fija SANEAMIENTO con `ALTER DATABASE <base> SET expedientes.base_comun = 'on'` (ya puesta en a2w_expedientes y en a2w_expedientes_webcert); se lee con `current_setting('expedientes.base_comun', true)` y solo vale exactamente `'on'`. Es una protección más, no la única: la comprobación de tablas que no creó la cadena se mantiene. Una base copiada con `TEMPLATE` no hereda los `SET` de base de datos, así que la copia no lleva la marca. Una base migrada solo con la cadena web tampoco admite después la réplica (se niega con un error explícito): las bases locales desechables se crean con `pnpm db:migrate:replica`. `tests/migrador-base-comun.test.ts` lo comprueba.
 
 ### Nunca en `expedientes_legacy`
 

@@ -18,6 +18,8 @@ services:
     environment:
       DATABASE_URL: postgres://expedientes:expedientes@db:5432/expedientes
       SESSION_SECRET: secreto-local-solo-para-desarrollo-0123456789
+      # Base local desechable: la entrada construye también la réplica de expedientes_legacy.
+      MIGRAR_REPLICA: "1"
     ports:
       - "8000:8000"
     depends_on:

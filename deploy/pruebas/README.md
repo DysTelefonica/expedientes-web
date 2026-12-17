@@ -44,6 +44,8 @@ Abre `https://<subdominio>/api/healthz` en el navegador: devuelve `{"status":"ok
 
 ## Reiniciar los datos
 
+Antes del primer reinicio tras el cambio que separa las migraciones de la web y de la réplica legacy, descargue de nuevo `compose.yml` de `deploy/pruebas/`: su servicio `app` debe llevar `MIGRAR_REPLICA: "1"`. Sin esa variable, la base nueva solo recibe las migraciones de la web, se queda sin tablas legacy y la siembra falla.
+
 ```powershell
 .\reiniciar-datos.ps1
 ```
