@@ -22,6 +22,8 @@ metadata:
 - Ejecución automática con Playwright: suite en `uat/`, comando `pnpm uat`, fuera de la CI, en serie, con base de datos desechable sembrada y `docs/uat/preparacion-<parte>.sql`.
 - Evidencias en `docs/uat/evidencias/<id>-<n>-<paso>.png` (y `<id>.txt` para los casos de desarrollo). Solo datos sintéticos: nada real, ni nombres de máquina ni correos.
 - Un caso que falla frente a la regla del legacy queda en FALLA y se informa. Nunca se debilita una aserción para que pase.
+- Una parte nueva se registra en cinco sitios fijos: `PARTES` de `docs/uat/generar.mjs`, la lista de `casos-*.json` de `uat/ayudas.ts`, el texto de `Registro` en `uat/desarrollo.ts`, las partes y su prefijo de id en `uat/informe-html.ts`, y su preparación. Esa preparación no puede cambiar lo que ven las demás partes (totales, listas): si lo hace, se aplica en el `beforeAll` de sus suites (`aplicarPreparacion`), que van después de las demás, y no en `uat/global-setup.ts`.
+- Un caso que falla no se atribuye a la rama sin pasar la misma UAT sobre `origin/main` (copia temporal con `git worktree add`). Caso frágil conocido: BU09 (lee el total antes de que la lista se refresque).
 - Añadir o cambiar la suite toca dependencias: verificador independiente y review nativa antes del merge.
 
 ## Decisiones
