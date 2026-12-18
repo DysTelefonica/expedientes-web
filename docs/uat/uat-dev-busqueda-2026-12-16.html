@@ -201,7 +201,7 @@
     <section class="tf-meta" aria-label="Datos de la funcionalidad">
       <dl>
         <dt>Funcionalidad</dt><dd>Buscador de expedientes (<span id="featId">EXPWEB-BUSQUEDA</span>)</dd>
-        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-busqueda.json sha256:893f1c650c74)</span> · checksum <code id="critSum">—</code></dd>
+        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-busqueda.json sha256:6dfc313fbf7e)</span> · checksum <code id="critSum">—</code></dd>
         <dt>Aplicación en staging</dt><dd><a href="http://localhost:8000/expedientes" target="_blank" rel="noopener">Abrir la aplicación con la nueva funcionalidad ↗</a></dd>
       </dl>
     </section>
@@ -252,7 +252,7 @@ const LOGO_B64_TELEFONICA = "iVBORw0KGgoAAAANSUhEUgAAB4AAAAQ4CAYAAADo08FDAAAACXB
 const UAT_META = {
   featureId: "EXPWEB-BUSQUEDA",
   featureName: "Buscador de expedientes",
-  criteriaVersion: "2026-12-16 (casos-busqueda.json sha256:893f1c650c74)",
+  criteriaVersion: "2026-12-16 (casos-busqueda.json sha256:6dfc313fbf7e)",
   recipient: "",
   audience: "desarrollo",   // "usuario" | "desarrollo"
   // logo_path: undefined,   // descomentar y setear para override externo
@@ -317,18 +317,18 @@ const UAT_DATA = [
   },
   {
     "id": "BD04",
-    "ref": "docs/defectos-legacy.md («El ordinal E2E es MAX(OrdinalE2E)+posición calculado sin bloqueo») · docs/estado-mvp.md (límite #42; Sin caché TbExpedientesConEntidades) · src/server/e2e.ts · tests/e2e.test.ts",
+    "ref": "docs/defectos-legacy.md («El ordinal E2E es MAX(OrdinalE2E)+posición calculado sin bloqueo») · docs/estado-mvp.md (Sin caché TbExpedientesConEntidades) · src/server/e2e.ts · tests/e2e.test.ts",
     "validador": "desarrollo",
     "origen": "derivado",
     "area": "E2E y legado",
-    "titulo": "E2E recorre la familia en BFS con bloqueo, asigna OrdinalE2E, no toca la caché de entidades ni TbUltimoCambio (límite MVP #42)",
+    "titulo": "E2E recorre la familia en BFS con bloqueo, asigna OrdinalE2E, no toca la caché de entidades ni TbUltimoCambio",
     "pasos": [
       "Siembra una fila desfasada en tbexpedientesconentidades para el expediente 8 (ejercito='DESFASADO', tipoparalista='AM', y 'DESFASADO' en cadenapecal, cadenahitos y cadenacontratistas), anota el máximo de ordinale2e de tbexpedientes y el estado actual de tbultimocambio para 900003.",
       "Enlaza el expediente 8 mediante POST /api/expedientes/8/e2e como tramitadora.",
       "Comprueba en SQL las filas activas en tbe2eenlaces y el ordinale2e de tbexpedientes para la familia {8, 101, 142}, que la fila de la caché sigue igual y que tbultimocambio no cambió. Retira la fila sembrada de la caché.",
       "Desvincula el expediente 8 mediante POST /api/expedientes/8/e2e y ejecuta `node_modules/.bin/vitest run tests/e2e.test.ts`."
     ],
-    "esperado": "DADO una familia de expedientes, CUANDO se enlaza a E2E, ENTONCES recorre toda la familia en BFS bloqueando filas por id, asigna OrdinalE2E consecutivo (máximo actual más la posición en la familia), inserta en TbE2EEnlaces y no escribe en TbExpedientesConEntidades ni en TbUltimoCambio; en el MVP la exportación a E2E/TbE2ECola queda documentada como límite #42. Resultado esperado: Se crean enlaces activos en tbe2eenlaces para toda la familia, con ordinale2e correlativo (máximo anotado + 1, + 2 y + 3, en el orden 8, 101, 142) y el mismo valor en tbexpedientes; la fila de la caché sigue igual; tbultimocambio no se modifica; al desvincular se rellena fechabaja e idusuariobaja=900003, ninguna fila de la familia queda con enlace activo y su ordinale2e vuelve a NULL en tbexpedientes; todas las pruebas de tests/e2e.test.ts pasan."
+    "esperado": "DADO una familia de expedientes, CUANDO se enlaza a E2E, ENTONCES recorre toda la familia en BFS bloqueando filas por id, asigna OrdinalE2E consecutivo (máximo actual más la posición en la familia), inserta en TbE2EEnlaces y no escribe en TbExpedientesConEntidades ni en TbUltimoCambio; la exportación a TbE2ECola y a la carpeta de E2E se comprueba en BD07. Resultado esperado: Se crean enlaces activos en tbe2eenlaces para toda la familia, con ordinale2e correlativo (máximo anotado + 1, + 2 y + 3, en el orden 8, 101, 142) y el mismo valor en tbexpedientes; la fila de la caché sigue igual; tbultimocambio no se modifica; al desvincular se rellena fechabaja e idusuariobaja=900003, ninguna fila de la familia queda con enlace activo y su ordinale2e vuelve a NULL en tbexpedientes; todas las pruebas de tests/e2e.test.ts pasan."
   },
   {
     "id": "BD05",
@@ -358,6 +358,37 @@ const UAT_DATA = [
       "Ejecuta `node_modules/.bin/vitest run tests/mostrar-estado.test.ts`."
     ],
     "esperado": "DADO un registro en TbConfMostrarEstado con usuariored en mayúsculas o sin fila previa, CUANDO se consulta o guarda «Mostrar estado», ENTONCES la búsqueda por usuariored no distingue mayúsculas, al abrir sin fila se auto-siembra «Sí» salvo en «Ver como» y las pruebas de mostrar-estado pasan. Resultado esperado: TbConfMostrarEstado contiene las filas auto-sembradas con «Sí»/«No»; la consulta encuentra 'MARTA.IGLESIAS' sin distinguir mayúsculas; todas las pruebas de tests/mostrar-estado.test.ts pasan."
+  },
+  {
+    "id": "BD07",
+    "ref": "00_EXPEDIENTES modules/ManualE2EExport.bas:71-196 (E2EQueue_EnqueueFamilySnapshot) · modules/E2EEnlacesService.bas:114-143 (EnlazarFamilia) · odd/tasks/e2e-exportador.md (L13, L15, L16) · src/server/e2e-exportacion/index.ts · tests/e2e-exportacion.test.ts",
+    "validador": "desarrollo",
+    "origen": "solicitado",
+    "area": "E2E y legado",
+    "titulo": "Enlazar a E2E desde el buscador registra la fila «Enviado» en TbE2ECola y entrega el JSON de la familia en la carpeta de entrada de E2E",
+    "pasos": [
+      "Anota las filas de TbE2ECola de la raíz 10 y los ficheros de la carpeta de entrada de E2E del entorno de UAT (una carpeta temporal propia, no la de E2E real).",
+      "Entra como tramitadora, abre el buscador, selecciona el basado 65 (familia de AM 10: {10, 65, 87}) y pulsa «Enlazar a E2E».",
+      "Comprueba en SQL que hay una fila nueva en tbe2ecola con los valores del contrato, y que en la carpeta hay un único fichero nuevo con el nombre 10_<OrdinalE2E>_<yyyyMMddHHmmss>.json cuyo md5 coincide con el de jsongenerado, sin BOM y con el ordinal de la fila en el meta (IDExportacion).",
+      "Comprueba que tbexpedientes.hashultimaexportacion del expediente 10 es el hashdetectado de la fila.",
+      "Pulsa «Desvincular de E2E»: la cola y la carpeta quedan como estaban. Ejecuta `node_modules/.bin/vitest run tests/e2e-exportacion.test.ts`."
+    ],
+    "esperado": "DADO una familia de expedientes y la carpeta de entrada de E2E configurada, CUANDO la tramitadora pulsa «Enlazar a E2E» en el buscador, ENTONCES se inserta una fila en TbE2ECola con IDExpediente = raíz, TipoOrigen «Auto», Estado «Enviado», EstadoImportacion «Pendiente», el ordinal de la secuencia de la cola, el id de la Lanzadera de quien enlaza, JSONGenerado y HashDetectado; en la carpeta aparece <IDExpediente>_<OrdinalE2E>_<FechaDeteccion yyyyMMddHHmmss>.json con los bytes de JSONGenerado (UTF-8 sin BOM); HashUltimaExportacion de la raíz pasa a ser HashDetectado; y desvincular no toca la cola ni la carpeta. Resultado esperado: Mensaje «3 expedientes vinculados a E2E»; una fila nueva en TbE2ECola (Auto, Enviado, Pendiente, id de Lanzadera 900003, hash de 10 dígitos); un fichero nuevo con ese nombre y exactamente los bytes de JSONGenerado; HashUltimaExportacion del expediente 10 igual a HashDetectado; al desvincular («3 expedientes desvinculados de E2E») no cambia la cola ni la carpeta; todas las pruebas de tests/e2e-exportacion.test.ts pasan."
+  },
+  {
+    "id": "BD08",
+    "ref": "00_EXPEDIENTES modules/E2EEnlacesService.bas:138-142 (rollback de EnlazarFamilia si falla el encolado) · odd/tasks/e2e-exportador.md (L16) · src/server/e2e-exportacion/index.ts · tests/e2e-exportacion.test.ts",
+    "validador": "desarrollo",
+    "origen": "solicitado",
+    "area": "E2E y legado",
+    "titulo": "Si falla la entrega a la carpeta de E2E, Enlazar a E2E muestra el error y no cambia nada",
+    "pasos": [
+      "Anota el número de filas de TbE2ECola, los enlaces vivos y los ordinales de la familia {10, 65, 87} y el hash de exportación del expediente 10.",
+      "Aparta la carpeta de entrada de E2E del entorno de UAT (la renombra), entra como tramitadora, selecciona el basado 65 (familia de AM 10) en el buscador y pulsa «Enlazar a E2E».",
+      "Restablece la carpeta y comprueba en SQL que los números anotados no han cambiado, que la carpeta conserva sus ficheros y que el botón sigue en «Enlazar a E2E».",
+      "Comprueba que el registro de la aplicación deja constancia del fallo."
+    ],
+    "esperado": "DADO la carpeta de entrada de E2E no disponible, CUANDO la tramitadora pulsa «Enlazar a E2E», ENTONCES la aplicación muestra el error, no queda fila en TbE2ECola, ni enlaces, ni OrdinalE2E en la familia, ni HashUltimaExportacion, como el legacy deshace todo EnlazarFamilia cuando falla el encolado. Resultado esperado: La aplicación muestra «No se ha podido entregar el fichero a E2E. No se ha cambiado nada: vuelva a intentarlo y, si persiste, avise a soporte.»; la cola, los enlaces vivos, los ordinales y HashUltimaExportacion quedan exactamente como estaban; la carpeta no contiene ficheros nuevos ni temporales; el registro contiene «No se pudo entregar el JSON a la carpeta de entrada de E2E»."
   }
 ];
 // ===========================================================================

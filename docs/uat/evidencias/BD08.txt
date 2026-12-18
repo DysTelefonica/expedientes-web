@@ -1,0 +1,20 @@
+Evidencia del caso BD08 (UAT del buscador de expedientes). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: estado de la cola, los enlaces y los ordinales de la familia de AM 10
+
+$ psql -U postgres -d expedientes -c "SELECT (SELECT count(*) FROM expedientes_legacy.tbe2ecola) AS cola, (SELECT count(*) FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente IN (10, 65, 87) AND fechabaja IS NULL) AS enlaces, (SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE idexpediente IN (10, 65, 87) AND ordinale2e IS NOT NULL) AS ordinales, (SELECT hashultimaexportacion FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 10) AS hash;"
+cola¦enlaces¦ordinales¦hash
+4¦0¦0¦0861439957
+
+== Paso 2: la carpeta de entrada de E2E deja de estar disponible y se pulsa «Enlazar a E2E»
+
+== Paso 3: no cambia nada: ni fila en la cola, ni enlaces, ni ordinales, ni hash; el botón sigue en «Enlazar»
+
+$ psql -U postgres -d expedientes -c "SELECT (SELECT count(*) FROM expedientes_legacy.tbe2ecola) AS cola, (SELECT count(*) FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente IN (10, 65, 87) AND fechabaja IS NULL) AS enlaces, (SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE idexpediente IN (10, 65, 87) AND ordinale2e IS NOT NULL) AS ordinales, (SELECT hashultimaexportacion FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 10) AS hash;"
+cola¦enlaces¦ordinales¦hash
+4¦0¦0¦0861439957
+
+== Paso 4: el registro de la aplicación deja constancia del fallo, sin la ruta de la carpeta
+
+$ grep "No se pudo entregar el JSON" <registro de la aplicación>  (sin level, time, pid, hostname ni reqId)
+{"@timestamp":"2026-12-18T14:11:09.252Z","log":{"level":"ERROR"},"service":{"name":"expedientes-web","environment":"pro","version":"uat"},"correlation":{"id":"b1f2c588-6bf5-445a-8374-4703dd7bb6d7"},"event":{"category":"application","action":"app.log","outcome":"failure"},"message":"No se pudo entregar el JSON a la carpeta de entrada de E2E: se deshace el enlace","trace":{"id":"66841f762d6ac74b09793aa59d750c43"},"span":{"id":"53f68d3dd217b646"},"request":{"id":"81b110d7-c587-4475-b755-bb687965c283"},"user":{"id":"3","name":"Carla Cervera Hidalgo","roles":["Tramitación"]},"details":{"raiz":10,"ordinal":5,"error":"Error: La carpeta de entrada de E2E no existe o no es una carpeta."}}
