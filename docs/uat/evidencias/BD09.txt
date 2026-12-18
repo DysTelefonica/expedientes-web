@@ -1,0 +1,70 @@
+Evidencia del caso BD09 (UAT del buscador de expedientes). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: se enlaza la familia de AM 10 ({10, 65, 87}) y se toma la cola de las familias 1 y 10
+
+$ psql -U postgres -d expedientes -c "SELECT idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 65;"
+idexpedientepadre
+10
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, ordinale2e, tipoorigen, estado, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS f, md5(jsongenerado) AS md5 FROM expedientes_legacy.tbe2ecola WHERE idexpediente IN (1, 10) ORDER BY idcola;"
+idexpediente¦ordinale2e¦tipoorigen¦estado¦f¦md5
+10¦3¦Auto¦Enviado¦20261218172151¦eb6701087c41d548495877f259eacb70
+
+== Paso 2: en el buscador, Cambiar Tipo del basado 65 a basado del AM 1
+
+$ psql -U postgres -d expedientes -c "SELECT idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 65;"
+idexpedientepadre
+1
+
+== Paso 3: una fila por familia: primero la nueva (raíz 1), después la que deja (raíz 10)
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, ordinale2e, tipoorigen, estado, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS f, md5(jsongenerado) AS md5 FROM expedientes_legacy.tbe2ecola WHERE idexpediente IN (1, 10) ORDER BY idcola;"
+idexpediente¦ordinale2e¦tipoorigen¦estado¦f¦md5
+10¦3¦Auto¦Enviado¦20261218172151¦eb6701087c41d548495877f259eacb70
+1¦4¦Auto¦Enviado¦20261218172152¦dcc981eec60c63325829d9f0ae70a927
+10¦5¦Auto¦Enviado¦20261218172152¦20f1238b136f88e42d695860174f8891
+
+$ 1_4_20261218172152.json: 32871 bytes
+{
+ "meta": {
+  "apiVersion": "1.0",
+  "generatedAt": "2026-12-18T17:21:52.000Z",
+  "generator": "ExportadorJSON v1.0",
+  "user": "carla.cervera",
+  "totalExpedientes": 10,
+  "IDExportacion": 4,
+
+$ 10_5_20261218172152.json: 7770 bytes
+{
+ "meta": {
+  "apiVersion": "1.0",
+  "generatedAt": "2026-12-18T17:21:52.000Z",
+  "generator": "ExportadorJSON v1.0",
+  "user": "carla.cervera",
+  "totalExpedientes": 2,
+  "IDExportacion": 5,
+
+== Paso 4: se devuelve el 65 a su padre (AM 10): solo avisa la familia 10, porque el AM 1 no está enlazado
+
+$ psql -U postgres -d expedientes -c "SELECT idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 65;"
+idexpedientepadre
+10
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, ordinale2e, tipoorigen, estado, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS f, md5(jsongenerado) AS md5 FROM expedientes_legacy.tbe2ecola WHERE idexpediente IN (1, 10) ORDER BY idcola;"
+idexpediente¦ordinale2e¦tipoorigen¦estado¦f¦md5
+10¦3¦Auto¦Enviado¦20261218172151¦eb6701087c41d548495877f259eacb70
+1¦4¦Auto¦Enviado¦20261218172152¦dcc981eec60c63325829d9f0ae70a927
+10¦5¦Auto¦Enviado¦20261218172152¦20f1238b136f88e42d695860174f8891
+10¦6¦Auto¦Enviado¦20261218172153¦01af0571d899fb8f7989f98a8ffe2264
+
+== Paso 5: pruebas automáticas
+
+$ node_modules/.bin/vitest run tests/e2e-aviso-escrituras.test.ts
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  17:21:54
+   Duration  8.03s (tests 51%, import 44%, transform 5%)
