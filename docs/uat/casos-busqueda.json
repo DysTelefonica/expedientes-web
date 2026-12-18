@@ -592,5 +592,23 @@
     ],
     "esperado": "La aplicación muestra «No se ha podido entregar el fichero a E2E. No se ha cambiado nada: vuelva a intentarlo y, si persiste, avise a soporte.»; la cola, los enlaces vivos, los ordinales y HashUltimaExportacion quedan exactamente como estaban; la carpeta no contiene ficheros nuevos ni temporales; el registro contiene «No se pudo entregar el JSON a la carpeta de entrada de E2E».",
     "ref": "00_EXPEDIENTES modules/E2EEnlacesService.bas:138-142 (rollback de EnlazarFamilia si falla el encolado) · odd/tasks/e2e-exportador.md (L16) · src/server/e2e-exportacion/index.ts · tests/e2e-exportacion.test.ts"
+  },
+  {
+    "id": "BD09",
+    "area": "Desarrollo",
+    "audiencia": "desarrollo",
+    "origen": "solicitado",
+    "titulo": "Cambiar Tipo de un expediente enlazado a E2E exporta la familia nueva y la que deja, una vez cada una",
+    "criterio": "DADO un expediente enlazado a E2E, CUANDO se cambia su padre con Cambiar Tipo, ENTONCES, tras confirmar, se exporta a E2E su familia nueva y la de su padre anterior, una vez cada una (con el primer miembro enlazado de cada raíz): una fila «Enviado» (Auto) y un fichero por familia, el de la familia nueva con el expediente y el de la que deja sin él; si el padre anterior no está enlazado, solo se exporta la familia nueva.",
+    "pasos": [
+      "Enlaza la familia del AM 10 ({10, 65, 87}) pulsando «Enlazar a E2E» sobre el basado 65 en el buscador. Anota la cola de las familias 1 y 10: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idexpediente, ordinale2e, tipoorigen, estado, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS f, md5(jsongenerado) AS md5 FROM expedientes_legacy.tbe2ecola WHERE idexpediente IN (1, 10) ORDER BY idcola;\" y lista la carpeta de entrada de E2E.",
+      "En el buscador, selecciona el basado 65, pulsa «Cambiar Tipo», elige «Basado», escribe 1 en «ID padre» y pulsa «Registrar».",
+      "Repite la consulta de la cola y lista la carpeta. Calcula el md5 de cada fichero nuevo (md5sum <carpeta>/<IDExpediente>_<OrdinalE2E>_<marca>.json) y compáralo con la columna md5; busca en cada uno el expediente 65.",
+      "Vuelve a cambiar el 65 a basado del AM 10 (mismo diálogo, ID padre 10) y repite la consulta de la cola.",
+      "Desvincula la familia (mismo botón del paso 1).",
+      "Ejecuta: node_modules/.bin/vitest run tests/e2e-aviso-escrituras.test.ts"
+    ],
+    "esperado": "Paso 3: dos filas nuevas, primero la de la raíz 1 (familia nueva) y después la de la raíz 10 (familia que deja), ambas Auto y Enviado, y dos ficheros nuevos con el md5 de cada fila: el de la familia 1 contiene el expediente 65 y el de la 10 no. Paso 4: una sola fila nueva, la de la raíz 10: el AM 1, padre anterior, no está enlazado y no se exporta. Pruebas: pasan todas, entre ellas «mover un basado a otro acuerdo marco exporta la familia nueva y la que deja, una vez cada una» y «si el padre anterior y el nuevo son de la misma familia, exporta una sola vez».",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:2065-2074 (NotificarCambioE2EPorFamilia con el expediente y su padre anterior) · src/modules/modNotifyChangeE2E.bas:186-248 (una vez por familia, con el primer miembro enlazado de cada raíz) · odd/tasks/e2e-exportador.md L25-L27 · src/server/cambiar-tipo.ts · tests/e2e-aviso-escrituras.test.ts"
   }
 ]

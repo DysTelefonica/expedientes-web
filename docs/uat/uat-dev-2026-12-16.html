@@ -201,7 +201,7 @@
     <section class="tf-meta" aria-label="Datos de la funcionalidad">
       <dl>
         <dt>Funcionalidad</dt><dd>Ficha del expediente (<span id="featId">EXPWEB-FICHA</span>)</dd>
-        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-ficha.json sha256:6e36b6574191)</span> · checksum <code id="critSum">—</code></dd>
+        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-ficha.json sha256:11b222f4d692)</span> · checksum <code id="critSum">—</code></dd>
         <dt>Aplicación en staging</dt><dd><a href="http://localhost:8000" target="_blank" rel="noopener">Abrir la aplicación con la nueva funcionalidad ↗</a></dd>
       </dl>
     </section>
@@ -252,7 +252,7 @@ const LOGO_B64_TELEFONICA = "iVBORw0KGgoAAAANSUhEUgAAB4AAAAQ4CAYAAADo08FDAAAACXB
 const UAT_META = {
   featureId: "EXPWEB-FICHA",
   featureName: "Ficha del expediente",
-  criteriaVersion: "2026-12-16 (casos-ficha.json sha256:6e36b6574191)",
+  criteriaVersion: "2026-12-16 (casos-ficha.json sha256:11b222f4d692)",
   recipient: "",
   audience: "desarrollo",   // "usuario" | "desarrollo"
   // logo_path: undefined,   // descomentar y setear para override externo
@@ -422,6 +422,23 @@ const UAT_DATA = [
       "Desvincula el expediente 104."
     ],
     "esperado": "DADO un expediente enlazado a E2E, CUANDO se confirma una escritura de la ficha y la carpeta de entrada de E2E no está disponible, ENTONCES la escritura se mantiene, no se registra fila en la cola, no se entrega ningún fichero, HashUltimaExportacion y HashActual no cambian y el registro de la aplicación deja un ERROR. Resultado esperado: Paso 3: la web muestra «Expediente registrado.». Paso 4: observaciones = «UAT D09»; la cola, los hashes y la carpeta son idénticos a los del paso 1. Paso 5: hay una línea JSON nueva, de esta prueba, (ECS) con nivel ERROR y el mensaje «No se pudo exportar a E2E el cambio del expediente: lo guardado se mantiene y no se ha entregado nada». Paso 6: 0 enlaces vivos."
+  },
+  {
+    "id": "D10",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteSuministradorServicio.cls:77, :136 y :270 (NotificarCambioE2E tras confirmar colocar, mover y quitar) · src/modules/modNotifyChangeE2E.bas:50-135 y :140-170 · NotifyChange: meta.user = Environ(\"USERNAME\") · odd/tasks/e2e-exportador.md L25-L27 · src/server/suministradores.ts · tests/e2e-aviso-escrituras.test.ts",
+    "validador": "desarrollo",
+    "origen": "solicitado",
+    "area": "Desarrollo",
+    "titulo": "Colocar o quitar una empresa en un expediente enlazado a E2E se exporta a E2E con el usuario de quien lo hace",
+    "pasos": [
+      "Averigua la raíz <R> de la familia del expediente 104: docker compose exec db psql -U expedientes -d expedientes -c \"WITH RECURSIVE s(id, padre) AS (SELECT idexpediente, idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 104 UNION ALL SELECT e.idexpediente, e.idexpedientepadre FROM expedientes_legacy.tbexpedientes e JOIN s ON e.idexpediente = s.padre) SELECT id FROM s WHERE padre IS NULL;\". En la web, como tramitadora, enlaza el expediente 104 a E2E (botón «Enlazar a E2E» del buscador, o POST /api/expedientes/104/e2e). Anota la cola y los hashes: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = <R> ORDER BY idcola;\" y lista la carpeta de entrada de E2E. Anota el usuario de red de la tramitadora: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT usuario_red FROM expedientes.usuarios WHERE email = 'carla.cervera@ejemplo.test';\".",
+      "Abre http://localhost:8000/expedientes/104, pestaña Suministradores, busca «Duero» y arrastra «Comunicaciones Tácticas del Duero, S.L.» al Órgano de contratación.",
+      "Repite la consulta de la cola y lista la carpeta. Calcula el md5 del fichero nuevo (md5sum <carpeta>/<R>_<OrdinalE2E>_<marca>.json), compáralo con la columna md5 y busca en él «Comunicaciones Tácticas del Duero» y «\"user\"».",
+      "Selecciona la tarjeta CTD, pulsa «Quitar de expediente» y confirma. Repite la consulta de la cola, los hashes y el listado.",
+      "Desvincula el expediente 104 (mismo botón del paso 1) y comprueba que la cola no cambia.",
+      "Ejecuta: node_modules/.bin/vitest run tests/e2e-aviso-escrituras.test.ts"
+    ],
+    "esperado": "DADO un expediente enlazado a E2E, CUANDO la persona tramitadora coloca o quita una empresa en la pestaña Suministradores, ENTONCES, una vez confirmada la escritura, se registra una fila «Enviado» (Auto, sin usuario de origen) en la cola con el hash nuevo, se entrega el fichero a la carpeta de entrada de E2E con los bytes de JSONGenerado (que incluye o deja de incluir la empresa), la raíz queda con HashUltimaExportacion y HashActual iguales al hash de la fila, y el meta.user del JSON es el usuario de red de quien escribe. Resultado esperado: Paso 3: la cola tiene una fila más que en el paso 1, con TipoOrigen = Auto, Estado = Enviado, EstadoImportacion = Pendiente y usuario = NULL, y un hash de 10 dígitos distinto al del enlace; la carpeta tiene un único fichero nuevo, <R>_<ordinal>_<marca>.json, con el md5 de la fila, sin BOM, que contiene «Comunicaciones Tácticas del Duero»; su meta.user es el usuario de red de la tramitadora (no «expedientes-web»); ultima = actual = HashDetectado de esa fila. Paso 4: otra fila y otro fichero (hash distinto), y ultima = actual = el hash de la fila nueva. Paso 5: 0 enlaces vivos y la cola sin cambios. Pruebas: pasan todas, entre ellas «colocar, mover y quitar en una familia enlazada exportan una vez cada uno»."
   }
 ];
 // ===========================================================================
