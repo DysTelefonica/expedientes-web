@@ -31,6 +31,7 @@ metadata:
 | Reglas del contrato | Consultar |
 | Comportamiento del legacy | Investigar con `legacy-investigar` |
 | Hallazgo (defecto, diferencia, decisión del propietario, regla nueva) | Informar, con ruta:línea y PR o issue |
+| Defecto del legacy que pide una issue en un repositorio de Access | Pasársela antes a SANEAMIENTO o a la sesión de esa aplicación, que la abre o dice cuál existe; no abrirla directamente |
 
 ## Pasos
 
