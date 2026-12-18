@@ -42,6 +42,12 @@ Despliegue continuo en la máquina de pruebas (Windows 10 con Docker Desktop y N
 
 Abre `https://<subdominio>/api/healthz` en el navegador: devuelve `{"status":"ok","commit":"<sha>"}`. Compáralo con el último commit de `main` (el mismo SHA aparece en la imagen publicada). Tras un merge, el cambio llega en unos minutos (publicación de la imagen + hasta 2 minutos de la tarea).
 
+## Carpeta de entrada de E2E
+
+El entorno de pruebas deja `E2E_CARPETA_ENTRADA` sin definir. Si se define (un volumen montado), la carpeta **debe existir**: la web nunca la crea, porque con un volumen sin montar escribiría dentro del contenedor. Cada fallo de entrega deja un ERROR ECS con `event.code` = `e2e.entrega.fallida`, la raíz, el ordinal, el nombre y la causa (`carpeta-inexistente`, `fichero-distinto`, `escritura-parcial`, `error-escritura`), sin el JSON.
+
+**Alerta pendiente (observabilidad de producción):** más de 5 `e2e.entrega.fallida` en 24 h. Una entrega fallida de la web deshace la fila de `TbE2ECola`, así que no aparece en el aviso del verificador de Automatización (DysTelefonica/Expedientes#176, que cuenta lo que E2E rechaza después de la entrega).
+
 ## Reiniciar los datos
 
 Antes del primer reinicio tras el cambio que separa las migraciones de la web y de la réplica legacy, descargue de nuevo `compose.yml` de `deploy/pruebas/`: su servicio `app` debe llevar `MIGRAR_REPLICA: "1"`. Sin esa variable, la base nueva solo recibe las migraciones de la web, se queda sin tablas legacy y la siembra falla.
