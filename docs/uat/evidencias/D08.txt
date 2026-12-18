@@ -1,0 +1,97 @@
+Evidencia del caso D08 (UAT de la ficha del expediente). Base y aplicación desechables, datos sintéticos.
+
+$ psql -U postgres -d expedientes -c "WITH RECURSIVE s(id, padre) AS (SELECT idexpediente, idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 104 UNION ALL SELECT e.idexpediente, e.idexpedientepadre FROM expedientes_legacy.tbexpedientes e JOIN s ON e.idexpediente = s.padre) SELECT id FROM s WHERE padre IS NULL;"
+id
+7
+
+== Paso 1: se enlaza el expediente 104 (familia de la raíz 7) a E2E: primera exportación, la del enlace
+
+$ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
+idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218160045¦917c39a3343240d5e9bda2f5fb73f547¦0393850698
+
+$ psql -U postgres -d expedientes -c "SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 7;"
+ultima¦actual
+0393850698¦NULL
+
+== Paso 2: Registrar un cambio en la ficha (Observaciones «UAT D08»)
+
+== Paso 3: una fila nueva en la cola, con el contrato del aviso de cambio
+
+$ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
+idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218160045¦917c39a3343240d5e9bda2f5fb73f547¦0393850698
+2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218160046¦fcf66ab5f7915f4868c88e8c3389bee0¦0441860839
+
+== Paso 4: el fichero nuevo tiene el nombre y los bytes de JSONGenerado
+
+$ 7_2_20261218160046.json: 10378 bytes
+{
+ "meta": {
+  "apiVersion": "1.0",
+  "generatedAt": "2026-12-18T16:00:46.000Z",
+  "generator": "ExportadorJSON v1.0",
+  "user": "expedientes-web",
+  "totalExpedientes": 3,
+  "IDExportacion": 2,
+  "IDBatch": 2
+ },
+ "data": [
+  {
+   "idexpediente": 7,
+   "idexpedientepadre": null,
+   "O
+
+== Paso 5: HashUltimaExportacion y HashActual de la raíz = HashDetectado de la fila nueva
+
+$ psql -U postgres -d expedientes -c "SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 7;"
+ultima¦actual
+0441860839¦0441860839
+
+== Paso 6: añadir un hito cambia lo exportado: otra fila y otro fichero
+
+$ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
+idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218160045¦917c39a3343240d5e9bda2f5fb73f547¦0393850698
+2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218160046¦fcf66ab5f7915f4868c88e8c3389bee0¦0441860839
+3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218160047¦280d2883b14444084354a9ceee530388¦0655329855
+
+$ psql -U postgres -d expedientes -c "SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 7;"
+ultima¦actual
+0655329855¦0655329855
+
+== Paso 7: repetir el mismo hito no cambia lo exportado: ni fila, ni fichero, ni hashes
+
+$ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
+idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218160045¦917c39a3343240d5e9bda2f5fb73f547¦0393850698
+2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218160046¦fcf66ab5f7915f4868c88e8c3389bee0¦0441860839
+3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218160047¦280d2883b14444084354a9ceee530388¦0655329855
+
+$ psql -U postgres -d expedientes -c "SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 7;"
+ultima¦actual
+0655329855¦0655329855
+
+== Paso 8: se desvincula para no afectar a las demás pruebas; la cola y la carpeta no cambian
+
+$ psql -U postgres -d expedientes -c "SELECT count(*) FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente IN (104, 7) AND fechabaja IS NULL;"
+count
+0
+
+$ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
+idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218160045¦917c39a3343240d5e9bda2f5fb73f547¦0393850698
+2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218160046¦fcf66ab5f7915f4868c88e8c3389bee0¦0441860839
+3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218160047¦280d2883b14444084354a9ceee530388¦0655329855
+
+== Paso 9: pruebas automáticas
+
+$ node_modules/.bin/vitest run tests/e2e-aviso.test.ts
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  16:00:49
+   Duration  7.88s (tests 48%, import 47%, transform 4%)

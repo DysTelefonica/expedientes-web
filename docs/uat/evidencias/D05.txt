@@ -1,9 +1,10 @@
 Evidencia del caso D05 (UAT de la ficha del expediente). Base y aplicación desechables, datos sintéticos.
 
-== Paso 1: un cambio confirmado y un rechazo en el expediente 111
+== Paso 1: un cambio confirmado y un rechazo en el expediente 111, que no está enlazado a E2E
 
-$ grep "Aviso a E2E sin enviar" <registro de la aplicación>  (sin level, time, pid, hostname ni reqId)
-(sin coincidencias)
+$ psql -U postgres -d expedientes -c "SELECT (SELECT count(*) FROM expedientes_legacy.tbe2ecola) AS cola, (SELECT count(*) FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente = 111) AS enlaces, (SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE hashactual IS NOT NULL) AS con_hash_actual;"
+cola¦enlaces¦con_hash_actual
+0¦0¦0
 
 == Paso 2: lo confirmado queda guardado y lo rechazado no cambia el título
 
@@ -11,18 +12,13 @@ $ psql -U postgres -d expedientes -c "SELECT observaciones, titulo <> '' AS con_
 observaciones¦con_titulo
 UAT D05¦t
 
-== Paso 3: el registro de la aplicación tiene un aviso por el cambio confirmado y ninguno por el rechazo
+== Paso 3: el expediente no está enlazado: el aviso no exporta nada (ni fila, ni fichero, ni HashActual)
 
-$ grep "Aviso a E2E sin enviar" <registro de la aplicación>  (sin level, time, pid, hostname ni reqId)
-{"@timestamp":"2026-12-17T16:44:52.861Z","log":{"level":"INFO"},"service":{"name":"expedientes-web","environment":"pro","version":"uat"},"correlation":{"id":"9902eea8-3c20-47d5-bb7c-cf41df7c2028"},"event":{"category":"application","action":"app.log"},"message":"Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia, issue #42)","trace":{"id":"6e5adb704a23fe3ed58d10a2227c387a"},"span":{"id":"f94e900271e1cd32"},"request":{"id":"ff6a1e19-dabb-48d5-b723-f267bc008723"},"user":{"id":"3","name":"Carla Cervera Hidalgo","roles":["Tramitación"]},"details":{"expediente":111}}
+$ psql -U postgres -d expedientes -c "SELECT (SELECT count(*) FROM expedientes_legacy.tbe2ecola) AS cola, (SELECT count(*) FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente = 111) AS enlaces, (SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE hashactual IS NOT NULL) AS con_hash_actual;"
+cola¦enlaces¦con_hash_actual
+0¦0¦0
 
-== Paso 4: el adaptador del MVP no escribe HashActual
-
-$ psql -U postgres -d expedientes -c "SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE hashactual IS NOT NULL;"
-count
-0
-
-== Paso 5: pruebas automáticas
+== Paso 4: pruebas automáticas
 
 $ node_modules/.bin/vitest run tests/registrar.test.ts -t el aviso a E2E
 
@@ -30,6 +26,16 @@ $ node_modules/.bin/vitest run tests/registrar.test.ts -t el aviso a E2E
 
 
  Test Files  1 passed (1)
-      Tests  4 passed | 89 skipped (93)
-   Start at  17:44:54
-   Duration  14.95s (import 49%, tests 45%, transform 6%)
+      Tests  4 passed | 90 skipped (94)
+   Start at  16:00:26
+   Duration  9.44s (import 54%, tests 41%, transform 5%)
+
+$ node_modules/.bin/vitest run tests/e2e-aviso.test.ts -t sin enlazar
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 6 skipped (7)
+   Start at  16:00:37
+   Duration  6.72s (import 60%, tests 34%, transform 6%)

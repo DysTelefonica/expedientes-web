@@ -97,7 +97,7 @@ export class Rechazo extends Error {
   }
 }
 
-type Trx = Transaction<Database>;
+export type Trx = Transaction<Database>;
 
 const SIN_ORDINAL = 2147483647; // E2E_FAMILY_ORDINAL_MAX_NULL_SORT (E2EFamilyExportHelper.bas:5)
 const MOTIVO_BAJA = "Manual desde Gestión";
@@ -123,7 +123,7 @@ async function raizDe(trx: Trx, id: number): Promise<number | null> {
 }
 
 /** `ExpandDescendantsFromRoot` (:222-265): la raíz y, en anchura, sus descendientes sin repetir. */
-async function familiaDe(trx: Trx, id: number): Promise<number[]> {
+export async function familiaDe(trx: Trx, id: number): Promise<number[]> {
   const raiz = await raizDe(trx, id);
   if (raiz === null) throw new Rechazo(409, MENSAJES_E2E.sinFamilia);
   const salida = [raiz];
