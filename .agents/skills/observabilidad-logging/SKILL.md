@@ -30,6 +30,7 @@ metadata:
 | Llamada a dependencia externa, cola, caché o servicio interno | Envolver con `app.observability.measureDependency({ type, target, operation }, fn)` o `app.observability.tracedFetch(...)` |
 | Bloque de cálculo, consulta o serialización pesado (benchmarks p50/p95/p99) | Envolver con `app.observability.measureBlock("dominio.operacion", fn)` |
 | Consulta SQL con Kysely | El manejador `createKyselyLogHandler` registra errores (`ERROR`), consultas lentas ≥ `LOG_SLOW_QUERY_MS` (`WARN`) y trazas normales (`DEBUG`) |
+| Suceso con alerta de operación (p. ej. `e2e.entrega.fallida`: una entrega a E2E que falla y se deshace) | Poner `event.code` estable (minúsculas, dígitos y `_`, segmentos con `.`, ≤ 64, sin datos de usuario): `logger.error(action, msg, err, { code })` o, con `request.log.error({ event_code: "…", … }, msg)`, que el adaptador de Fastify lo pasa a `event.code` sin copiarlo a `details` |
 | Job o tarea fuera de una petición HTTP | Envolver con `runWithTraceContext(extractOrCreateTraceContext(), fn)` para generar `correlation.id` |
 
 ## Pasos
