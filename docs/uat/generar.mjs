@@ -2,52 +2,34 @@
 // `feature-acceptance-uat` (repositorio access2web-blueprint, rama main):
 //
 //   git -C <ruta-del-blueprint> show origin/main:skills/feature-acceptance-uat/assets/uat-acceptance-web.template.html > plantilla.html
-//   node docs/uat/generar.mjs plantilla.html [--parte ficha|busqueda|alta]
+//   node docs/uat/generar.mjs plantilla.html [--parte <parte>] [--fecha AAAA-MM-DD]
 //
-// Por defecto usa `--parte ficha` (escribe `uat-staging-<fecha>.html` y `uat-dev-<fecha>.html`).
-// Para otras partes escribe `uat-staging-<parte>-<fecha>.html` y `uat-dev-<parte>-<fecha>.html`.
+// Las partes son las de `uat/partes.json` (registro único). Por defecto usa `--parte ficha` (escribe
+// `uat-staging-<fecha>.html` y `uat-dev-<fecha>.html`); para otras partes escribe
+// `uat-staging-<parte>-<fecha>.html` y `uat-dev-<parte>-<fecha>.html`. La fecha por defecto es la de hoy.
 // No lee nada fuera del repositorio salvo la plantilla indicada.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const FECHA = "2026-12-16";
 const APP = "Expedientes web";
 // Sin destinatario real en el repositorio: quien envía el registro lo indica en su gestor de correo.
 const DESTINATARIO = "";
 
-const PARTES = {
-  ficha: {
-    archivo: "casos-ficha.json",
-    funcionalidad: "Ficha del expediente",
-    id: "EXPWEB-FICHA",
-    enlace: "http://localhost:8000",
-    sufijo: "",
-  },
-  busqueda: {
-    archivo: "casos-busqueda.json",
-    funcionalidad: "Buscador de expedientes",
-    id: "EXPWEB-BUSQUEDA",
-    enlace: "http://localhost:8000/expedientes",
-    sufijo: "-busqueda",
-  },
-  alta: {
-    archivo: "casos-alta.json",
-    funcionalidad: "Alta de expedientes",
-    id: "EXPWEB-ALTA",
-    enlace: "http://localhost:8000/expedientes/nuevo",
-    sufijo: "-alta",
-  },
-};
-
 const carpeta = dirname(fileURLToPath(import.meta.url));
+const PARTES = JSON.parse(readFileSync(join(carpeta, "..", "..", "uat", "partes.json"), "utf8"));
+const hoyEnMadrid = () =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date());
 let rutaPlantilla;
 let parteNombre = "ficha";
+let FECHA = hoyEnMadrid();
 for (let i = 2; i < process.argv.length; i++) {
   const arg = process.argv[i];
   if (arg === "--parte") {
     parteNombre = process.argv[++i];
+  } else if (arg === "--fecha") {
+    FECHA = process.argv[++i];
   } else if (!arg.startsWith("--") && !rutaPlantilla) {
     rutaPlantilla = arg;
   } else {
@@ -55,16 +37,18 @@ for (let i = 2; i < process.argv.length; i++) {
     process.exit(1);
   }
 }
-const parte = PARTES[parteNombre];
-if (!rutaPlantilla || !parte) {
-  console.error("Uso: node docs/uat/generar.mjs <plantilla.html> [--parte ficha|busqueda|alta]");
+const parte = PARTES.find((p) => p.nombre === parteNombre);
+if (!rutaPlantilla || !parte || !/^\d{4}-\d{2}-\d{2}$/.test(FECHA ?? "")) {
+  console.error(
+    `Uso: node docs/uat/generar.mjs <plantilla.html> [--parte ${PARTES.map((p) => p.nombre).join("|")}] [--fecha AAAA-MM-DD]`,
+  );
   process.exit(1);
 }
 
-const textoCasos = readFileSync(join(carpeta, parte.archivo), "utf8");
+const textoCasos = readFileSync(join(carpeta, parte.casos), "utf8");
 const casos = JSON.parse(textoCasos);
 const sha = createHash("sha256").update(textoCasos).digest("hex").slice(0, 12);
-const version = `${FECHA} (${parte.archivo} sha256:${sha})`;
+const version = `${FECHA} (${parte.casos} sha256:${sha})`;
 const plantilla = readFileSync(rutaPlantilla, "utf8");
 
 /** Cada caso en el formato de la plantilla; `ref` solo va al registro descargado, no a la tarjeta. */
@@ -118,7 +102,7 @@ function generar(audiencia, salida) {
   const reemplazos = [
     ["{{APP_NAME}}", APP],
     ["{{FEATURE_NAME}}", parte.funcionalidad],
-    ["{{FEATURE_ID}}", parte.id],
+    ["{{FEATURE_ID}}", parte.idFuncionalidad],
     ["{{CRITERIA_VERSION}}", version],
     ["{{STAGING_URL}}", parte.enlace],
     ["{{RECIPIENT_EMAIL}}", DESTINATARIO],
