@@ -22,7 +22,7 @@ metadata:
 - Ejecución automática con Playwright: suite en `uat/`, comando `pnpm uat`, fuera de la CI, en serie, con base de datos desechable sembrada y `docs/uat/preparacion-<parte>.sql`.
 - Evidencias en `docs/uat/evidencias/<id>-<n>-<paso>.png` (y `<id>.txt` para los casos de desarrollo). Solo datos sintéticos: nada real, ni nombres de máquina ni correos.
 - Un caso que falla frente a la regla del legacy queda en FALLA y se informa. Nunca se debilita una aserción para que pase.
-- Una parte nueva se registra en cinco sitios fijos: `PARTES` de `docs/uat/generar.mjs`, la lista de `casos-*.json` de `uat/ayudas.ts`, el texto de `Registro` en `uat/desarrollo.ts`, las partes y su prefijo de id en `uat/informe-html.ts`, y su preparación. Esa preparación no puede cambiar lo que ven las demás partes (totales, listas): si lo hace, se aplica en el `beforeAll` de sus suites (`aplicarPreparacion`), que van después de las demás, y no en `uat/global-setup.ts`.
+- Una parte nueva se registra en un único sitio: `uat/partes.json` (nombre, fichero de casos, prefijo de id, funcionalidad, enlace, sufijo, texto de la evidencia y preparación con su ámbito). Lo leen `docs/uat/generar.mjs`, `docs/uat/generar-informe.mjs`, `uat/ayudas.ts`, `uat/desarrollo.ts`, `uat/informe-html.ts` y `uat/global-setup.ts`. Si la preparación no puede cambiar lo que ven las demás partes (totales, listas), su ámbito es `suite`: se aplica en el `beforeAll` de sus suites (`aplicarPreparacion`), que van después de las demás, y `uat/global-setup.ts` no la aplica; si no, es `global`.
 - Un caso que falla no se atribuye a la rama sin pasar la misma UAT sobre `origin/main` (copia temporal con `git worktree add`). Caso frágil conocido: BU09 (lee el total antes de que la lista se refresque).
 - Añadir o cambiar la suite toca dependencias: verificador independiente y review nativa antes del merge.
 
@@ -40,7 +40,7 @@ metadata:
 
 1. Delimitar la parte: capacidades del `docs/roadmap.md`, reglas y mensajes del código, defectos de `docs/defectos-legacy.md`.
 2. Proponer la lista de casos al propietario (tabla editable) y anotar su respuesta.
-3. Escribir `casos-<parte>.json` y generar las webs con `node docs/uat/generar.mjs` (véase `docs/uat/README.md`): `uat-staging-<fecha>.html` y `uat-dev-<fecha>.html`.
+3. Escribir `casos-<parte>.json` y generar las webs con `node docs/uat/generar.mjs` (véase `docs/uat/README.md`; la fecha por defecto es la de hoy, `--fecha AAAA-MM-DD` la fija): `uat-staging-<fecha>.html` y `uat-dev-<fecha>.html`.
 4. Escribir un test de Playwright por caso `usuario` en `uat/NN-<area>.spec.ts`, con el id en el título, y los casos `desarrollo` en `uat/NN-desarrollo.spec.ts` (apoyo en `uat/desarrollo.ts`). `uat/global-setup.ts` levanta el PostgreSQL desechable, siembra, aplica la preparación y arranca la app; `uat/ayudas.ts` reúne login y capturas. Ejecutar `pnpm uat` (`UAT_OMITIR_BUILD=1` reutiliza el build anterior); los fallos dejan su informe en `uat/.resultados/`, que no se versiona.
 5. Corregir tests o casos mal descritos; dejar en FALLA lo que la app incumple.
 6. Escribir `docs/uat/ejecucion-<fecha>.md`: entorno (commit, fecha, navegador), tabla por caso con resultado, observaciones y enlaces a evidencias, totales y correcciones de casos.

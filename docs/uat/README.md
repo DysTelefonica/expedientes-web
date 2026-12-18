@@ -22,10 +22,14 @@ Casos de aceptación de Expedientes web para su certificación frente al legacy 
 | `preparacion-alta.sql`     | Datos sintéticos del alta (AM 9501 con su lote 01, el individual 9503 y las colecciones que copia un derivado). La aplican las suites `14` y `15`, no `global-setup.ts`: sus expedientes cambiarían los totales del buscador.                                                                                                                                                                                                                     |
 | `evidencias/`              | Capturas de pantalla (`<id>-<n>-<paso>.png`) de los casos de usuario y salida de los casos de desarrollo (`<id>.txt`), generadas por `pnpm uat`.                                                                                                                                                                                                                                                                                                  |
 | `ejecucion-*.md` / `.html` | Informes de ejecución automática (Markdown y HTML con capturas enlazadas desde `evidencias/`).                                                                                                                                                                                                                                                                                                                                                    |
-| `generar.mjs`              | Genera las dos webs a partir de `casos-<parte>.json` y de la plantilla de la skill (`--parte ficha` por defecto, `--parte busqueda` o `--parte alta`).                                                                                                                                                                                                                                                                                            |
-| `generar-informe.mjs`      | Genera el informe HTML de una ejecución a partir de los casos, del resultado de cada caso y de las evidencias (`--parte ficha` por defecto, `--parte busqueda` o `--parte alta`).                                                                                                                                                                                                                                                                 |
+| `generar.mjs`              | Genera las dos webs a partir de `casos-<parte>.json` y de la plantilla de la skill (`--parte ficha` por defecto, o cualquiera de `uat/partes.json`; `--fecha AAAA-MM-DD`, por defecto hoy).                                                                                                                                                                                                                                                       |
+| `generar-informe.mjs`      | Genera el informe HTML de una ejecución a partir de los casos, del resultado de cada caso y de las evidencias (`--parte ficha` por defecto, o cualquiera de `uat/partes.json`).                                                                                                                                                                                                                                                                   |
 
 Las webs no llevan datos reales, nombres de máquina ni destinatarios de correo: el campo de destinatario queda vacío y quien envía el registro lo indica en su gestor de correo.
+
+## Registro de partes
+
+`uat/partes.json` es el único registro de las partes certificables (nombre, fichero de casos, prefijo de id de sus casos, funcionalidad, enlace, sufijo de los ficheros, texto de la evidencia y preparación con su ámbito `global` o `suite`). Lo leen `generar.mjs`, `generar-informe.mjs` y la suite (`uat/ayudas.ts`, `uat/desarrollo.ts`, `uat/informe-html.ts`, `uat/global-setup.ts`; tipado en `uat/partes.ts`). Es JSON porque lo leen por igual los scripts `.mjs` (sin TypeScript) y la suite. Para una parte nueva se añade ahí, junto con su `casos-<parte>.json` y su `preparacion-<parte>.sql`. Las preparaciones `global` las aplica `global-setup.ts`; las `suite` las aplican sus propias suites con `aplicarPreparacion`.
 
 ## Cómo regenerar las webs
 
@@ -38,9 +42,11 @@ Las webs no llevan datos reales, nombres de máquina ni destinatarios de correo:
 2. Genere las dos webs desde la raíz de este repositorio:
 
    ```sh
-   node docs/uat/generar.mjs plantilla.html
-   node docs/uat/generar.mjs plantilla.html --parte busqueda
+   node docs/uat/generar.mjs plantilla.html --fecha 2026-12-16
+   node docs/uat/generar.mjs plantilla.html --parte busqueda --fecha 2026-12-16
    ```
+
+   Sin `--fecha` se usa la fecha de hoy (Madrid), que va en el nombre de las webs y en su versión de criterios.
 
 La versión de criterios de cada web incluye la huella SHA-256 de `casos-<parte>.json`, y la propia web calcula además un checksum de los casos que se muestra y queda grabado en el registro descargado. Si cambia algún caso, hay que regenerar las webs y volver a pasar las pruebas.
 

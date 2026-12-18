@@ -20,6 +20,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DIR_UAT = path.dirname(fileURLToPath(import.meta.url));
+/** Partes certificables: registro único `uat/partes.json`. */
+const PARTES = JSON.parse(
+  fs.readFileSync(path.join(DIR_UAT, "..", "..", "uat", "partes.json"), "utf8"),
+);
 
 function argumentos(argv) {
   const opciones = {};
@@ -65,8 +69,13 @@ function commitActual() {
 
 export function generarInforme(opciones = {}) {
   const parte = opciones.parte ?? "ficha";
-  const sufijo = parte === "ficha" ? "" : `-${parte}`;
-  const rutaCasos = opciones.casos ?? path.join(DIR_UAT, `casos-${parte}.json`);
+  const datosParte = PARTES.find((p) => p.nombre === parte);
+  if (!datosParte)
+    throw new Error(
+      `Parte desconocida: ${parte} (en uat/partes.json: ${PARTES.map((p) => p.nombre).join(", ")})`,
+    );
+  const sufijo = datosParte.sufijo;
+  const rutaCasos = opciones.casos ?? path.join(DIR_UAT, datosParte.casos);
   const datos = JSON.parse(fs.readFileSync(rutaCasos, "utf8"));
   const casos = Array.isArray(datos) ? datos : (datos.casos ?? datos.cases ?? []);
   if (casos.length === 0) throw new Error(`No hay casos en ${rutaCasos}`);
