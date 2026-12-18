@@ -12,3 +12,13 @@ WHERE NOT EXISTS (
   SELECT 1 FROM expedientes_legacy.tbe2eenlaces
   WHERE idexpediente = 134 AND fechabaja IS NULL
 );
+
+-- P2 (BD07, BD08): con la carpeta de entrada de E2E configurada, Enlazar construye el JSON de la familia,
+-- que lee los responsables de la Lanzadera (`lanzadera_legacy.tbusuariosaplicaciones`, que la réplica no
+-- trae). Se crea vacía: los responsables salen a `null`, igual que sin persona asignada.
+CREATE SCHEMA IF NOT EXISTS lanzadera_legacy;
+CREATE TABLE IF NOT EXISTS lanzadera_legacy.tbusuariosaplicaciones (
+  id integer PRIMARY KEY,
+  correousuario varchar(255),
+  nombre varchar(255)
+);

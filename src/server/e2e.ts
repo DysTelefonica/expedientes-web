@@ -37,10 +37,11 @@ import { ahoraEnMadrid } from "./ultimo-cambio.js";
  * canónico y su hash, que la web aún no tiene (EXP-169; issue #42, con TbDatosEconomicosExpedientes
  * en la réplica con DDL literal). Desvincular no encola.
  *
- * El adaptador del MVP (`adaptadorColaMvp`) NO escribe nada. Contra datos reales NO se puede enlazar
- * desde la web hasta que exista el adaptador real: un enlace sin su fila de cola no se exportaría a
- * E2E. Cambiar de adaptador (enlazar con hash y JSON nulos, o el exportador portado) es solo
- * sustituir este objeto en `buildApp`.
+ * Hay dos adaptadores. El real (`crearAdaptadorColaE2E`, `src/server/e2e-exportacion/`) construye el JSON
+ * con `generarJsonE2E`, inserta la fila ya «Enviado» con el ordinal de la secuencia de la cola, entrega
+ * el fichero a la carpeta de entrada de E2E por `PuertoEntregaE2E` y anota `HashUltimaExportacion`; se
+ * activa con `E2E_CARPETA_ENTRADA`. El del MVP (`adaptadorColaMvp`) NO escribe nada y NO vale contra
+ * datos reales: un enlace sin su fila de cola no se exportaría a E2E. Se elige en `buildApp`.
  *
  * Se llama dentro de la transacción de Enlazar y solo si se enlazó algún miembro; si falla, se
  * deshace todo, como el legacy.
@@ -53,7 +54,15 @@ export type SolicitudColaE2E = {
   tipoOrigen: "Auto";
   /** IDUsuarioOrigen: el id de la Lanzadera del sujeto. */
   idUsuario: number;
-  log: { info: (objeto: object, mensaje: string) => void };
+  /**
+   * El usuario que consta en el `meta` del JSON (el `Environ("USERNAME")` del legacy): el usuario de red
+   * del sujeto o, si no consta, su nombre en la web.
+   */
+  usuario: string;
+  log: {
+    info: (objeto: object, mensaje: string) => void;
+    error: (objeto: object, mensaje: string) => void;
+  };
 };
 
 export interface PuertoColaExportacionE2E {
@@ -74,10 +83,14 @@ export const adaptadorColaMvp: PuertoColaExportacionE2E = {
   },
 };
 
+/** Respuesta 502 cuando falla la entrega del JSON a la carpeta de entrada de E2E: todo se deshace. */
+export const MENSAJE_FALLO_ENTREGA =
+  "No se ha podido entregar el fichero a E2E. No se ha cambiado nada: vuelva a intentarlo y, si persiste, avise a soporte.";
+
 /** Una operación rechazada: deshace la transacción y responde con este estado. */
-class Rechazo extends Error {
+export class Rechazo extends Error {
   constructor(
-    readonly estado: 404 | 409,
+    readonly estado: 404 | 409 | 502,
     mensaje: string,
   ) {
     super(mensaje);
@@ -258,6 +271,7 @@ export function registrarE2E(
             })),
             tipoOrigen: "Auto",
             idUsuario: usuario,
+            usuario: identidad.usuarioRed ?? identidad.nombre,
             log: request.log,
           });
         }

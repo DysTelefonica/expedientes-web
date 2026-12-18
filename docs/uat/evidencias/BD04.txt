@@ -11,7 +11,6 @@ max
 
 $ psql -U postgres -d expedientes -c "SELECT idexpediente, fechacambio FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;"
 idexpediente¦fechacambio
-103¦2026-12-17 15:56:59
 
 == Paso 2: enlazar familia de AM 8 ({8, 101, 142}) a E2E
 
@@ -41,7 +40,6 @@ DELETE 1
 
 $ psql -U postgres -d expedientes -c "SELECT idexpediente, fechacambio FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;"
 idexpediente¦fechacambio
-103¦2026-12-17 15:56:59
 
 == Paso 4: desvincular familia de AM 8 y ejecutar tests/e2e.test.ts
 
@@ -62,6 +60,6 @@ $ node_modules/.bin/vitest run tests/e2e.test.ts
 
 
  Test Files  1 passed (1)
-      Tests  25 passed (25)
-   Start at  15:57:15
-   Duration  8.94s (tests 73%, import 24%, transform 3%)
+      Tests  26 passed (26)
+   Start at  14:23:01
+   Duration  15.14s (tests 74%, import 23%, transform 3%)

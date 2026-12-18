@@ -1,0 +1,67 @@
+Evidencia del caso BD07 (UAT del buscador de expedientes). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: cola y carpeta de E2E antes de enlazar la familia de AM 10 ({10, 65, 87})
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, ordinale2e, tipoorigen, estado, estadoimportacion, idusuarioorigen, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS f, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 10 ORDER BY idcola;"
+idexpediente¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦idusuarioorigen¦f¦md5¦hashdetectado
+10¦2¦Auto¦Enviado¦Pendiente¦900003¦20261218142256¦6a678a8d69ccea1c25c6d2f51fbda72e¦0861439957
+
+$ ls <carpeta de entrada de E2E>
+10_2_20261218142256.json
+8_1_20261218142254.json
+8_3_20261218142258.json
+
+== Paso 2: pulsar «Enlazar a E2E» sobre el basado 65 (de la familia de AM 10) en el buscador
+
+== Paso 3: una fila nueva en TbE2ECola con los valores del contrato
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, ordinale2e, tipoorigen, estado, estadoimportacion, idusuarioorigen, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS f, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 10 ORDER BY idcola;"
+idexpediente¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦idusuarioorigen¦f¦md5¦hashdetectado
+10¦2¦Auto¦Enviado¦Pendiente¦900003¦20261218142256¦6a678a8d69ccea1c25c6d2f51fbda72e¦0861439957
+10¦4¦Auto¦Enviado¦Pendiente¦900003¦20261218142318¦cfcefd4ebd976cbc8131330b96b63b28¦0861439957
+
+== Paso 4: el fichero de la carpeta tiene el nombre y los bytes de JSONGenerado
+
+$ 10_4_20261218142318.json: 10546 bytes, md5 cfcefd4ebd976cbc8131330b96b63b28
+{
+ "meta": {
+  "apiVersion": "1.0",
+  "generatedAt": "2026-12-18T14:23:18.000Z",
+  "generator": "ExportadorJSON v1.0",
+  "user": "carla.cervera",
+  "totalExpedientes": 3,
+  "IDExportacion": 4,
+  "IDBatch": 4
+ },
+ "data": [
+  {
+   "idexpediente": 10,
+   "idexpedientepadre": null,
+   "OrdinalE2E": 1151,
+   "nemotecnico": "MUN15524-0010",
+   "titulo": "Desarrollo e integración de mun
+
+== Paso 5: HashUltimaExportacion de la raíz = HashDetectado
+
+$ psql -U postgres -d expedientes -c "SELECT hashultimaexportacion FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 10;"
+hashultimaexportacion
+0861439957
+
+== Paso 6: desvincular no toca la cola ni la carpeta
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, ordinale2e, tipoorigen, estado, estadoimportacion, idusuarioorigen, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS f, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 10 ORDER BY idcola;"
+idexpediente¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦idusuarioorigen¦f¦md5¦hashdetectado
+10¦2¦Auto¦Enviado¦Pendiente¦900003¦20261218142256¦6a678a8d69ccea1c25c6d2f51fbda72e¦0861439957
+10¦4¦Auto¦Enviado¦Pendiente¦900003¦20261218142318¦cfcefd4ebd976cbc8131330b96b63b28¦0861439957
+
+== Paso 7: pruebas automáticas de la exportación
+
+$ node_modules/.bin/vitest run tests/e2e-exportacion.test.ts
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  14:23:20
+   Duration  9.87s (tests 55%, import 40%, transform 4%)
