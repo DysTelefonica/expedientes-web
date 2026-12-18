@@ -31,11 +31,11 @@ import { ahoraEnMadrid } from "./ultimo-cambio.js";
  *
  * Tras enlazar, el legacy encola en TbE2ECola una instantánea de la familia
  * (`E2EQueue_EnqueueFamilySnapshot`, ManualE2EExport.bas:71-155 y :172-208): construye el JSON
- * canónico de la familia, calcula su hash FNV-1a32 y escribe IDExpediente = raíz, OrdinalE2E =
+ * canónico de la familia, calcula su hash (`E2EHashService`) y escribe IDExpediente = raíz, OrdinalE2E =
  * MAX(TbE2ECola.OrdinalE2E)+1, HashDetectado, FechaDeteccion, TipoOrigen = 'Auto', Estado y
- * EstadoImportacion = 'Pendiente', IDUsuarioOrigen y JSONGenerado. Eso necesita el exportador JSON
- * canónico y su hash, que la web aún no tiene (EXP-169; issue #42, con TbDatosEconomicosExpedientes
- * en la réplica con DDL literal). Desvincular no encola.
+ * EstadoImportacion = 'Pendiente', IDUsuarioOrigen y JSONGenerado. La web lo hace con el contrato
+ * acordado con SANEAMIENTO (fila ya «Enviado», ordinal de secuencia y entrega del fichero; issue #42).
+ * Desvincular no encola.
  *
  * Hay dos adaptadores. El real (`crearAdaptadorColaE2E`, `src/server/e2e-exportacion/`) construye el JSON
  * con `generarJsonE2E`, inserta la fila ya «Enviado» con el ordinal de la secuencia de la cola, entrega
@@ -149,7 +149,6 @@ async function familiaDe(trx: Trx, id: number): Promise<number[]> {
   return salida;
 }
 
-/** 23505 = unique_violation: el índice único de TbExpedientes.OrdinalE2E (o el de la cola). */
 /** Solo el choque en el índice único del ordinal E2E de `tbexpedientes`; otra violación sigue siendo un error. */
 const esChoqueUnico = (error: unknown) =>
   typeof error === "object" &&

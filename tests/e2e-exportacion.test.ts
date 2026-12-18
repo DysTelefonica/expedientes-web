@@ -242,6 +242,24 @@ describe("Enlazar con la exportación real", () => {
     expect(readdirSync(carpeta)).toEqual([]);
   });
 
+  it("un 23505 ajeno al índice del ordinal no se reintenta: 500 y todo deshecho", async () => {
+    await sql`CREATE UNIQUE INDEX t_ajeno ON expedientes_legacy.tbe2ecola (idexpediente)`.execute(
+      bd.db,
+    );
+    await sql`INSERT INTO expedientes_legacy.tbe2ecola
+      (idexpediente, ordinale2e, fechadeteccion, tipoorigen, estado, estadoimportacion)
+      VALUES (${RAIZ}, 5, '2026-01-01 00:00:00', 'Auto', 'Pendiente', 'Pendiente')`.execute(bd.db);
+    try {
+      const antes = await instantanea();
+      const res = await alternar(RAIZ);
+      expect(res.statusCode, res.body).toBe(500);
+      expect(await instantanea()).toBe(antes);
+      expect(readdirSync(carpeta)).toEqual([]);
+    } finally {
+      await sql`DROP INDEX expedientes_legacy.t_ajeno`.execute(bd.db);
+    }
+  });
+
   it("desvincular no toca la cola ni la carpeta", async () => {
     await alternar(RAIZ);
     const antes = JSON.stringify(await cola());

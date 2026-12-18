@@ -92,6 +92,11 @@ export function crearAdaptadorColaE2E({
           continue;
         }
 
+        // El hash de la raíz se guarda antes de entregar: así la entrega es lo último que puede fallar y,
+        // si falla, el rollback deshace también esta actualización.
+        await sql`UPDATE expedientes_legacy.tbexpedientes SET hashultimaexportacion = ${hash}
+          WHERE idexpediente = ${solicitud.raiz}`.execute(trx);
+
         const nombre = `${solicitud.raiz}_${ordinal}_${fecha.replace(/[- :]/g, "")}.json`;
         try {
           await entrega.entregar({ nombre, contenido: json });
@@ -102,9 +107,6 @@ export function crearAdaptadorColaE2E({
           );
           throw new Rechazo(502, MENSAJE_FALLO_ENTREGA);
         }
-
-        await sql`UPDATE expedientes_legacy.tbexpedientes SET hashultimaexportacion = ${hash}
-          WHERE idexpediente = ${solicitud.raiz}`.execute(trx);
         return;
       }
     },
