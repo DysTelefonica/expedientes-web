@@ -7,11 +7,11 @@ INSERT 0 1
 
 $ psql -U postgres -d expedientes -c "SELECT coalesce(pg_sequence_last_value('expedientes_legacy.tbexpedientes_ordinale2e_seq'::regclass), 0);"
 coalesce
-9
+1159
 
 $ psql -U postgres -d expedientes -c "SELECT idexpediente, fechacambio FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;"
 idexpediente¦fechacambio
-104¦2026-12-18 21:16:29
+103¦2026-12-18 22:08:53
 
 == Paso 2: enlazar familia de AM 8 ({8, 101, 142}) a E2E
 
@@ -22,15 +22,15 @@ $ POST /api/expedientes/8/e2e (enlazar) -> 200
 
 $ psql -U postgres -d expedientes -c "SELECT idexpediente, ordinale2e, idusuarioalta, fechabaja FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente IN (8, 101, 142) AND fechabaja IS NULL ORDER BY ordinale2e;"
 idexpediente¦ordinale2e¦idusuarioalta¦fechabaja
-8¦10¦900003¦
-101¦11¦900003¦
-142¦12¦900003¦
+8¦1160¦900003¦
+101¦1161¦900003¦
+142¦1162¦900003¦
 
 $ psql -U postgres -d expedientes -c "SELECT idexpediente, ordinale2e FROM expedientes_legacy.tbexpedientes WHERE idexpediente IN (8, 101, 142) ORDER BY ordinale2e;"
 idexpediente¦ordinale2e
-8¦10
-101¦11
-142¦12
+8¦1160
+101¦1161
+142¦1162
 
 $ psql -U postgres -d expedientes -c "SELECT ejercito, cadenapecal, cadenahitos, tipoparalista, cadenacontratistas FROM expedientes_legacy.tbexpedientesconentidades WHERE idexpediente = 8;"
 ejercito¦cadenapecal¦cadenahitos¦tipoparalista¦cadenacontratistas
@@ -41,7 +41,7 @@ DELETE 1
 
 $ psql -U postgres -d expedientes -c "SELECT idexpediente, fechacambio FROM expedientes_legacy.tbultimocambio WHERE idusuariocambio = 900003;"
 idexpediente¦fechacambio
-104¦2026-12-18 21:16:29
+103¦2026-12-18 22:08:53
 
 == Paso 4: desvincular familia de AM 8 y ejecutar tests/e2e.test.ts
 
@@ -63,5 +63,5 @@ $ node_modules/.bin/vitest run tests/e2e.test.ts
 
  Test Files  1 passed (1)
       Tests  26 passed (26)
-   Start at  21:16:41
-   Duration  25.67s (tests 76%, import 22%, transform 2%)
+   Start at  22:09:25
+   Duration  18.45s (tests 76%, import 22%, transform 2%)
