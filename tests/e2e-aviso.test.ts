@@ -30,8 +30,9 @@ let stderr: string[];
 const RAIZ = 9601;
 const HIJO = 9602;
 const LIBRE = 9603; // individual, sin enlazar
+const NUEVO = 9604; // basado nuevo de la familia, sin enlazar ni ordinal
 const FAMILIA = [RAIZ, HIJO];
-const IDS = [RAIZ, HIJO, LIBRE];
+const IDS = [RAIZ, HIJO, LIBRE, NUEVO];
 const INSTANTE = new Date("2026-12-14T10:00:00Z"); // 11:00 en Madrid
 const SECUENCIA = "expedientes_legacy.tbe2ecola_ordinale2e_seq";
 const USUARIO = "expedientes-web";
@@ -59,6 +60,14 @@ async function enlazar(id: number, ordinal: number) {
   await sql`UPDATE expedientes_legacy.tbexpedientes SET ordinale2e = ${ordinal}
     WHERE idexpediente = ${id}`.execute(bd.db);
 }
+
+const logSilencioso = { info: () => {}, error: () => {} };
+const avisador = () =>
+  crearAdaptadorAvisoE2E({
+    db: bd.db,
+    entrega: adaptadorEntregaCarpeta(carpeta),
+    ahora: () => INSTANTE,
+  });
 
 const eventos = (lineas: string[]): StructuredLogEvent[] =>
   lineas.map((linea) => JSON.parse(linea) as StructuredLogEvent);
@@ -111,7 +120,7 @@ async function cola() {
 async function hashes() {
   const { rows } = await sql<{ id: number; ultima: string | null; actual: string | null }>`
     SELECT idexpediente AS id, hashultimaexportacion AS ultima, hashactual AS actual
-    FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ANY(${IDS}::int[])
+    FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ANY(${[RAIZ, HIJO, LIBRE]}::int[])
     ORDER BY idexpediente`.execute(bd.db);
   return rows.map((r) => [r.id, r.ultima, r.actual]);
 }
@@ -287,12 +296,8 @@ describe("Aviso de cambio con la exportación real", () => {
       (idexpediente, descripcion, fechahito) VALUES (${RAIZ}, 'Entrega', '2026-05-04')`.execute(
       bd.db,
     );
-    const aviso = crearAdaptadorAvisoE2E({
-      db: bd.db,
-      entrega: adaptadorEntregaCarpeta(carpeta),
-      ahora: () => INSTANTE,
-    });
-    const log = { info: () => {}, error: () => {} };
+    const aviso = avisador();
+    const log = logSilencioso;
     await Promise.all([
       aviso.avisar({ expediente: RAIZ, log }),
       aviso.avisar({ expediente: HIJO, log }),
@@ -301,6 +306,84 @@ describe("Aviso de cambio con la exportación real", () => {
 
     expect(await cola()).toHaveLength(1);
     expect(readdirSync(carpeta)).toHaveLength(1);
+  });
+
+  it("un miembro de la familia sin ordinal recibe MAX+1 antes de exportar y el JSON no lleva OrdinalE2E null", async () => {
+    await crear(NUEVO, RAIZ);
+    const res = await nuevoHito(RAIZ, HITO_A);
+    expect(res.statusCode, res.body).toBeLessThan(300);
+
+    // MAX era 2 (RAIZ=1, HIJO=2): el nuevo recibe 3 en TbExpedientes y no se crea enlace.
+    const { rows } = await sql<{ o: number | null }>`SELECT ordinale2e AS o
+      FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${NUEVO}`.execute(bd.db);
+    expect(rows[0]?.o).toBe(3);
+    const enlaces = await sql`SELECT 1 FROM expedientes_legacy.tbe2eenlaces
+      WHERE idexpediente = ${NUEVO}`.execute(bd.db);
+    expect(enlaces.rows).toEqual([]);
+
+    const filas = await cola();
+    expect(filas).toHaveLength(1);
+    const json = filas[0]?.jsongenerado ?? "";
+    expect(json).not.toMatch(/"OrdinalE2E": null/);
+    expect(json).toContain('"OrdinalE2E": 3');
+    const esperado = await generarJsonE2E(bd.db, [RAIZ, HIJO, NUEVO], {
+      generadoEn: INSTANTE,
+      usuario: USUARIO,
+      ordinal: 101,
+    });
+    expect(json).toBe(esperado.json);
+    expect(eventos(stderr)).toEqual([]);
+  });
+
+  it("tras exportar por la raíz, un aviso por un hijo sin cambios no exporta nada", async () => {
+    await nuevoHito(RAIZ, HITO_A);
+    const antes = { cola: await cola(), hashes: await hashes(), ficheros: readdirSync(carpeta) };
+    expect(antes.cola).toHaveLength(1);
+
+    await avisador().avisar({ expediente: HIJO, log: logSilencioso });
+
+    expect(await cola()).toEqual(antes.cola);
+    expect(await hashes()).toEqual(antes.hashes);
+    expect(readdirSync(carpeta)).toEqual(antes.ficheros);
+  });
+
+  it("un expediente que no existe no lanza ni escribe nada", async () => {
+    const errores: string[] = [];
+    await avisador().avisar({
+      expediente: 987654321,
+      log: { info: () => {}, error: (_o, m) => errores.push(m) },
+    });
+    expect(errores).toEqual([]);
+    expect(await cola()).toEqual([]);
+    expect(readdirSync(carpeta)).toEqual([]);
+    expect(await hashes()).toEqual([
+      [RAIZ, null, null],
+      [HIJO, null, null],
+      [LIBRE, null, null],
+    ]);
+  });
+
+  it("enlazar un miembro nuevo y dos avisos de la misma familia a la vez terminan sin error ni interbloqueo, con tantos ficheros como filas", async () => {
+    await crear(NUEVO, RAIZ);
+    await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos
+      (idexpediente, descripcion, fechahito) VALUES (${RAIZ}, 'Entrega', '2026-05-04')`.execute(
+      bd.db,
+    );
+    const errores: string[] = [];
+    const log = { info: () => {}, error: (_o: object, m: string) => errores.push(m) };
+    const aviso = avisador();
+    const [enlace] = await Promise.all([
+      app.inject({ method: "POST", url: `/api/expedientes/${NUEVO}/e2e`, headers: cookie }),
+      aviso.avisar({ expediente: RAIZ, log }),
+      aviso.avisar({ expediente: HIJO, log }),
+    ]);
+
+    expect(enlace.statusCode, enlace.body).toBe(200);
+    expect(errores).toEqual([]);
+    expect(eventos(stderr)).toEqual([]);
+    const filas = await cola();
+    expect(filas.length).toBeGreaterThanOrEqual(1);
+    expect(readdirSync(carpeta)).toHaveLength(filas.length);
   });
 });
 

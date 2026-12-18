@@ -201,7 +201,7 @@
     <section class="tf-meta" aria-label="Datos de la funcionalidad">
       <dl>
         <dt>Funcionalidad</dt><dd>Ficha del expediente (<span id="featId">EXPWEB-FICHA</span>)</dd>
-        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-ficha.json sha256:01ffd1eeadbb)</span> · checksum <code id="critSum">—</code></dd>
+        <dt>Versión de criterios</dt><dd><span id="critVer">2026-12-16 (casos-ficha.json sha256:6e36b6574191)</span> · checksum <code id="critSum">—</code></dd>
         <dt>Aplicación en staging</dt><dd><a href="http://localhost:8000" target="_blank" rel="noopener">Abrir la aplicación con la nueva funcionalidad ↗</a></dd>
       </dl>
     </section>
@@ -252,7 +252,7 @@ const LOGO_B64_TELEFONICA = "iVBORw0KGgoAAAANSUhEUgAAB4AAAAQ4CAYAAADo08FDAAAACXB
 const UAT_META = {
   featureId: "EXPWEB-FICHA",
   featureName: "Ficha del expediente",
-  criteriaVersion: "2026-12-16 (casos-ficha.json sha256:01ffd1eeadbb)",
+  criteriaVersion: "2026-12-16 (casos-ficha.json sha256:6e36b6574191)",
   recipient: "",
   audience: "desarrollo",   // "usuario" | "desarrollo"
   // logo_path: undefined,   // descomentar y setear para override externo
@@ -418,10 +418,10 @@ const UAT_DATA = [
       "Deja la carpeta de entrada de E2E no disponible (por ejemplo, renómbrala).",
       "En la web, como tramitadora, abre http://localhost:8000/expedientes/104, pulsa «Editar», escribe en Observaciones «UAT D09» y pulsa «Registrar»; después devuelve la carpeta a su sitio.",
       "Comprueba: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT observaciones FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 104;\", repite las dos consultas del paso 1 y lista la carpeta.",
-      "Revisa el registro de la aplicación: docker compose logs app | grep \"No se pudo exportar a E2E el cambio del expediente\"",
+      "Revisa el registro de la aplicación: docker compose logs app | grep \"No se pudo exportar a E2E el cambio del expediente\" y cuenta las líneas antes y después del cambio (compara con las que había antes del paso 3).",
       "Desvincula el expediente 104."
     ],
-    "esperado": "DADO un expediente enlazado a E2E, CUANDO se confirma una escritura de la ficha y la carpeta de entrada de E2E no está disponible, ENTONCES la escritura se mantiene, no se registra fila en la cola, no se entrega ningún fichero, HashUltimaExportacion y HashActual no cambian y el registro de la aplicación deja un ERROR. Resultado esperado: Paso 3: la web muestra «Expediente registrado.». Paso 4: observaciones = «UAT D09»; la cola, los hashes y la carpeta son idénticos a los del paso 1. Paso 5: hay una línea JSON (ECS) con nivel ERROR y el mensaje «No se pudo exportar a E2E el cambio del expediente: lo guardado se mantiene y no se ha entregado nada». Paso 6: 0 enlaces vivos."
+    "esperado": "DADO un expediente enlazado a E2E, CUANDO se confirma una escritura de la ficha y la carpeta de entrada de E2E no está disponible, ENTONCES la escritura se mantiene, no se registra fila en la cola, no se entrega ningún fichero, HashUltimaExportacion y HashActual no cambian y el registro de la aplicación deja un ERROR. Resultado esperado: Paso 3: la web muestra «Expediente registrado.». Paso 4: observaciones = «UAT D09»; la cola, los hashes y la carpeta son idénticos a los del paso 1. Paso 5: hay una línea JSON nueva, de esta prueba, (ECS) con nivel ERROR y el mensaje «No se pudo exportar a E2E el cambio del expediente: lo guardado se mantiene y no se ha entregado nada». Paso 6: 0 enlaces vivos."
   }
 ];
 // ===========================================================================

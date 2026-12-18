@@ -149,6 +149,39 @@ export async function familiaDe(trx: Trx, id: number): Promise<number[]> {
   return salida;
 }
 
+/**
+ * `GetMaxOrdinalE2E` (E2EFamilyExportHelper.bas:300-307): el mayor `TbExpedientes.OrdinalE2E`. Quien llama
+ * debe tener tomado el bloqueo de aviso `CLAVE_BLOQUEO_E2E`: es lo que hace seguro el MAX.
+ */
+export async function maximoOrdinalE2E(trx: Trx): Promise<number> {
+  return Number(
+    (
+      await sql<{ m: number | null }>`SELECT max(ordinale2e) AS m
+        FROM expedientes_legacy.tbexpedientes WHERE ordinale2e IS NOT NULL`.execute(trx)
+    ).rows[0]?.m ?? 0,
+  );
+}
+
+/**
+ * `E2EFamilyExport_AssignMissingOrdinals` (E2EFamilyExportHelper.bas:60-117): a cada miembro de la
+ * familia sin `OrdinalE2E`, en orden de id, el siguiente de `MAX + 1` (consecutivos, sin huecos). Solo
+ * escribe `TbExpedientes.OrdinalE2E`: no crea filas en `TbE2EEnlaces`. Con el bloqueo de aviso
+ * `CLAVE_BLOQUEO_E2E` ya tomado por quien llama. Devuelve cuántos asignó.
+ */
+export async function asignarOrdinalesFaltantes(trx: Trx, familia: number[]): Promise<number> {
+  let siguiente = (await maximoOrdinalE2E(trx)) + 1;
+  const { rows } = await sql<{ id: number }>`SELECT idexpediente AS id
+    FROM expedientes_legacy.tbexpedientes
+    WHERE idexpediente = ANY(${familia}::int[]) AND ordinale2e IS NULL
+    ORDER BY idexpediente`.execute(trx);
+  for (const { id } of rows) {
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET ordinale2e = ${siguiente}
+      WHERE idexpediente = ${id}`.execute(trx);
+    siguiente++;
+  }
+  return rows.length;
+}
+
 /** Solo el choque en el índice único del ordinal E2E de `tbexpedientes`; otra violación sigue siendo un error. */
 const esChoqueUnico = (error: unknown) =>
   typeof error === "object" &&
@@ -236,12 +269,7 @@ export function registrarE2E(
         // El bloqueo de aviso serializa el cálculo entre familias distintas (el FOR UPDATE solo protege
         // la propia); se libera al cerrar la transacción. Desvincular no lee ningún máximo: no lo toma.
         await sql`SELECT pg_advisory_xact_lock(hashtext(${CLAVE_BLOQUEO_E2E}))`.execute(trx);
-        const maximo = Number(
-          (
-            await sql<{ m: number | null }>`SELECT max(ordinale2e) AS m
-              FROM expedientes_legacy.tbexpedientes WHERE ordinale2e IS NOT NULL`.execute(trx)
-          ).rows[0]?.m ?? 0,
-        );
+        const maximo = await maximoOrdinalE2E(trx);
         let cantidad = 0;
         for (const [i, miembro] of familia.entries()) {
           if (vivos.has(miembro)) continue;

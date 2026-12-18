@@ -428,6 +428,11 @@ test(titulo("D09"), async ({ page }) => {
   await alternarE2e(page, ID_E2E);
   const antes = { cola: psql(reg, colaE2e(raiz)).filas, hashes: psql(reg, hashesE2e(raiz)).filas };
   const ficheros = readdirSync(carpeta);
+  const erroresAviso = () =>
+    lineasDeRegistro(reg, "No se pudo exportar a E2E el cambio del expediente").filter(
+      (l) => (l.log as { level?: string } | undefined)?.level === "ERROR",
+    ).length;
+  const erroresPrevios = erroresAviso();
 
   reg.nota("Paso 2: la carpeta de entrada de E2E deja de estar disponible y se registra un cambio");
   renameSync(carpeta, apartada);
@@ -449,11 +454,8 @@ test(titulo("D09"), async ({ page }) => {
   expect(psql(reg, hashesE2e(raiz)).filas).toEqual(antes.hashes);
   expect(readdirSync(carpeta)).toEqual(ficheros);
 
-  reg.nota("Paso 4: el registro de la aplicación deja un ERROR del aviso");
-  const lineas = lineasDeRegistro(reg, "No se pudo exportar a E2E el cambio del expediente").filter(
-    (l) => (l.log as { level?: string } | undefined)?.level === "ERROR",
-  );
-  expect(lineas.length).toBeGreaterThan(0);
+  reg.nota("Paso 4: el registro de la aplicación deja un ERROR del aviso de esta ejecución");
+  await expect.poll(erroresAviso, { timeout: 10_000 }).toBe(erroresPrevios + 1);
 
   reg.nota("Paso 5: se desvincula");
   await alternarE2e(page, ID_E2E);

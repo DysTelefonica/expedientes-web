@@ -8,14 +8,17 @@ id
 
 $ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
 idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
-1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218160045¦917c39a3343240d5e9bda2f5fb73f547¦0393850698
-2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218160046¦fcf66ab5f7915f4868c88e8c3389bee0¦0441860839
-3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218160047¦280d2883b14444084354a9ceee530388¦0655329855
-4¦4¦Auto¦Enviado¦Pendiente¦900003¦20261218160058¦e5d4f85c5c88cc26f9298d4472c7489a¦0655329855
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218164444¦d6c327b3e601f78f46b70915a3d838ba¦0393850698
+2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218164445¦c4e3bb0fc29a910da55ea0755d45f594¦0441860839
+3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218164446¦63309eea7ec3046eae6af4e41cf16199¦0655329855
+4¦4¦Auto¦Enviado¦Pendiente¦900003¦20261218164456¦4fe6980a95c1f9910ba84fd9e4df0841¦0655329855
 
 $ psql -U postgres -d expedientes -c "SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 7;"
 ultima¦actual
 0655329855¦0655329855
+
+$ grep "No se pudo exportar a E2E el cambio del expediente" <registro de la aplicación>  (sin level, time, pid, hostname ni reqId)
+(sin coincidencias)
 
 == Paso 2: la carpeta de entrada de E2E deja de estar disponible y se registra un cambio
 
@@ -27,19 +30,19 @@ UAT D09
 
 $ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
 idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
-1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218160045¦917c39a3343240d5e9bda2f5fb73f547¦0393850698
-2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218160046¦fcf66ab5f7915f4868c88e8c3389bee0¦0441860839
-3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218160047¦280d2883b14444084354a9ceee530388¦0655329855
-4¦4¦Auto¦Enviado¦Pendiente¦900003¦20261218160058¦e5d4f85c5c88cc26f9298d4472c7489a¦0655329855
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218164444¦d6c327b3e601f78f46b70915a3d838ba¦0393850698
+2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218164445¦c4e3bb0fc29a910da55ea0755d45f594¦0441860839
+3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218164446¦63309eea7ec3046eae6af4e41cf16199¦0655329855
+4¦4¦Auto¦Enviado¦Pendiente¦900003¦20261218164456¦4fe6980a95c1f9910ba84fd9e4df0841¦0655329855
 
 $ psql -U postgres -d expedientes -c "SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 7;"
 ultima¦actual
 0655329855¦0655329855
 
-== Paso 4: el registro de la aplicación deja un ERROR del aviso
+== Paso 4: el registro de la aplicación deja un ERROR del aviso de esta ejecución
 
 $ grep "No se pudo exportar a E2E el cambio del expediente" <registro de la aplicación>  (sin level, time, pid, hostname ni reqId)
-{"@timestamp":"2026-12-18T15:00:59.461Z","log":{"level":"ERROR"},"service":{"name":"expedientes-web","environment":"pro","version":"uat"},"correlation":{"id":"68e091bb-7448-43d5-b693-2e9a1a192f62"},"event":{"category":"error","action":"app.log","outcome":"failure"},"message":"No se pudo exportar a E2E el cambio del expediente: lo guardado se mantiene y no se ha entregado nada","trace":{"id":"7684f16c5abe22de7dfd2a658036afc4"},"span":{"id":"05fae2127cc1a03b"},"request":{"id":"a5c37a80-9533-4b22-936e-d3fef35d83ac"},"user":{"id":"3","name":"Carla Cervera Hidalgo","roles":["Tramitación"]},"error":{"type":"Error","message":"No se ha podido entregar el fichero a E2E. No se ha cambiado nada: vuelva a intentarlo y, si persiste, avise a soporte.","stack_trace":"Error: No se ha podido entregar el fichero a E2E. No se ha cambiado nada: vuelva a intentarlo y, si persiste, avise a soporte.\n    at exportarFamiliaE2E (file:///<repo>/dist/server/e2e-exportacion/exportar.js:89:19)\n    at async notificarCambio (file:///<repo>/dist/server/e2e-exportacion/aviso.js:54:23)\n    at async file:///<repo>/node_modules/.pnpm/kysely@0.29.9/node_modules/kysely/dist/kysely.js:741:32\n    at async DefaultConnectionProvider.provideConnection (file:///<repo>/node_modules/.pnpm/kysely@0.29.9/node_modules/kysely/dist/driver/default-connection-provider.js:10:20)\n    at async Object.avisar (file:///<repo>/dist/server/e2e-exportacion/aviso.js:71:17)\n    at async Object.<anonymous> (file:///<repo>/dist/server/registrar.js:335:17)"},"details":{"expediente":104}}
+{"@timestamp":"2026-12-18T15:44:57.255Z","log":{"level":"ERROR"},"service":{"name":"expedientes-web","environment":"pro","version":"uat"},"correlation":{"id":"8412616b-368d-4e3d-a3de-de0f2e79a4a0"},"event":{"category":"error","action":"app.log","outcome":"failure"},"message":"No se pudo exportar a E2E el cambio del expediente: lo guardado se mantiene y no se ha entregado nada","trace":{"id":"4a04a07e8e1b35991b9460e9e57ed158"},"span":{"id":"f1d83858a5d3d20f"},"request":{"id":"32622f79-6067-49b5-9330-66aa08107129"},"user":{"id":"3","name":"Carla Cervera Hidalgo","roles":["Tramitación"]},"error":{"type":"Error","message":"No se ha podido entregar el fichero a E2E. No se ha cambiado nada: vuelva a intentarlo y, si persiste, avise a soporte.","stack_trace":"Error: No se ha podido entregar el fichero a E2E. No se ha cambiado nada: vuelva a intentarlo y, si persiste, avise a soporte.\n    at exportarFamiliaE2E (file:///<repo>/dist/server/e2e-exportacion/exportar.js:89:19)\n    at async notificarCambio (file:///<repo>/dist/server/e2e-exportacion/aviso.js:60:23)\n    at async file:///<repo>/node_modules/.pnpm/kysely@0.29.9/node_modules/kysely/dist/kysely.js:741:32\n    at async DefaultConnectionProvider.provideConnection (file:///<repo>/node_modules/.pnpm/kysely@0.29.9/node_modules/kysely/dist/driver/default-connection-provider.js:10:20)\n    at async Object.avisar (file:///<repo>/dist/server/e2e-exportacion/aviso.js:77:17)\n    at async Object.<anonymous> (file:///<repo>/dist/server/registrar.js:335:17)"},"details":{"expediente":104}}
 
 == Paso 5: se desvincula
 

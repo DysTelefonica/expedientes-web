@@ -8,7 +8,7 @@ id
 
 $ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
 idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
-1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218160045¦917c39a3343240d5e9bda2f5fb73f547¦0393850698
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218164444¦d6c327b3e601f78f46b70915a3d838ba¦0393850698
 
 $ psql -U postgres -d expedientes -c "SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 7;"
 ultima¦actual
@@ -20,16 +20,16 @@ ultima¦actual
 
 $ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
 idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
-1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218160045¦917c39a3343240d5e9bda2f5fb73f547¦0393850698
-2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218160046¦fcf66ab5f7915f4868c88e8c3389bee0¦0441860839
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218164444¦d6c327b3e601f78f46b70915a3d838ba¦0393850698
+2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218164445¦c4e3bb0fc29a910da55ea0755d45f594¦0441860839
 
 == Paso 4: el fichero nuevo tiene el nombre y los bytes de JSONGenerado
 
-$ 7_2_20261218160046.json: 10378 bytes
+$ 7_2_20261218164445.json: 10378 bytes
 {
  "meta": {
   "apiVersion": "1.0",
-  "generatedAt": "2026-12-18T16:00:46.000Z",
+  "generatedAt": "2026-12-18T16:44:45.000Z",
   "generator": "ExportadorJSON v1.0",
   "user": "expedientes-web",
   "totalExpedientes": 3,
@@ -52,9 +52,9 @@ ultima¦actual
 
 $ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
 idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
-1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218160045¦917c39a3343240d5e9bda2f5fb73f547¦0393850698
-2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218160046¦fcf66ab5f7915f4868c88e8c3389bee0¦0441860839
-3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218160047¦280d2883b14444084354a9ceee530388¦0655329855
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218164444¦d6c327b3e601f78f46b70915a3d838ba¦0393850698
+2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218164445¦c4e3bb0fc29a910da55ea0755d45f594¦0441860839
+3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218164446¦63309eea7ec3046eae6af4e41cf16199¦0655329855
 
 $ psql -U postgres -d expedientes -c "SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 7;"
 ultima¦actual
@@ -64,9 +64,9 @@ ultima¦actual
 
 $ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
 idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
-1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218160045¦917c39a3343240d5e9bda2f5fb73f547¦0393850698
-2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218160046¦fcf66ab5f7915f4868c88e8c3389bee0¦0441860839
-3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218160047¦280d2883b14444084354a9ceee530388¦0655329855
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218164444¦d6c327b3e601f78f46b70915a3d838ba¦0393850698
+2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218164445¦c4e3bb0fc29a910da55ea0755d45f594¦0441860839
+3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218164446¦63309eea7ec3046eae6af4e41cf16199¦0655329855
 
 $ psql -U postgres -d expedientes -c "SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 7;"
 ultima¦actual
@@ -80,9 +80,9 @@ count
 
 $ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
 idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
-1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218160045¦917c39a3343240d5e9bda2f5fb73f547¦0393850698
-2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218160046¦fcf66ab5f7915f4868c88e8c3389bee0¦0441860839
-3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218160047¦280d2883b14444084354a9ceee530388¦0655329855
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218164444¦d6c327b3e601f78f46b70915a3d838ba¦0393850698
+2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218164445¦c4e3bb0fc29a910da55ea0755d45f594¦0441860839
+3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218164446¦63309eea7ec3046eae6af4e41cf16199¦0655329855
 
 == Paso 9: pruebas automáticas
 
@@ -92,6 +92,6 @@ $ node_modules/.bin/vitest run tests/e2e-aviso.test.ts
 
 
  Test Files  1 passed (1)
-      Tests  7 passed (7)
-   Start at  16:00:49
-   Duration  7.88s (tests 48%, import 47%, transform 4%)
+      Tests  11 passed (11)
+   Start at  16:44:48
+   Duration  6.44s (tests 53%, import 42%, transform 4%)

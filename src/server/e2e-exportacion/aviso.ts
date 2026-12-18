@@ -1,6 +1,6 @@
 import { type Kysely, sql } from "kysely";
 import type { Database } from "../db.js";
-import { CLAVE_BLOQUEO_E2E, familiaDe, type Trx } from "../e2e.js";
+import { asignarOrdinalesFaltantes, CLAVE_BLOQUEO_E2E, familiaDe, type Trx } from "../e2e.js";
 import { generarJsonE2E } from "../e2e-json/index.js";
 import type { PuertoAvisoCambioE2E, SolicitudAvisoE2E } from "../notificar-e2e.js";
 import { exportarFamiliaE2E, type OpcionesExportacionE2E } from "./exportar.js";
@@ -11,8 +11,11 @@ import { exportarFamiliaE2E, type OpcionesExportacionE2E } from "./exportar.js";
  *
  *  1. Si el expediente avisado no está enlazado a E2E (`EstaVinculado`: un enlace sin `FechaBaja`), no
  *     hace nada (:61).
- *  2. Raíz y familia (`DescubrirFamilia`, :65-79), JSON y hash con ordinal 0 (:88-96): el hash no
- *     depende del `meta`, así que sirve para comparar sin gastar un valor de la secuencia.
+ *  2. Raíz y familia (`DescubrirFamilia`, :65-79); a los miembros sin `OrdinalE2E` se les asigna el
+ *     siguiente de MAX+1 en orden de id (`AssignMissingOrdinals`, E2EFamilyExportHelper.bas:60-117, que
+ *     el JSON del legacy invoca en ExpedienteJsonExporter.bas:385) y se conserva aunque el hash no
+ *     cambie; después JSON y hash con ordinal 0 (:88-96): el hash no depende del `meta`, así que sirve
+ *     para comparar sin gastar un valor de la secuencia.
  *  3. Si `HashUltimaExportacion` de la raíz no está vacío y es igual al hash, no hace nada (:111).
  *  4. Si no, exporta como Enlazar (`exportarFamiliaE2E`: ordinal de la secuencia, fila `Enviado`/`Auto`
  *     con `IDUsuarioOrigen` Null, `HashUltimaExportacion`, entrega) y, ya registrada la fila, escribe
@@ -52,6 +55,10 @@ async function notificarCambio(
   await sql`SELECT idexpediente FROM expedientes_legacy.tbexpedientes
     WHERE idexpediente = ANY(${familia}::int[]) ORDER BY idexpediente FOR UPDATE`.execute(trx);
   await sql`SELECT pg_advisory_xact_lock(hashtext(${CLAVE_BLOQUEO_E2E}))`.execute(trx);
+
+  // El legacy asigna los OrdinalE2E que faltan al construir el JSON (ExpedienteJsonExporter.bas:385) y lo
+  // confirma antes de comparar el hash (:392-396): persiste aunque el hash no haya cambiado.
+  await asignarOrdinalesFaltantes(trx, familia);
 
   const usuario = solicitud.usuario ?? USUARIO_POR_DEFECTO;
   const { hash } = await generarJsonE2E(trx, familia, {
