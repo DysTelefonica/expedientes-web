@@ -12,7 +12,18 @@ carla.cervera
 
 $ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
 idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
-1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218172238¦6cf6548f36c61d4a8c799188c2d026e9¦0393850698
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218220653¦7862e98db4c7483d0ed1ad48254775c0¦0393850698
+2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218220654¦1f4e755d9016af9fab6c1b80a0537744¦0441860839
+3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218220655¦68f53e60b2ca3671221c0ac5e8355d3c¦0655329855
+4¦4¦Auto¦Enviado¦Pendiente¦900003¦20261218220717¦5f1f1bf38d2b551277562495cdc5bf27¦0655329855
+
+$ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
+idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218220653¦7862e98db4c7483d0ed1ad48254775c0¦0393850698
+2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218220654¦1f4e755d9016af9fab6c1b80a0537744¦0441860839
+3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218220655¦68f53e60b2ca3671221c0ac5e8355d3c¦0655329855
+4¦4¦Auto¦Enviado¦Pendiente¦900003¦20261218220717¦5f1f1bf38d2b551277562495cdc5bf27¦0655329855
+6¦6¦Auto¦Enviado¦Pendiente¦900003¦20261218220724¦6c2327618c454e0d6e47999413041bb2¦0492427946
 
 == Paso 2: en Suministradores se arrastra «Comunicaciones Tácticas del Duero» al Órgano
 
@@ -20,19 +31,23 @@ idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦
 
 $ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
 idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
-1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218172238¦6cf6548f36c61d4a8c799188c2d026e9¦0393850698
-2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218172239¦72cb83744bc50c3ee4d53c2a866ed61b¦0657535351
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218220653¦7862e98db4c7483d0ed1ad48254775c0¦0393850698
+2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218220654¦1f4e755d9016af9fab6c1b80a0537744¦0441860839
+3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218220655¦68f53e60b2ca3671221c0ac5e8355d3c¦0655329855
+4¦4¦Auto¦Enviado¦Pendiente¦900003¦20261218220717¦5f1f1bf38d2b551277562495cdc5bf27¦0655329855
+6¦6¦Auto¦Enviado¦Pendiente¦900003¦20261218220724¦6c2327618c454e0d6e47999413041bb2¦0492427946
+7¦7¦Auto¦Enviado¦Pendiente¦NULL¦20261218220726¦7db2e49ab506f9742fb8f654422a28d1¦0666295478
 
-$ 7_2_20261218172239.json: 10492 bytes
+$ 7_7_20261218220726.json: 10649 bytes
 {
  "meta": {
   "apiVersion": "1.0",
-  "generatedAt": "2026-12-18T17:22:39.000Z",
+  "generatedAt": "2026-12-18T22:07:26.000Z",
   "generator": "ExportadorJSON v1.0",
   "user": "carla.cervera",
   "totalExpedientes": 3,
-  "IDExportacion": 2,
-  "IDBatch": 2
+  "IDExportacion": 7,
+  "IDBatch": 7
  },
  "data": [
   {
@@ -44,19 +59,23 @@ $ 7_2_20261218172239.json: 10492 bytes
 
 $ psql -U postgres -d expedientes -c "SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 7;"
 ultima¦actual
-0657535351¦0657535351
+0666295478¦0666295478
 
 == Paso 5: quitar la empresa cambia lo exportado: otra fila y otro fichero
 
 $ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
 idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
-1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218172238¦6cf6548f36c61d4a8c799188c2d026e9¦0393850698
-2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218172239¦72cb83744bc50c3ee4d53c2a866ed61b¦0657535351
-3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218172240¦2c8b71b968151a4f90b5edcf0933842b¦0393850698
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218220653¦7862e98db4c7483d0ed1ad48254775c0¦0393850698
+2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218220654¦1f4e755d9016af9fab6c1b80a0537744¦0441860839
+3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218220655¦68f53e60b2ca3671221c0ac5e8355d3c¦0655329855
+4¦4¦Auto¦Enviado¦Pendiente¦900003¦20261218220717¦5f1f1bf38d2b551277562495cdc5bf27¦0655329855
+6¦6¦Auto¦Enviado¦Pendiente¦900003¦20261218220724¦6c2327618c454e0d6e47999413041bb2¦0492427946
+7¦7¦Auto¦Enviado¦Pendiente¦NULL¦20261218220726¦7db2e49ab506f9742fb8f654422a28d1¦0666295478
+8¦8¦Auto¦Enviado¦Pendiente¦NULL¦20261218220727¦4cc5aa893b11ff6d9ef9aa3257a7844e¦0492427946
 
 $ psql -U postgres -d expedientes -c "SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 7;"
 ultima¦actual
-0393850698¦0393850698
+0492427946¦0492427946
 
 == Paso 6: se desvincula; la cola no cambia
 
@@ -66,9 +85,13 @@ count
 
 $ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 7 ORDER BY idcola;"
 idcola¦ordinale2e¦tipoorigen¦estado¦estadoimportacion¦usuario¦marca¦md5¦hashdetectado
-1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218172238¦6cf6548f36c61d4a8c799188c2d026e9¦0393850698
-2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218172239¦72cb83744bc50c3ee4d53c2a866ed61b¦0657535351
-3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218172240¦2c8b71b968151a4f90b5edcf0933842b¦0393850698
+1¦1¦Auto¦Enviado¦Pendiente¦900003¦20261218220653¦7862e98db4c7483d0ed1ad48254775c0¦0393850698
+2¦2¦Auto¦Enviado¦Pendiente¦NULL¦20261218220654¦1f4e755d9016af9fab6c1b80a0537744¦0441860839
+3¦3¦Auto¦Enviado¦Pendiente¦NULL¦20261218220655¦68f53e60b2ca3671221c0ac5e8355d3c¦0655329855
+4¦4¦Auto¦Enviado¦Pendiente¦900003¦20261218220717¦5f1f1bf38d2b551277562495cdc5bf27¦0655329855
+6¦6¦Auto¦Enviado¦Pendiente¦900003¦20261218220724¦6c2327618c454e0d6e47999413041bb2¦0492427946
+7¦7¦Auto¦Enviado¦Pendiente¦NULL¦20261218220726¦7db2e49ab506f9742fb8f654422a28d1¦0666295478
+8¦8¦Auto¦Enviado¦Pendiente¦NULL¦20261218220727¦4cc5aa893b11ff6d9ef9aa3257a7844e¦0492427946
 
 == Paso 7: pruebas automáticas
 
@@ -79,5 +102,5 @@ $ node_modules/.bin/vitest run tests/e2e-aviso-escrituras.test.ts
 
  Test Files  1 passed (1)
       Tests  8 passed (8)
-   Start at  17:22:42
-   Duration  6.38s (tests 48%, import 47%, transform 5%)
+   Start at  22:07:30
+   Duration  14.74s (tests 51%, import 44%, transform 5%)

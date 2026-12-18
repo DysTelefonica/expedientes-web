@@ -519,15 +519,15 @@
     "audiencia": "desarrollo",
     "origen": "derivado",
     "titulo": "E2E recorre la familia en BFS con bloqueo, asigna OrdinalE2E, no toca la caché de entidades ni TbUltimoCambio",
-    "criterio": "DADO una familia de expedientes, CUANDO se enlaza a E2E, ENTONCES recorre toda la familia en BFS bloqueando filas por id, asigna OrdinalE2E consecutivo (máximo actual más la posición en la familia), inserta en TbE2EEnlaces y no escribe en TbExpedientesConEntidades ni en TbUltimoCambio; la exportación a TbE2ECola y a la carpeta de E2E se comprueba en BD07.",
+    "criterio": "DADO una familia de expedientes, CUANDO se enlaza a E2E, ENTONCES recorre toda la familia en BFS bloqueando filas por id, asigna a cada miembro un OrdinalE2E de la secuencia compartida con el Access (un valor por miembro, en el orden de la familia, con huecos permitidos), inserta en TbE2EEnlaces y no escribe en TbExpedientesConEntidades ni en TbUltimoCambio; la exportación a TbE2ECola y a la carpeta de E2E se comprueba en BD07.",
     "pasos": [
-      "Siembra una fila desfasada en tbexpedientesconentidades para el expediente 8 (ejercito='DESFASADO', tipoparalista='AM', y 'DESFASADO' en cadenapecal, cadenahitos y cadenacontratistas), anota el máximo de ordinale2e de tbexpedientes y el estado actual de tbultimocambio para 900003.",
+      "Siembra una fila desfasada en tbexpedientesconentidades para el expediente 8 (ejercito='DESFASADO', tipoparalista='AM', y 'DESFASADO' en cadenapecal, cadenahitos y cadenacontratistas), anota el último valor de la secuencia expedientes_legacy.tbexpedientes_ordinale2e_seq (pg_sequence_last_value, sin consumirlo) y el estado actual de tbultimocambio para 900003.",
       "Enlaza el expediente 8 mediante POST /api/expedientes/8/e2e como tramitadora.",
       "Comprueba en SQL las filas activas en tbe2eenlaces y el ordinale2e de tbexpedientes para la familia {8, 101, 142}, que la fila de la caché sigue igual y que tbultimocambio no cambió. Retira la fila sembrada de la caché.",
       "Desvincula el expediente 8 mediante POST /api/expedientes/8/e2e y ejecuta `node_modules/.bin/vitest run tests/e2e.test.ts`."
     ],
-    "esperado": "Se crean enlaces activos en tbe2eenlaces para toda la familia, con ordinale2e correlativo (máximo anotado + 1, + 2 y + 3, en el orden 8, 101, 142) y el mismo valor en tbexpedientes; la fila de la caché sigue igual; tbultimocambio no se modifica; al desvincular se rellena fechabaja e idusuariobaja=900003, ninguna fila de la familia queda con enlace activo y su ordinale2e vuelve a NULL en tbexpedientes; todas las pruebas de tests/e2e.test.ts pasan.",
-    "ref": "docs/defectos-legacy.md («El ordinal E2E es MAX(OrdinalE2E)+posición calculado sin bloqueo») · docs/estado-mvp.md (Sin caché TbExpedientesConEntidades) · src/server/e2e.ts · tests/e2e.test.ts"
+    "esperado": "Se crean enlaces activos en tbe2eenlaces para toda la familia, con ordinale2e de la secuencia (estrictamente creciente en el orden 8, 101, 142 y por encima del último valor anotado, sin exigir que sean consecutivos) y el mismo valor en tbexpedientes; la fila de la caché sigue igual; tbultimocambio no se modifica; al desvincular se rellena fechabaja e idusuariobaja=900003, ninguna fila de la familia queda con enlace activo y su ordinale2e vuelve a NULL en tbexpedientes; todas las pruebas de tests/e2e.test.ts pasan.",
+    "ref": "docs/defectos-legacy.md («El ordinal E2E es MAX(OrdinalE2E)+posición calculado sin bloqueo») · odd/tasks/e2e-exportador.md L28 · docs/estado-mvp.md (Sin caché TbExpedientesConEntidades) · src/server/e2e.ts · tests/e2e.test.ts"
   },
   {
     "id": "BD05",
