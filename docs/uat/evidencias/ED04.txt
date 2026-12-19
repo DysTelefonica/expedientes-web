@@ -1,0 +1,48 @@
+Evidencia del caso ED04 (UAT del Gestor E2E). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: persona técnica
+
+$ psql -U postgres -d expedientes -c "SELECT count(*) FROM expedientes_legacy.tbe2ecola;"
+count
+8
+
+$ GET /api/e2e/enlaces -> 403
+{"error":"Solo las personas tramitadoras pueden usar el Gestor E2E."}
+
+$ GET /api/e2e/cola -> 403
+{"error":"Solo las personas tramitadoras pueden usar el Gestor E2E."}
+
+$ POST /api/expedientes/9601/e2e/exportar -> 403
+{"error":"Solo las personas tramitadoras pueden usar el Gestor E2E."}
+
+$ psql -U postgres -d expedientes -c "SELECT count(*) FROM expedientes_legacy.tbe2ecola;"
+count
+8
+
+== Paso 2: administradora en «Ver como Carla»: lectura sí, escritura no
+
+$ GET /api/e2e/enlaces (Ver como) -> 200
+(lista)
+
+$ POST /api/expedientes/9601/e2e/exportar (Ver como) -> 403
+{"error":"Solo lectura: estás viendo como otra persona"}
+
+$ psql -U postgres -d expedientes -c "SELECT count(*) FROM expedientes_legacy.tbe2ecola;"
+count
+8
+
+== Paso 3: «Actuar como Carla»: sin confirmación 428, con ella 200 y una fila nueva
+
+$ POST /api/expedientes/9601/e2e/exportar (Actuar, sin X-Confirmar-Actuar) -> 428
+{"error":"Confirma la acción: falta la cabecera X-Confirmar-Actuar."}
+
+$ psql -U postgres -d expedientes -c "SELECT count(*) FROM expedientes_legacy.tbe2ecola;"
+count
+8
+
+$ POST /api/expedientes/9601/e2e/exportar (Actuar, con X-Confirmar-Actuar: 1) -> 200
+{"idCola":9,"idExpediente":9601,"ordinal":6,"miembros":4,"mensaje":"JSON generado y encolado para su exportación: lo entregará el siguiente ciclo del proceso de E2E."}
+
+$ psql -U postgres -d expedientes -c "SELECT count(*) FROM expedientes_legacy.tbe2ecola;"
+count
+9

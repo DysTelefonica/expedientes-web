@@ -1,0 +1,13 @@
+Evidencia del caso ED06 (UAT del Gestor E2E). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: pruebas de la API del Gestor E2E y de la lógica de la pantalla
+
+$ node_modules/.bin/vitest run tests/e2e-gestor.test.ts src/web/gestor-e2e.test.ts
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  2 passed (2)
+      Tests  50 passed (50)
+   Start at  14:11:43
+   Duration  15.53s (tests 79%, import 19%, transform 2%)

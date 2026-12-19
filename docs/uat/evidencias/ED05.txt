@@ -1,0 +1,65 @@
+Evidencia del caso ED05 (UAT del Gestor E2E). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: filas de la cola según SQL (sembradas 8001-8003 y las de ED01)
+
+$ psql -U postgres -d expedientes -c "SELECT idcola, idexpediente, ordinale2e, estado, estadoimportacion FROM expedientes_legacy.tbe2ecola ORDER BY idcola DESC LIMIT 60;"
+idcola¦idexpediente¦ordinale2e¦estado¦estadoimportacion
+9¦9601¦6¦Pendiente¦Pendiente
+8¦9601¦5¦Pendiente¦Pendiente
+7¦9601¦4¦Pendiente¦Pendiente
+6¦9601¦3¦Pendiente¦Pendiente
+5¦9601¦2¦Pendiente¦Pendiente
+4¦9601¦1¦Pendiente¦Pendiente
+3¦9611¦8002¦Enviado¦Fallido
+2¦9621¦8003¦Pendiente¦Pendiente
+1¦9601¦8001¦Enviado¦Procesado
+
+$ psql -U postgres -d expedientes -c "SELECT idcola, ordinale2e FROM expedientes_legacy.tbe2ecola ORDER BY fechadeteccion DESC, idcola DESC LIMIT 50;"
+idcola¦ordinale2e
+9¦6
+8¦5
+7¦4
+6¦3
+5¦2
+4¦1
+2¦8003
+3¦8002
+1¦8001
+
+== Paso 2: GET /api/e2e/cola como tramitadora
+
+$ GET /api/e2e/cola (ayer.totales y filas de ayer)
+{
+ "totales": {
+  "total": 2,
+  "pendientes": 0,
+  "procesadas": 1,
+  "fallidas": 1
+ },
+ "filas": [
+  {
+   "idCola": 3,
+   "idExpediente": 9611,
+   "ordinal": 8002,
+   "estado": "Enviado",
+   "estadoImportacion": "Fallido",
+   "fechaProcesado": "2026-12-18 17:02:15",
+   "fechaVerificacion": "2026-12-18 17:07:31",
+   "motivoFallo": "El JSON no supera la validación de esquema de E2E"
+  },
+  {
+   "idCola": 1,
+   "idExpediente": 9601,
+   "ordinal": 8001,
+   "estado": "Enviado",
+   "estadoImportacion": "Procesado",
+   "fechaProcesado": "2026-12-18 17:02:14",
+   "fechaVerificacion": "2026-12-18 17:07:30",
+   "motivoFallo": null
+  }
+ ]
+}
+
+== Paso 3: AHORA lleva el ordinal de la fila de la cola, con 50 filas como máximo
+
+== Paso 4: AYER devuelve 8001 y 8002 una vez cada una y totales coherentes

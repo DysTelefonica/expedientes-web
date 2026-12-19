@@ -1,0 +1,35 @@
+Evidencia del caso ED03 (UAT del Gestor E2E). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: enlaces vivos de la familia 9651, cola y ordinales antes de desvincular
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, ordinale2e, fechabaja IS NOT NULL AS baja, idusuariobaja, motivobaja FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente IN (9651, 9652, 9653) ORDER BY idexpediente;"
+idexpediente¦ordinale2e¦baja¦idusuariobaja¦motivobaja
+9651¦5651¦f¦¦
+9652¦5652¦f¦¦
+9653¦5653¦f¦¦
+
+$ psql -U postgres -d expedientes -c "SELECT (SELECT count(*) FROM expedientes_legacy.tbe2ecola) AS cola, (SELECT string_agg(idexpediente || ':' || coalesce(ordinale2e::text, '-'), ',' ORDER BY idexpediente) FROM expedientes_legacy.tbexpedientes WHERE idexpediente IN (9651, 9652, 9653)) AS ordinales;"
+cola¦ordinales
+8¦9651:5651,9652:5652,9653:5653
+
+== Paso 2: pulsar «Desvincular» sobre UATGE07 y cancelar la confirmación
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, ordinale2e, fechabaja IS NOT NULL AS baja, idusuariobaja, motivobaja FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente IN (9651, 9652, 9653) ORDER BY idexpediente;"
+idexpediente¦ordinale2e¦baja¦idusuariobaja¦motivobaja
+9651¦5651¦f¦¦
+9652¦5652¦f¦¦
+9653¦5653¦f¦¦
+
+== Paso 3: confirmar: los tres enlaces quedan de baja con el motivo del Gestor
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, ordinale2e, fechabaja IS NOT NULL AS baja, idusuariobaja, motivobaja FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente IN (9651, 9652, 9653) ORDER BY idexpediente;"
+idexpediente¦ordinale2e¦baja¦idusuariobaja¦motivobaja
+9651¦5651¦t¦900003¦Baja desde form de Gestión
+9652¦5652¦t¦900003¦Baja desde form de Gestión
+9653¦5653¦t¦900003¦Baja desde form de Gestión
+
+== Paso 4: la cola no cambia; el ordinal de cada expediente de la familia queda a NULL (como DesvincularFamilia del Access) y el del enlace se conserva
+
+$ psql -U postgres -d expedientes -c "SELECT (SELECT count(*) FROM expedientes_legacy.tbe2ecola) AS cola, (SELECT string_agg(idexpediente || ':' || coalesce(ordinale2e::text, '-'), ',' ORDER BY idexpediente) FROM expedientes_legacy.tbexpedientes WHERE idexpediente IN (9651, 9652, 9653)) AS ordinales;"
+cola¦ordinales
+8¦9651:-,9652:-,9653:-
