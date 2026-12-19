@@ -1,0 +1,28 @@
+{
+  "title": "Gestor E2E",
+  "brief": "Pantalla «Gestor E2E» de Expedientes web, solo para personas tramitadoras (en «Ver como» las acciones quedan desactivadas). Enlaces: modo Activos / Histórico / Todos, búsqueda por título, nemotécnico, código exacto o id, lista de expedientes raíz (Nemotécnico, Título, Ordinal, F. alta, F. baja, Motivo real de la baja) por F. alta descendente; al seleccionar se ve la familia («Familia: N hijos» y sus miembros) y se habilitan «Desvincular» (solo activos), «Exportar a E2E ahora» (solo activos; deja filas «Pendiente» en la cola, sin fichero) y «Generar JSON» (cualquiera; descarga E2E_Expediente_<ID>_<yyyymmddhhnnss>.json). Panel de cola en vivo con las secciones AYER y AHORA (últimas 50), sus contadores, los textos de vacío y «Refrescar» con «Generado el …». Tres formas de organizar enlaces y cola. Estados incluidos (botones «Estados de la maqueta»): selección, sin selección, enlace en histórico, lista vacía, sin resultados, «Ver como», sin permiso, cola con filas y vacía, confirmación de desvincular, mensajes de éxito y de error. Datos sintéticos.",
+  "feature": "odd/tasks/gestor-e2e.md",
+  "artboards": [
+    {
+      "file": "01-dos-pestanas-fiel.html",
+      "title": "Dos pestañas, fiel al legacy",
+      "tradeoff": "Es lo más parecido al formulario de Access (lista y barra «Familia: N hijos» con los tres botones; la cola, aparte, con AYER y AHORA apiladas), así que no hay nada que reaprender y cada pestaña tiene todo el ancho; pero para comprobar que «Exportar a E2E ahora» ha dejado una fila «Pendiente» hay que cambiar de pestaña (la pestaña de cola avisa con el número de pendientes) y los miembros de la familia quedan tras un desplegable.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-maestro-detalle-familia.html",
+      "title": "Maestro-detalle con panel de familia",
+      "tradeoff": "Al elegir un enlace, un panel fijo a la derecha muestra sus datos, el árbol completo de la familia con sus ordinales y las acciones con el motivo de por qué están desactivadas, así que se ve exactamente sobre qué se va a actuar antes de exportar o desvincular; la lista pierde unos 400 px de ancho (se acortan los títulos) y la cola sigue siendo una pestaña aparte, con contadores arriba.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-enlaces-con-cola-a-la-vista.html",
+      "title": "Enlaces con la cola a la vista",
+      "tradeoff": "Una sola pantalla: arriba los enlaces con su barra de acciones y, abajo, la cola viva en un panel fijo (Ahora / Ayer, contadores y «Refrescar»); al exportar, las filas «Pendiente» aparecen resaltadas al instante, sin cambiar de pestaña, que es el ciclo de trabajo real; a cambio, lista y cola se reparten la altura (a 900 px caben unas cinco filas de cada una) y los miembros de la familia van en un desplegable.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}

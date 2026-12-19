@@ -48,6 +48,10 @@ El entorno de pruebas deja `E2E_CARPETA_ENTRADA` sin definir. Si se define (un v
 
 **Alerta pendiente (observabilidad de producción):** más de 5 `e2e.entrega.fallida` en 24 h. Una entrega fallida de la web deshace la fila de `TbE2ECola`, así que no aparece en el aviso del verificador de Automatización (DysTelefonica/Expedientes#176, que cuenta lo que E2E rechaza después de la entrega).
 
+## Prerrequisito de producción: el drainer de PostgreSQL de Automatización
+
+«Exportar a E2E ahora» del Gestor E2E (`POST /api/expedientes/:id/e2e/exportar`) deja en `TbE2ECola` una fila `Manual`/`Pendiente` **sin entregar ningún fichero**: la entrega y el `HashUltimaExportacion` de la raíz son del drainer de Automatización. En este entorno de pruebas nadie consume la cola, así que esas filas se quedan en «Pendiente» y el panel de cola las muestra así. **La web no entra en producción hasta que el drainer de PostgreSQL de Automatización (DysTelefonica/Automatizacion#108) esté desplegado**: si no, las filas Manual se quedarían en «Pendiente» sin que nadie las procese (SANEAMIENTO, `odd/tasks/gestor-e2e.md` L4). El drainer selecciona `Estado = 'Pendiente'` y `TipoOrigen IN ('Manual', 'Auto')`, escribe el fichero con los bytes de `JSONGenerado` y anota `HashUltimaExportacion` en la raíz (`TbE2ECola.IDExpediente`); SANEAMIENTO lo anotará como criterio de aceptación de Automatizacion#108 y confirmará cuando lo haga. Junto a este prerrequisito siguen los de la carpeta de entrada de E2E (arriba) y la secuencia del ordinal de la cola en el PostgreSQL común.
+
 ## Reiniciar los datos
 
 Antes del primer reinicio tras el cambio que separa las migraciones de la web y de la réplica legacy, descargue de nuevo `compose.yml` de `deploy/pruebas/`: su servicio `app` debe llevar `MIGRAR_REPLICA: "1"`. Sin esa variable, la base nueva solo recibe las migraciones de la web, se queda sin tablas legacy y la siembra falla.
