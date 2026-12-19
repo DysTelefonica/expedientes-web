@@ -579,16 +579,30 @@ describe("POST /api/expedientes/:id/e2e/exportar («Exportar a E2E ahora»)", ()
   });
 });
 
-describe("GET /api/expedientes/:id/e2e/json («Generar JSON»)", () => {
+describe("POST /api/expedientes/:id/e2e/json («Generar JSON»)", () => {
   const descargar = (id: number | string, headers: Record<string, string> = cookie) =>
-    get(`/api/expedientes/${id}/e2e/json`, headers);
+    post(`/api/expedientes/${id}/e2e/json`, headers);
 
-  it("descarga el JSON de la familia con ordinal 0, en UTF-8 sin BOM y con el nombre del legacy", async () => {
+  const ordinalesDe = async (ids: number[]) =>
+    Object.fromEntries(
+      (
+        await sql<{ id: number; o: number | null }>`SELECT idexpediente AS id, ordinale2e AS o
+          FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ANY(${ids}::int[])`.execute(
+          bd.db,
+        )
+      ).rows.map((r) => [r.id, r.o]),
+    );
+
+  async function ordinalesPrevios() {
     await enlazarDirecto({ idexpediente: AM, alta: "2026-12-10 09:00:00", ordinal: 1 });
     for (const [i, id] of FAMILIA.entries()) {
       await sql`UPDATE expedientes_legacy.tbexpedientes SET ordinale2e = ${i + 1}
         WHERE idexpediente = ${id}`.execute(bd.db);
     }
+  }
+
+  it("descarga el JSON de la familia con ordinal 0, en UTF-8 sin BOM y con el nombre del legacy", async () => {
+    await ordinalesPrevios();
     const carla = await datosDe(TRAMITADORA);
     const esperado = await generarJsonE2E(bd.db, FAMILIA, {
       generadoEn: INSTANTE,
@@ -611,33 +625,81 @@ describe("GET /api/expedientes/:id/e2e/json («Generar JSON»)", () => {
     expect(bytes.toString("utf8")).toContain("ÁRBOLES"); // UTF-8 literal, no Á
   });
 
-  it("vale para un enlace histórico, funciona en «Ver como» y es de solo lectura", async () => {
+  it("asigna y guarda el OrdinalE2E de los miembros que no lo tienen; los que lo tenían lo conservan", async () => {
+    await ordinalesPrevios();
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET ordinale2e = NULL
+      WHERE idexpediente = ANY(${[LOTE_B, BAS]}::int[])`.execute(bd.db);
+    const antes = await instantanea();
+    const res = await descargar(AM);
+    expect(res.statusCode, res.body).toBe(200);
+
+    // nextval de tbexpedientes_ordinale2e_seq (900 + n), en orden de id: LOTE_B (9503), BAS (9504).
+    expect(await ordinalesDe(FAMILIA)).toEqual({ [AM]: 1, [LOTE_A]: 2, [LOTE_B]: 901, [BAS]: 902 });
+    const miembros = JSON.parse(res.rawPayload.toString("utf8")).data;
+    expect(miembros).toHaveLength(4);
+    expect(miembros.map((m: { OrdinalE2E: number | null }) => m.OrdinalE2E)).toEqual([
+      1, 2, 901, 902,
+    ]);
+    // Lo único que escribe son esos ordinales: ni cola, ni enlaces, ni último cambio, ni hashes.
+    const despues = JSON.parse(await instantanea());
+    const previo = JSON.parse(antes);
+    expect(despues[1]).toEqual(previo[1]);
+    expect(despues[2]).toEqual([]);
+    expect(despues[0].map((e: Record<string, unknown>) => ({ ...e, ordinale2e: null }))).toEqual(
+      previo[0].map((e: Record<string, unknown>) => ({ ...e, ordinale2e: null })),
+    );
+    const ultimo = await sql`SELECT 1 FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
+    expect(ultimo.rows).toEqual([]);
+
+    // Se guarda aunque lo único que se pidiera fuera la descarga: la segunda vez ya no asigna.
+    const otra = await descargar(AM);
+    expect(otra.statusCode).toBe(200);
+    expect(await ordinalesDe(FAMILIA)).toEqual({ [AM]: 1, [LOTE_A]: 2, [LOTE_B]: 901, [BAS]: 902 });
+    expect(otra.rawPayload.toString("utf8")).toBe(res.rawPayload.toString("utf8"));
+  });
+
+  it("una familia sin ningún ordinal los recibe todos, sin nulos en data[]", async () => {
+    const res = await descargar(BAS);
+    expect(res.statusCode, res.body).toBe(200);
+    const miembros = JSON.parse(res.rawPayload.toString("utf8")).data;
+    expect(miembros.map((m: { OrdinalE2E: number | null }) => m.OrdinalE2E)).toEqual([
+      901, 902, 903, 904,
+    ]);
+  });
+
+  it("vale para un enlace histórico o sin enlace, y no exige id de Lanzadera", async () => {
     await enlazarDirecto({
-      idexpediente: IND2,
+      idexpediente: AM,
       alta: "2026-12-01 09:00:00",
       baja: "2026-12-02 09:00:00",
       motivo: MOTIVO_BAJA_GESTOR,
     });
-    const antes = await instantanea();
-    const res = await descargar(IND2, await suplantar("ver"));
-    expect(res.statusCode, res.body).toBe(200);
-    expect(res.headers["content-disposition"]).toContain("E2E_Expediente_9521_");
-    // Un expediente sin ningún enlace también se puede generar (el legacy solo exige seleccionarlo).
-    expect((await descargar(SIN_ENLACE)).statusCode).toBe(200);
-    expect(await instantanea()).toBe(antes);
-  });
-
-  it("un miembro sin OrdinalE2E sale con ordinal nulo y no se escribe (lectura pura)", async () => {
-    const antes = await instantanea();
+    await sql`UPDATE expedientes.usuarios SET id_lanzadera = NULL WHERE email = ${TRAMITADORA}`.execute(
+      bd.db,
+    );
     const res = await descargar(AM);
-    expect(res.statusCode).toBe(200);
+    expect(res.statusCode, res.body).toBe(200);
     const miembros = JSON.parse(res.rawPayload.toString("utf8")).data;
     expect(miembros).toHaveLength(4);
-    expect(miembros[0].OrdinalE2E).toBeNull();
-    expect(await instantanea()).toBe(antes);
+    expect(miembros.every((m: { OrdinalE2E: number | null }) => m.OrdinalE2E !== null)).toBe(true);
+    expect((await descargar(SIN_ENLACE)).statusCode).toBe(200);
   });
 
-  it("técnico 403; id no válido 400; expediente inexistente 404", async () => {
+  it("«Ver como» 403 sin escribir; «Actuar como» 428 sin confirmar y con ella, escribe", async () => {
+    const antes = await instantanea();
+    const ver = await descargar(AM, await suplantar("ver"));
+    expect(ver.statusCode).toBe(403);
+    expect(ver.json().error).toMatch(/^Solo lectura/);
+    const headers = await suplantar("actuar");
+    expect((await descargar(AM, headers)).statusCode).toBe(428);
+    expect(await instantanea()).toBe(antes);
+    const res = await descargar(AM, { ...headers, "x-confirmar-actuar": "1" });
+    expect(res.statusCode, res.body).toBe(200);
+    expect((await ordinalesDe(FAMILIA))[AM]).toBe(901);
+  });
+
+  it("técnico 403; id no válido 400; expediente inexistente 404; sin escribir", async () => {
+    const antes = await instantanea();
     const tecnico = await descargar(AM, await sesionDe(app, CONSULTA));
     expect(tecnico.statusCode).toBe(403);
     expect(tecnico.json()).toEqual({ error: MENSAJES_GESTOR_E2E.soloPerfil });
@@ -647,6 +709,9 @@ describe("GET /api/expedientes/:id/e2e/json («Generar JSON»)", () => {
     const no = await descargar(987654);
     expect(no.statusCode).toBe(404);
     expect(no.json()).toEqual({ error: "Expediente no encontrado." });
+    expect(await instantanea()).toBe(antes);
+    // La lectura anterior (GET) ya no existe.
+    expect((await get(`/api/expedientes/${AM}/e2e/json`)).statusCode).toBe(404);
   });
 });
 
@@ -882,5 +947,119 @@ describe("GET /api/e2e/cola (panel de cola)", () => {
       fechaProcesado: null,
     });
     expect(ahora.totales).toMatchObject({ total: 1, pendiente: 1, manual: 1, auto: 0 });
+  });
+});
+
+async function vincularRaiz(id: number, ordinal: number) {
+  await enlazarDirecto({ idexpediente: id, alta: "2026-12-10 09:00:00", ordinal });
+  await sql`UPDATE expedientes_legacy.tbexpedientes SET ordinale2e = ${ordinal} WHERE idexpediente = ${id}`.execute(
+    bd.db,
+  );
+}
+async function appEn(instante: Date, carpeta?: string) {
+  await app.close();
+  app = await buildApp({
+    commit: "test",
+    db: bd.db,
+    sessionSecret: SESSION_SECRET,
+    ahora: () => instante,
+    ...(carpeta !== undefined && { carpetaEntradaE2E: carpeta }),
+  });
+  cookie = await sesionDe(app, TRAMITADORA);
+}
+const filaCola = (ord: number) =>
+  sql`INSERT INTO expedientes_legacy.tbe2ecola
+    (idexpediente, ordinale2e, fechadeteccion, tipoorigen, estado, estadoimportacion)
+    VALUES (${IND2}, ${ord}, '2026-12-01'::timestamp, 'Auto', 'Enviado', 'Procesado')`.execute(
+    bd.db,
+  );
+
+describe("Gestor E2E: pruebas del verificador (L9)", () => {
+  it("S3 nextval, no MAX+1", async () => {
+    await vincularRaiz(IND, 1);
+    await filaCola(5000);
+    expect((await post(`/api/expedientes/${IND}/e2e/exportar`)).json().ordinal).toBe(801);
+  });
+
+  it("S3 un choque del ordinal se reintenta; el meta del JSON lleva el ordinal guardado", async () => {
+    await vincularRaiz(IND, 1);
+    await filaCola(801);
+    expect((await post(`/api/expedientes/${IND}/e2e/exportar`)).json().ordinal).toBe(802);
+    const f = (await colaCompleta()).find((r) => r.idexpediente === IND);
+    expect(JSON.parse(f?.jsongenerado ?? "{}").meta).toMatchObject({
+      IDExportacion: 802,
+      IDBatch: 802,
+    });
+  });
+
+  it("S3 exportaciones concurrentes y Enlazar a la vez: ordinales distintos y sin interbloqueo", async () => {
+    await vincularRaiz(IND, 1);
+    const [a, b, c] = await Promise.all([
+      post(`/api/expedientes/${IND}/e2e/exportar`),
+      post(`/api/expedientes/${IND}/e2e/exportar`),
+      post(`/api/expedientes/${SIN_ENLACE}/e2e`),
+    ]);
+    expect([a.statusCode, b.statusCode, c.statusCode]).toEqual([200, 200, 200]);
+    expect(a.json().ordinal).not.toBe(b.json().ordinal);
+  });
+
+  it("S3 FechaDeteccion en Madrid a las 23:30Z y sin TbUltimoCambio", async () => {
+    await appEn(new Date("2026-12-14T23:30:00Z"));
+    await vincularRaiz(IND, 1);
+    await post(`/api/expedientes/${IND}/e2e/exportar`);
+    expect((await colaCompleta())[0]?.fechadeteccion).toBe("2026-12-15 00:30:00");
+    const n = await sql<{
+      n: number;
+    }>`SELECT count(*)::int AS n FROM expedientes_legacy.tbultimocambio`.execute(bd.db);
+    expect(n.rows[0]?.n).toBe(0);
+  });
+
+  it("S9 Desvincular: sin último cambio, cola ni fichero; «Actuar como» registra al sujeto; repetir da 409 sin cambios", async () => {
+    const carpeta = mkdtempSync(join(tmpdir(), "gestor-probe-"));
+    carpetas.push(carpeta);
+    await appEn(INSTANTE, carpeta);
+    await vincularRaiz(AM, 1);
+    await enlazarDirecto({ idexpediente: BAS, alta: "2026-12-10 09:00:00", ordinal: 4 });
+    const h = await suplantar("actuar");
+    const res = await post(`/api/expedientes/${AM}/e2e/desvincular`, {
+      ...h,
+      "x-confirmar-actuar": "1",
+    });
+    expect(res.json().cantidad).toBe(2);
+    const { rows } = await sql`SELECT DISTINCT idusuariobaja AS u
+      FROM expedientes_legacy.tbe2eenlaces`.execute(bd.db);
+    expect(rows).toEqual([{ u: (await datosDe(TRAMITADORA)).id_lanzadera }]);
+    expect(await colaCompleta()).toEqual([]);
+    expect(readdirSync(carpeta)).toEqual([]);
+    const antes = await instantanea();
+    expect((await post(`/api/expedientes/${AM}/e2e/desvincular`)).statusCode).toBe(409);
+    expect(await instantanea()).toBe(antes);
+  });
+
+  it("S4/S5 el nombre del fichero y los límites de AYER usan la fecha de Madrid a las 23:30Z", async () => {
+    await appEn(new Date("2026-12-14T23:30:00Z"));
+    expect((await post(`/api/expedientes/${IND}/e2e/json`)).headers["content-disposition"]).toBe(
+      `attachment; filename="E2E_Expediente_${IND}_20261215003000.json"`,
+    );
+    await sql`INSERT INTO expedientes_legacy.tbe2ecola (idcola, idexpediente, ordinale2e, fechadeteccion, tipoorigen, estado, fechaprocesado, estadoimportacion)
+      VALUES (1, ${IND}, 1, '2026-12-14', 'Auto', 'Enviado', '2026-12-14 00:10:00', 'Pendiente'),
+             (2, ${IND}, 2, '2026-12-13', 'Auto', 'Enviado', '2026-12-13 23:50:00', 'Pendiente')`.execute(
+      bd.db,
+    );
+    const { ayer } = (await get("/api/e2e/cola")).json();
+    expect([ayer.dia, ayer.filas.map((f: { idCola: number }) => f.idCola)]).toEqual([
+      "2026-12-14",
+      [1],
+    ]);
+  });
+
+  it("S2 lista: un id con cero inicial coincide; 11 dígitos no rompe", async () => {
+    await sembrarEnlaces();
+    expect(
+      (await get("/api/e2e/enlaces?q=09511"))
+        .json()
+        .filas.map((f: { idExpediente: number }) => f.idExpediente),
+    ).toEqual([IND]);
+    expect((await get("/api/e2e/enlaces?q=99999999999")).json().filas).toEqual([]);
   });
 });

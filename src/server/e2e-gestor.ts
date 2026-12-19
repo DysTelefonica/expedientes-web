@@ -43,7 +43,7 @@ import { ahoraEnMadrid } from "./ultimo-cambio.js";
  *  - `FormE2EGestionEnlacesLogic.ConstruirSqlFiltrar` (`.bas:442-493`): lista de raíces enlazadas;
  *  - `EncolarExportacionE2E` / `ManualE2EExport.E2EQueue_EnqueueFamilySnapshot` (`.bas:180-210`,
  *    `ManualE2EExport.bas:71-208`): «Exportar a E2E ahora»;
- *  - `GenerarJSONExpediente` (`.bas:372-399`) y `ComandoGenerarJSON_Click` (`.cls:146-189`): «Generar JSON»;
+ *  - `GenerarJSONExpediente` (`.bas:372-399`) y `ComandoGenerarJSON_Click` (`.cls:146-189`): «Generar JSON» (escribe los ordinales que faltan);
  *  - `ComandoDesvincular_Click` (`.cls:76-111`) y `EjecutarDesvincular` (`.bas:603-634`): «Desvincular»;
  *  - `E2EColaHtmlSnapshot` (`.bas:217-477`): el panel de cola.
  * Solo para personas tramitadoras: el legacy abre el formulario con `EsAdministrador` (`.cls:203`), el mismo
@@ -239,7 +239,11 @@ export function registrarGestorE2E(app: FastifyInstance, db: Kysely<Database>, a
     },
   );
 
-  app.get<{ Params: { id: string } }>("/api/expedientes/:id/e2e/json", async (request, reply) => {
+  // «Generar JSON» es una escritura: como el legacy (`ExpedienteJsonExporter.bas:385`,
+  // `E2EFamilyExport_AssignMissingOrdinals`), antes de construir el fichero asigna y guarda el
+  // `OrdinalE2E` de los miembros que no lo tienen (L8 de `odd/tasks/gestor-e2e.md`). No escribe ningún
+  // usuario, así que no exige id de la Lanzadera; tampoco toca `TbUltimoCambio`, la cola ni los hashes.
+  app.post<{ Params: { id: string } }>("/api/expedientes/:id/e2e/json", async (request, reply) => {
     const identidad = tramitadorDe(request, reply);
     if (!identidad) return reply;
     const parsed = idParamSchema.safeParse(request.params);
@@ -247,35 +251,44 @@ export function registrarGestorE2E(app: FastifyInstance, db: Kysely<Database>, a
     const id = parsed.data.id;
     const instante = ahora();
 
-    // `GenerarJSONExpediente`: ordinal 0 (el «sin batch» del `meta`), desde el expediente elegido y con
-    // cualquier estado de enlace. Es una lectura: no asigna los `OrdinalE2E` que falten (el legacy sí).
-    const json = await db.transaction().execute(async (trx) => {
-      const existe = await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
-        WHERE idexpediente = ${id}`.execute(trx);
-      if (existe.rows.length === 0) return null;
-      const familia = await familiaDe(trx, id);
-      return (
-        await generarJsonE2E(trx, familia, {
+    try {
+      // `GenerarJSONExpediente`: ordinal 0 (el «sin batch» del `meta`), desde el expediente elegido y con
+      // cualquier estado de enlace.
+      const resultado = await db.transaction().execute(async (trx) => {
+        const existe = await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
+          WHERE idexpediente = ${id}`.execute(trx);
+        if (existe.rows.length === 0) return null;
+        const familia = await familiaDe(trx, id);
+        // Mismo orden de bloqueos que Enlazar, el aviso y Exportar ahora.
+        await bloquearFamilia(trx, familia);
+        await sql`SELECT pg_advisory_xact_lock(hashtext(${CLAVE_BLOQUEO_E2E}))`.execute(trx);
+        const asignados = await asignarOrdinalesFaltantes(trx, familia);
+        const { json } = await generarJsonE2E(trx, familia, {
           generadoEn: instante,
           usuario: usuarioDe(identidad),
           ordinal: 0,
-        })
-      ).json;
-    });
-    if (json === null) return reply.code(404).send({ error: MENSAJES_E2E.noEncontrado });
+        });
+        return { json, asignados };
+      });
+      if (resultado === null) return reply.code(404).send({ error: MENSAJES_E2E.noEncontrado });
 
-    app.observability.audit({
-      action: "e2e.generar_json",
-      outcome: "success",
-      resource: { type: "expediente", id: String(id) },
-      message: "E2E JSON generated",
-    });
-    // `E2E_Expediente_<ID>_<yyyymmddhhnnss>.json` (`.cls:172-173`), en UTF-8 sin BOM.
-    const nombre = `E2E_Expediente_${id}_${ahoraEnMadrid(instante).replace(/[- :]/g, "")}.json`;
-    return reply
-      .header("content-type", "application/json; charset=utf-8")
-      .header("content-disposition", `attachment; filename="${nombre}"`)
-      .send(Buffer.from(json, "utf8"));
+      app.observability.audit({
+        action: "e2e.generar_json",
+        outcome: "success",
+        resource: { type: "expediente", id: String(id) },
+        message: "E2E JSON generated",
+        details: { ordinals_assigned: resultado.asignados },
+      });
+      // `E2E_Expediente_<ID>_<yyyymmddhhnnss>.json` (`.cls:172-173`), en UTF-8 sin BOM.
+      const nombre = `E2E_Expediente_${id}_${ahoraEnMadrid(instante).replace(/[- :]/g, "")}.json`;
+      return reply
+        .header("content-type", "application/json; charset=utf-8")
+        .header("content-disposition", `attachment; filename="${nombre}"`)
+        .send(Buffer.from(resultado.json, "utf8"));
+    } catch (error) {
+      if (esChoqueUnico(error)) return reply.code(409).send({ error: MENSAJES_E2E.choqueOrdinal });
+      throw error;
+    }
   });
 
   app.post<{ Params: { id: string } }>(
