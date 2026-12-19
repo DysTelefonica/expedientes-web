@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "03-enlaces-con-cola-a-la-vista.html",
+  "handoffs": {
+    "03-enlaces-con-cola-a-la-vista.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-19T11:37:01.323Z",
+      "startedAt": "2026-12-19T11:37:12.280Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/gestor-e2e.md",
+      "note": "Primero la API del servidor (T3), después la pantalla (T4)."
+    }
+  }
+}
