@@ -1,0 +1,339 @@
+Evidencia del caso ED01 (UAT del Gestor E2E). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: cola de la raíz 9601, carpeta de entrada de E2E y hashes antes de exportar
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, tipoorigen, estado, estadoimportacion, idusuarioorigen, hashdetectado ~ '^\d{10}$' AS con_hash, jsongenerado IS NOT NULL AS con_json, ordinale2e FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 9601 ORDER BY idcola;"
+idexpediente¦tipoorigen¦estado¦estadoimportacion¦idusuarioorigen¦con_hash¦con_json¦ordinale2e
+9601¦Auto¦Enviado¦Procesado¦900003¦¦f¦8001
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦1
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦2
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦3
+
+$ ls <carpeta de entrada de E2E>
+(vacía)
+
+$ psql -U postgres -d expedientes -c "SELECT hashactual IS NULL, hashultimaexportacion IS NULL FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 9601;"
+?column?¦?column?
+t¦t
+
+== Paso 2: «Exportar a E2E ahora» sobre UATGE01 desde la pantalla
+
+== Paso 3: una fila nueva con los valores del contrato y los cuatro miembros en el JSON
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, tipoorigen, estado, estadoimportacion, idusuarioorigen, hashdetectado ~ '^\d{10}$' AS con_hash, jsongenerado IS NOT NULL AS con_json, ordinale2e FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 9601 ORDER BY idcola;"
+idexpediente¦tipoorigen¦estado¦estadoimportacion¦idusuarioorigen¦con_hash¦con_json¦ordinale2e
+9601¦Auto¦Enviado¦Procesado¦900003¦¦f¦8001
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦1
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦2
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦3
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦4
+
+$ psql -U postgres -d expedientes -c "SELECT jsongenerado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 9601 ORDER BY idcola DESC LIMIT 1;"
+jsongenerado
+{
+ "meta": {
+  "apiVersion": "1.0",
+  "generatedAt": "2026-12-19T14:11:34.000Z",
+  "generator": "ExportadorJSON v1.0",
+  "user": "carla.cervera",
+  "totalExpedientes": 4,
+  "IDExportacion": 4,
+  "IDBatch": 4
+ },
+ "data": [
+  {
+   "idexpediente": 9601,
+   "idexpedientepadre": null,
+   "OrdinalE2E": 5601,
+   "nemotecnico": "UATGE01",
+   "titulo": "AM del Gestor E2E uno",
+   "importelicitacion": null,
+   "importecontratacion": null,
+   "codproyecto": null,
+   "codexp": "UAT-GE-01",
+   "codexplargo": null,
+   "cods4h": null,
+   "fechainiciocontrato": null,
+   "fechafincontrato": null,
+   "fechafingarantia": null,
+   "esam": "Sí",
+   "eslote": "No",
+   "esbasado": "No",
+   "esexpediente": "No",
+   "ordinal": null,
+   "accesosharepoint": null,
+   "observaciones": null,
+   "ambito": "DEFENSA",
+   "npedido": null,
+   "adjudicado": null,
+   "enperiododeadjudicacion": null,
+   "tipo": "Acuerdo marco",
+   "fechapreoferta": null,
+   "fechainiciolicitacion": null,
+   "fechaoferta": null,
+   "fechaadjudicacion": null,
+   "fechafirmacontrato": null,
+   "garantiameses": null,
+   "fechacertificacion": null,
+   "fechaperdida": null,
+   "fechadesestimada": null,
+   "estado": "Oferta",
+   "objetocontrato": null,
+   "gradoclasificacion": null,
+   "organocontratacion": null,
+   "responsableCalidad": {
+    "correousuario": null,
+    "nombre": null
+   },
+   "responsableSeguridad": {
+    "correousuario": null,
+    "nombre": null
+   },
+   "anualidades": [
+   ],
+   "comerciales": [
+   ],
+   "lugaresEjecucion": [
+   ],
+   "pecal": [
+   ],
+   "racs": [
+   ],
+   "responsables": [
+   ],
+   "suministradores": [
+   ],
+   "modificados": [
+   ],
+   "hitos": [
+   ]
+  },
+  {
+   "idexpediente": 9602,
+   "idexpedientepadre": 9601,
+   "OrdinalE2E": 5602,
+   "nemotecnico": "UATGE01_L01",
+   "titulo": "Lote 01 del Gestor E2E uno",
+   "importelicitacion": null,
+   "importecontratacion": null,
+   "codproyecto": null,
+   "codexp": null,
+   "codexplargo": null,
+   "cods4h": null,
+   "fechainiciocontrato": null,
+   "fechafincontrato": null,
+   "fechafingarantia": null,
+   "esam": "No",
+   "eslote": "Sí",
+   "esbasado": "No",
+   "esexpediente": "No",
+   "ordinal": "01",
+   "accesosharepoint": null,
+   "observaciones": null,
+   "ambito": "DEFENSA",
+   "npedido": null,
+   "adjudicado": null,
+   "enperiododeadjudicacion": null,
+   "tipo": "Lote",
+   "fechapreoferta": null,
+   "fechainiciolicitacion": null,
+   "fechaoferta": null,
+   "fechaadjudicacion": null,
+   "fechafirmacontrato": null,
+   "garantiameses": null,
+   "fechacertificacion": null,
+   "fechaperdida": null,
+   "fechadesestimada": null,
+   "estado": "Oferta",
+   "objetocontrato": null,
+   "gradoclasificacion": null,
+   "organocontratacion": null,
+   "responsableCalidad": {
+    "correousuario": null,
+    "nombre": null
+   },
+   "responsableSeguridad": {
+    "correousuario": null,
+    "nombre": null
+   },
+   "anualidades": [
+   ],
+   "comerciales": [
+   ],
+   "lugaresEjecucion": [
+   ],
+   "pecal": [
+   ],
+   "racs": [
+   ],
+   "responsables": [
+   ],
+   "suministradores": [
+   ],
+   "modificados": [
+   ],
+   "hitos": [
+   ]
+  },
+  {
+   "idexpediente": 9603,
+   "idexpedientepadre": 9602,
+   "OrdinalE2E": 5603,
+   "nemotecnico": "UATGE01_L01_B01",
+   "titulo": "Basado del lote 01 del Gestor E2E uno",
+   "importelicitacion": null,
+   "importecontratacion": null,
+   "codproyecto": null,
+   "codexp": null,
+   "codexplargo": null,
+   "cods4h": null,
+   "fechainiciocontrato": null,
+   "fechafincontrato": null,
+   "fechafingarantia": null,
+   "esam": "No",
+   "eslote": "No",
+   "esbasado": "Sí",
+   "esexpediente": "No",
+   "ordinal": "01",
+   "accesosharepoint": null,
+   "observaciones": null,
+   "ambito": "DEFENSA",
+   "npedido": null,
+   "adjudicado": null,
+   "enperiododeadjudicacion": null,
+   "tipo": "Contrato basado",
+   "fechapreoferta": null,
+   "fechainiciolicitacion": null,
+   "fechaoferta": null,
+   "fechaadjudicacion": null,
+   "fechafirmacontrato": null,
+   "garantiameses": null,
+   "fechacertificacion": null,
+   "fechaperdida": null,
+   "fechadesestimada": null,
+   "estado": "Oferta",
+   "objetocontrato": null,
+   "gradoclasificacion": null,
+   "organocontratacion": null,
+   "responsableCalidad": {
+    "correousuario": null,
+    "nombre": null
+   },
+   "responsableSeguridad": {
+    "correousuario": null,
+    "nombre": null
+   },
+   "anualidades": [
+   ],
+   "comerciales": [
+   ],
+   "lugaresEjecucion": [
+   ],
+   "pecal": [
+   ],
+   "racs": [
+   ],
+   "responsables": [
+   ],
+   "suministradores": [
+   ],
+   "modificados": [
+   ],
+   "hitos": [
+   ]
+  },
+  {
+   "idexpediente": 9604,
+   "idexpedientepadre": 9601,
+   "OrdinalE2E": 5604,
+   "nemotecnico": "UATGE01_L02",
+   "titulo": "Lote 02 del Gestor E2E uno",
+   "importelicitacion": null,
+   "importecontratacion": null,
+   "codproyecto": null,
+   "codexp": null,
+   "codexplargo": null,
+   "cods4h": null,
+   "fechainiciocontrato": null,
+   "fechafincontrato": null,
+   "fechafingarantia": null,
+   "esam": "No",
+   "eslote": "Sí",
+   "esbasado": "No",
+   "esexpediente": "No",
+   "ordinal": "02",
+   "accesosharepoint": null,
+   "observaciones": null,
+   "ambito": "DEFENSA",
+   "npedido": null,
+   "adjudicado": null,
+   "enperiododeadjudicacion": null,
+   "tipo": "Lote",
+   "fechapreoferta": null,
+   "fechainiciolicitacion": null,
+   "fechaoferta": null,
+   "fechaadjudicacion": null,
+   "fechafirmacontrato": null,
+   "garantiameses": null,
+   "fechacertificacion": null,
+   "fechaperdida": null,
+   "fechadesestimada": null,
+   "estado": "Oferta",
+   "objetocontrato": null,
+   "gradoclasificacion": null,
+   "organocontratacion": null,
+   "responsableCalidad": {
+    "correousuario": null,
+    "nombre": null
+   },
+   "responsableSeguridad": {
+    "correousuario": null,
+    "nombre": null
+   },
+   "anualidades": [
+   ],
+   "comerciales": [
+   ],
+   "lugaresEjecucion": [
+   ],
+   "pecal": [
+   ],
+   "racs": [
+   ],
+   "responsables": [
+   ],
+   "suministradores": [
+   ],
+   "modificados": [
+   ],
+   "hitos": [
+   ]
+  }
+ ]
+}
+
+== Paso 4: ni fichero en la carpeta ni hashes tocados
+
+$ psql -U postgres -d expedientes -c "SELECT hashactual IS NULL, hashultimaexportacion IS NULL FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 9601;"
+?column?¦?column?
+t¦t
+
+== Paso 5: una segunda exportación inserta otra fila con otro ordinal (sin deduplicar)
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, tipoorigen, estado, estadoimportacion, idusuarioorigen, hashdetectado ~ '^\d{10}$' AS con_hash, jsongenerado IS NOT NULL AS con_json, ordinale2e FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 9601 ORDER BY idcola;"
+idexpediente¦tipoorigen¦estado¦estadoimportacion¦idusuarioorigen¦con_hash¦con_json¦ordinale2e
+9601¦Auto¦Enviado¦Procesado¦900003¦¦f¦8001
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦1
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦2
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦3
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦4
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦5
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, tipoorigen, estado, estadoimportacion, idusuarioorigen, hashdetectado ~ '^\d{10}$' AS con_hash, jsongenerado IS NOT NULL AS con_json, ordinale2e FROM expedientes_legacy.tbe2ecola WHERE idexpediente = 9601 ORDER BY idcola;"
+idexpediente¦tipoorigen¦estado¦estadoimportacion¦idusuarioorigen¦con_hash¦con_json¦ordinale2e
+9601¦Auto¦Enviado¦Procesado¦900003¦¦f¦8001
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦1
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦2
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦3
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦4
+9601¦Manual¦Pendiente¦Pendiente¦900003¦t¦t¦5

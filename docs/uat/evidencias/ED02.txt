@@ -1,0 +1,35 @@
+Evidencia del caso ED02 (UAT del Gestor E2E). Base y aplicación desechables, datos sintéticos.
+
+== Paso 1: ordinales de la familia 9641 y estado de la cola, los enlaces y los hashes
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, ordinale2e FROM expedientes_legacy.tbexpedientes WHERE idexpediente IN (9641, 9642) ORDER BY idexpediente;"
+idexpediente¦ordinale2e
+9641¦5641
+9642¦
+
+$ psql -U postgres -d expedientes -c "SELECT (SELECT count(*) FROM expedientes_legacy.tbe2ecola WHERE idexpediente IN (9641, 9642)) AS cola, (SELECT count(*) FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente IN (9641, 9642)) AS enlaces, (SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 9641 AND (hashactual IS NOT NULL OR hashultimaexportacion IS NOT NULL)) AS hashes;"
+cola¦enlaces¦hashes
+0¦1¦0
+
+== Paso 2: POST /api/expedientes/9641/e2e/json como tramitadora
+
+$ POST /api/expedientes/9641/e2e/json
+HTTP 200
+content-type: application/json; charset=utf-8
+content-disposition: attachment; filename="E2E_Expediente_9641_20261219141136.json"
+
+== Paso 3: sin BOM y JSON válido con los dos miembros
+
+$ primeros bytes
+7b d a 20 22 6d 65 74
+
+== Paso 4: el lote sin ordinal lo recibe y queda guardado; lo demás no cambia
+
+$ psql -U postgres -d expedientes -c "SELECT idexpediente, ordinale2e FROM expedientes_legacy.tbexpedientes WHERE idexpediente IN (9641, 9642) ORDER BY idexpediente;"
+idexpediente¦ordinale2e
+9641¦5641
+9642¦1152
+
+$ psql -U postgres -d expedientes -c "SELECT (SELECT count(*) FROM expedientes_legacy.tbe2ecola WHERE idexpediente IN (9641, 9642)) AS cola, (SELECT count(*) FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente IN (9641, 9642)) AS enlaces, (SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 9641 AND (hashactual IS NOT NULL OR hashultimaexportacion IS NOT NULL)) AS hashes;"
+cola¦enlaces¦hashes
+0¦1¦0
